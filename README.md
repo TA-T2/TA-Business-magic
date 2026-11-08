@@ -47,7 +47,9 @@ data/
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose up --build   # Docker ≥ v23 (compose plugin)
+# یا اگه نسخه قدیمی‌تر داری:
+docker-compose up --build
 ```
 
 API روی `http://localhost:8000` بالا میاد.  
