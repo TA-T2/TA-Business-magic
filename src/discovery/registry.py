@@ -1,0 +1,148 @@
+"""Instrument registry — stores metadata for all discovered instruments.
+
+The registry uses a local SQLite database so it survives restarts and can
+be queried efficiently without loading all raw files.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
+
+import aiosqlite
+
+from src.utils.logger import get_logger
+from src.utils.settings import settings
+
+logger = get_logger(__name__)
+
+CREATE_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS instruments (
+    ins_code        TEXT PRIMARY KEY,
+    name            TEXT NOT NULL,
+    name_en         TEXT,
+    underlying      TEXT,          -- underlying asset code (e.g. IKCO)
+    contract_type   TEXT,          -- 'call' | 'put'
+    strike          REAL,
+    expiry_date     INTEGER,       -- yyyymmdd Gregorian
+    lot_size        INTEGER,       -- shares per contract
+    first_seen_date INTEGER,       -- yyyymmdd of first trade
+    last_seen_date  INTEGER,       -- yyyymmdd of last tick fetch
+    is_active       INTEGER DEFAULT 1,
+    tick_days       INTEGER DEFAULT 0,   -- number of days with tick data
+    created_at      TEXT,
+    updated_at      TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_underlying ON instruments(underlying);
+CREATE INDEX IF NOT EXISTS idx_expiry     ON instruments(expiry_date);
+CREATE INDEX IF NOT EXISTS idx_active     ON instruments(is_active);
+"""
+
+
+@dataclass
+class Instrument:
+    ins_code: str
+    name: str
+    name_en: str = ""
+    underlying: str = ""
+    contract_type: str = ""  # 'call' | 'put'
+    strike: float = 0.0
+    expiry_date: int = 0
+    lot_size: int = 1000
+    first_seen_date: int = 0
+    last_seen_date: int = 0
+    is_active: bool = True
+    tick_days: int = 0
+    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    updated_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["is_active"] = int(self.is_active)
+        return d
+
+
+class InstrumentRegistry:
+    """Async SQLite-backed instrument registry."""
+
+    def __init__(self, db_path: Path | None = None) -> None:
+        self.db_path = db_path or settings.db_path
+
+    def _connect(self):
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        return aiosqlite.connect(str(self.db_path))
+
+    async def initialize(self) -> None:
+        """Create tables if they don't exist."""
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            await db.executescript(CREATE_TABLE_SQL)
+            await db.commit()
+        logger.info("registry.initialized", db=str(self.db_path))
+
+    async def upsert(self, instrument: Instrument) -> None:
+        """Insert or update an instrument record."""
+        instrument.updated_at = datetime.utcnow().isoformat()
+        d = instrument.to_dict()
+        columns = ", ".join(d.keys())
+        placeholders = ", ".join(f":{k}" for k in d)
+        updates = ", ".join(
+            f"{k}=excluded.{k}" for k in d if k != "ins_code"
+        )
+        sql = (
+            f"INSERT INTO instruments ({columns}) VALUES ({placeholders}) "
+            f"ON CONFLICT(ins_code) DO UPDATE SET {updates}"
+        )
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            await db.execute(sql, d)
+            await db.commit()
+
+    async def get(self, ins_code: str) -> Optional[Instrument]:
+        """Fetch a single instrument by insCode."""
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                "SELECT * FROM instruments WHERE ins_code=?", (ins_code,)
+            ) as cursor:
+                row = await cursor.fetchone()
+                if row is None:
+                    return None
+                return self._row_to_instrument(dict(row))
+
+    async def list_all(self, active_only: bool = False) -> list[Instrument]:
+        """Return all instruments, optionally filtering to active ones."""
+        sql = "SELECT * FROM instruments"
+        if active_only:
+            sql += " WHERE is_active=1"
+        sql += " ORDER BY name"
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(sql) as cursor:
+                rows = await cursor.fetchall()
+                return [self._row_to_instrument(dict(r)) for r in rows]
+
+    async def count(self) -> int:
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute("SELECT COUNT(*) FROM instruments") as cur:
+                row = await cur.fetchone()
+                return row[0] if row else 0
+
+    async def increment_tick_days(self, ins_code: str) -> None:
+        """Increment the tick_days counter for an instrument."""
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            await db.execute(
+                "UPDATE instruments SET tick_days=tick_days+1, updated_at=? WHERE ins_code=?",
+                (datetime.utcnow().isoformat(), ins_code),
+            )
+            await db.commit()
+
+    @staticmethod
+    def _row_to_instrument(row: dict) -> Instrument:
+        row["is_active"] = bool(row.get("is_active", 1))
+        return Instrument(**row)
