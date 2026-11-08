@@ -80,6 +80,7 @@ class Crawler:
             headers=HEADERS,
             timeout=settings.crawl_timeout,
             follow_redirects=True,
+            trust_env=not settings.bypass_proxy,
         ) as client:
             for date_int in dates:
                 path = raw_path(ins_code, date_int)
@@ -113,6 +114,7 @@ class Crawler:
             headers=HEADERS,
             timeout=settings.crawl_timeout,
             follow_redirects=True,
+            trust_env=not settings.bypass_proxy,
         ) as client:
             for ins_code, date_int in jobs:
                 path = raw_path(ins_code, date_int)

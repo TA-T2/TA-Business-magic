@@ -127,6 +127,7 @@ class InsCodeFinder:
             headers=HEADERS,
             timeout=settings.crawl_timeout,
             follow_redirects=True,
+            trust_env=not settings.bypass_proxy,
         ) as client:
             for i, date_int in enumerate(dates):
                 try:
