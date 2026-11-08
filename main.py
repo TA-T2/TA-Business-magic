@@ -1,0 +1,119 @@
+"""CLI entry point for the TSETMC tick data platform."""
+from __future__ import annotations
+
+import asyncio
+import sys
+
+import click
+
+
+@click.group()
+def cli():
+    """TSETMC Options Tick Data Platform — Phase 1."""
+    pass
+
+
+@cli.command()
+@click.option("--rate-limit", default=2.0, show_default=True, help="Requests per second")
+def discover(rate_limit: float):
+    """Discover all options instrument codes from TSETMC."""
+    from src.discovery.inscode_finder import InsCodeFinder
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    settings.ensure_dirs()
+
+    finder = InsCodeFinder(rate_limit=rate_limit)
+    new = asyncio.run(finder.run())
+    click.echo(f"Done. {new} new instruments found.")
+
+
+@cli.command()
+@click.argument("ins_code")
+@click.option("--force", is_flag=True, help="Re-download even if file exists")
+def crawl(ins_code: str, force: bool):
+    """Crawl tick data for one instrument."""
+    from src.crawl.crawler import Crawler, trading_days_since
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+    import jdatetime
+
+    configure_logging(settings.log_level)
+    settings.ensure_dirs()
+
+    start = jdatetime.date(1402, 1, 1).togregorian()
+    dates = trading_days_since(start)
+
+    crawler = Crawler()
+    counts = asyncio.run(
+        crawler.crawl_instrument(ins_code, dates, skip_existing=not force)
+    )
+    click.echo(f"fetched={counts['fetched']}  skipped={counts['skipped']}  failed={counts['failed']}")
+
+
+@cli.command()
+@click.argument("ins_code")
+@click.option("--force", is_flag=True, help="Re-clean even if parquet exists")
+def clean(ins_code: str, force: bool):
+    """Clean raw tick data for one instrument."""
+    from src.clean import cleaner, quality
+    from src.storage import clean_store, raw_store
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+
+    cleaned = 0
+    for date_int in raw_store.list_dates(ins_code):
+        if not force and clean_store.exists(ins_code, date_int):
+            continue
+        raw = raw_store.load(ins_code, date_int)
+        if raw is None:
+            continue
+        result = cleaner.clean(raw, ins_code, date_int)
+        report = quality.check(result.df, ins_code, date_int, result.dropped)
+        if report.has_data:
+            clean_store.save(ins_code, date_int, result.df)
+            cleaned += 1
+
+    click.echo(f"Cleaned {cleaned} days for {ins_code}.")
+
+
+@cli.command()
+@click.option("--limit", default=None, type=int, help="Max instruments to process")
+def run_all(limit: int | None):
+    """Run the full pipeline (crawl + clean) for all instruments."""
+    from src.pipeline import run_all as _run_all
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    settings.ensure_dirs()
+
+    results = asyncio.run(_run_all(limit=limit))
+    total_cleaned = sum(r.cleaned for r in results)
+    total_failed = sum(r.failed for r in results)
+    click.echo(f"Done. {len(results)} instruments. Cleaned: {total_cleaned}. Failed: {total_failed}.")
+
+
+@cli.command()
+@click.option("--host", default="0.0.0.0", show_default=True)
+@click.option("--port", default=8000, show_default=True)
+@click.option("--reload", is_flag=True, help="Enable auto-reload (dev)")
+def serve(host: str, port: int, reload: bool):
+    """Start the API server."""
+    import uvicorn
+    from src.utils.settings import settings
+
+    uvicorn.run(
+        "src.api.main:app",
+        host=host,
+        port=port,
+        reload=reload,
+        log_level=settings.log_level.lower(),
+    )
+
+
+if __name__ == "__main__":
+    cli()

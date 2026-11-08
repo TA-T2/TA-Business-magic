@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - DATA_DIR=/app/data
+      - RAW_DIR=/app/data/raw
+      - CLEAN_DIR=/app/data/clean
+      - DB_PATH=/app/data/registry.db
+      - LOG_LEVEL=INFO
+    restart: unless-stopped
