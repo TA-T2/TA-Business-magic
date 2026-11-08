@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException
+
+from src.clean import cleaner, quality as quality_checker
+from src.storage import clean_store, raw_store
+
+router = APIRouter(prefix="/quality", tags=["quality"])
+
+
+@router.get("/{ins_code}/{date_int}")
+async def get_quality_report(ins_code: str, date_int: int):
+    """Quality report for one instrument on one date."""
+    raw = raw_store.load(ins_code, date_int)
+    if raw is None:
+        raise HTTPException(status_code=404, detail="no raw data for this date")
+
+    result = cleaner.clean(raw, ins_code, date_int)
+    report = quality_checker.check(result.df, ins_code, date_int, result.dropped)
+    return report.to_dict()
+
+
+@router.get("/{ins_code}")
+async def get_quality_summary(ins_code: str):
+    """Aggregated quality summary across all dates for an instrument."""
+    raw_dates = raw_store.list_dates(ins_code)
+    clean_dates = clean_store.list_dates(ins_code)
+
+    if not raw_dates:
+        raise HTTPException(status_code=404, detail="no data for this instrument")
+
+    total_ticks = 0
+    total_dropped = 0
+    days_with_data = 0
+
+    for d in clean_dates:
+        df = clean_store.load(ins_code, d)
+        if df is not None and not df.empty:
+            total_ticks += len(df)
+            days_with_data += 1
+
+    coverage_pct = round(100.0 * days_with_data / len(raw_dates), 1) if raw_dates else 0.0
+
+    return {
+        "ins_code": ins_code,
+        "raw_days": len(raw_dates),
+        "clean_days": len(clean_dates),
+        "days_with_data": days_with_data,
+        "coverage_pct": coverage_pct,
+        "total_ticks": total_ticks,
+    }
