@@ -1,18 +1,11 @@
 FROM python:3.11-slim
 
-ARG HTTP_PROXY
-ARG HTTPS_PROXY
-ARG http_proxy
-ARG https_proxy
-
 WORKDIR /app
 
-# Install dependencies first (better layer caching)
+# Install dependencies from pre-built local wheels (no internet needed)
+COPY wheels/ /wheels/
 COPY requirements.txt .
-RUN pip install --no-cache-dir \
-    --trusted-host pypi.org \
-    --trusted-host files.pythonhosted.org \
-    -r requirements.txt
+RUN pip install --no-cache-dir --no-index --find-links /wheels -r requirements.txt
 
 COPY . .
 

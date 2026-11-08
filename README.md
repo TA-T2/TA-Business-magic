@@ -1,64 +1,71 @@
 # TSETMC Options Tick Data Platform
 
-یه پلتفرم برای جمع‌آوری و سرو کردن داده‌های تیک-به-تیک بازار اختیار معامله ایران (TSETMC).
-این پروژه فاز ۱ درس الگوریتم‌های معاملاتیه که هدفش ساخت یه pipeline کامل از داده‌ی خام تا API قابل استفاده‌ست.
-
-> **نکته:** بخش‌هایی از این پروژه با کمک AI نوشته شده. همه‌ی کد توسط تیم بررسی و درک شده.
+A platform for collecting and serving tick-by-tick data from Iran's options market (TSETMC).
+Phase 1 of the Trading Algorithms course — building a full pipeline from raw data to a usable API.
 
 ---
 
-## Pipeline چطور کار می‌کنه
+یه پلتفرم برای جمع‌آوری و سرو کردن داده‌های تیک-به-تیک بازار اختیار معامله ایران (TSETMC).
+فاز ۱ درس الگوریتم‌های معاملاتی — ساخت یه pipeline کامل از داده‌ی خام تا API قابل استفاده.
+
+---
+
+## How the Pipeline Works
 
 ```
 Discover → Crawl → Store Raw → Clean → Chain → API
 ```
 
-**۱. Discover** — همه insCode های اختیار رو از TSETMC پیدا می‌کنه، شامل قراردادهای منقضی‌شده  
-**۲. Crawl** — برای هر جفت (insCode, تاریخ) داده‌ی تیک خام می‌گیره؛ با rate limit و retry  
-**۳. Store Raw** — پاسخ JSON رو بدون تغییر gzip می‌کنه: `data/raw/{insCode}/{date}.json.gz`  
-**۴. Clean** — timestamp ها رو parse می‌کنه، sort می‌کنه، ردیف‌های خراب رو حذف می‌کنه، Parquet ذخیره می‌کنه  
-**۵. Chain** — چند روز داده‌ی تمیز رو می‌چسبونه به هم و کندل OHLCV می‌سازه  
-**۶. API** — FastAPI با endpoint هایی برای ابزارها، تیک، کندل، و گزارش کیفیت
+**1. Discover** — finds all options insCodes from TSETMC, including expired contracts  
+**2. Crawl** — fetches raw tick data for each (insCode, date) pair with rate limiting and retries  
+**3. Store Raw** — saves the JSON response as-is, gzipped: `data/raw/{insCode}/{date}.json.gz`  
+**4. Clean** — parses timestamps, sorts, drops bad rows, saves as Parquet  
+**5. Chain** — stitches multiple days of clean data and builds OHLCV candles  
+**6. API** — FastAPI with endpoints for instruments, ticks, candles, and quality reports
 
 ---
 
-## ساختار پروژه
+## Project Structure
 
 ```
 src/
-  discovery/      # کشف insCode، رجیستری SQLite
-  crawl/          # خزش تیک با rate limit و retry
-  storage/        # ذخیره‌ی raw (gzip) و clean (parquet)
-  clean/          # تمیزکاری، بررسی کیفیت
-  chain/          # زنجیره‌ی تیک و کندل‌ساز
-  api/            # FastAPI + روترها
-frontend/         # رابط کاربری تک‌صفحه‌ای
+  discovery/      # insCode discovery, SQLite registry
+  crawl/          # tick crawler with rate limit and retry
+  storage/        # raw (gzip) and clean (parquet) storage
+  clean/          # data cleaning, quality checks
+  chain/          # tick chain and candle builder
+  api/            # FastAPI + routers
+frontend/         # single-page app
 data/
-  raw/            # فایل‌های gzip خام (در git نیست)
-  clean/          # فایل‌های parquet تمیز (در git نیست)
-  fixtures/       # نمونه‌ی کوچک برای تست
+  raw/            # raw gzip files (not in git)
+  clean/          # clean parquet files (not in git)
+  fixtures/       # small sample data for tests
 ```
 
 ---
 
-## شروع سریع
+## Quick Start
 
-**با Docker (توصیه‌شده):**
+**With Docker (recommended):**
 
 ```bash
 cp .env.example .env
-docker compose up --build   # Docker ≥ v23 (compose plugin)
-# یا اگه نسخه قدیمی‌تر داری:
+
+# generate local wheels first (needed once, or when requirements change)
+pip download -r requirements.txt -d wheels/ --platform manylinux2014_x86_64 --python-version 3.11 --only-binary=:all:
+
+docker compose up --build   # Docker >= v23
+# or for older Docker:
 docker-compose up --build
 ```
 
-API روی `http://localhost:8000` بالا میاد.  
-رابط کاربری: `http://localhost:8000`  
-مستندات Swagger: `http://localhost:8000/docs`
+API: `http://localhost:8000`  
+UI: `http://localhost:8000`  
+Swagger: `http://localhost:8000/docs`
 
 ---
 
-**بدون Docker:**
+**Without Docker:**
 
 ```bash
 python -m venv .venv
@@ -67,31 +74,30 @@ pip install -r requirements.txt
 
 cp .env.example .env
 
-# بارگذاری داده‌ی نمونه برای تست محلی
+# load sample data for local testing
 python seed.py
 
-# اجرای API
 python main.py serve
 ```
 
 ---
 
-## استفاده از CLI
+## CLI
 
 ```bash
-# کشف همه insCode ها
+# discover all options insCodes
 python main.py discover
 
-# خزش تیک برای یک ابزار
+# crawl tick data for one instrument
 python main.py crawl <insCode>
 
-# تمیزکاری داده‌ی یک ابزار
+# clean data for one instrument
 python main.py clean <insCode>
 
-# pipeline کامل برای همه‌ی ابزارها
+# run the full pipeline for all instruments
 python main.py run-all
 
-# اجرای سرور
+# start the API server
 python main.py serve
 ```
 
@@ -99,40 +105,40 @@ python main.py serve
 
 ## API Endpoints
 
-| Endpoint | توضیح |
-|----------|-------|
-| `GET /api/instruments` | لیست همه‌ی ابزارها |
-| `GET /api/instruments/{insCode}` | جزئیات یک ابزار |
-| `GET /api/ticks/{insCode}` | تاریخ‌های موجود |
-| `GET /api/ticks/{insCode}/{date}` | تیک‌های یک روز |
-| `GET /api/candles/{insCode}?resolution=5T` | کندل OHLCV |
-| `GET /api/quality/{insCode}` | خلاصه کیفیت |
-| `GET /api/quality/{insCode}/{date}` | گزارش کیفیت یک روز |
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/instruments` | list all instruments |
+| `GET /api/instruments/{insCode}` | instrument detail |
+| `GET /api/ticks/{insCode}` | available dates |
+| `GET /api/ticks/{insCode}/{date}` | ticks for one day |
+| `GET /api/candles/{insCode}?resolution=5T` | OHLCV candles |
+| `GET /api/quality/{insCode}` | quality summary |
+| `GET /api/quality/{insCode}/{date}` | quality report for one day |
 
-Resolution های قابل قبول: `1T`, `5T`, `15T`, `30T`, `1H`, `1D`
+Supported resolutions: `1T`, `5T`, `15T`, `30T`, `1H`, `1D`
 
 ---
 
-## اجرای تست‌ها
+## Tests
 
 ```bash
 pytest tests/
 ```
 
-تست‌ها روی fixture داده (`data/fixtures/`) اجرا می‌شن و نیازی به crawl واقعی ندارن.
+Tests run against fixture data (`data/fixtures/`) — no live crawl needed.
 
 ---
 
-## نکته‌های مهم
+## Notes
 
-- خزش سنگین رو خارج از ساعت بازار (۹ تا ۱۲:۳۰ تهران) انجام بده
-- rate limit پیش‌فرض ۲ درخواست در ثانیه‌ست — بالاتر نبر
-- همه‌ی اعتبارنامه‌ها در `.env` هستن که در git نیست (`.gitignore` داره)
-- اگه خزش قطع شد، دوباره اجرا کن — فایل‌های موجود skip می‌شن
+- Run heavy crawls outside market hours (09:00–12:30 Tehran time)
+- Default rate limit is 2 requests/sec — don't increase it
+- All config lives in `.env` which is not tracked in git
+- If a crawl is interrupted, just re-run — existing files are skipped
 
 ---
 
-## مشارکت
+## Contributing
 
-هر کارت Trello یه branch جداست. برای merge، PR بزن و PR template رو پر کن.  
-Push مستقیم به `main` ممنوعه.
+Each Trello card gets its own branch. Open a PR and fill in the template before merging.  
+Direct pushes to `main` are not allowed.
