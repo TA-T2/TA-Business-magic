@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TSETMC Options Platform</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1b2a;
+      --bg2: #1a2f4a;
+      --bg3: #243d5c;
+      --border: #2d4a6e;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --green: #34d399;
+      --red: #f87171;
+      --yellow: #fbbf24;
+    }
+
+    body {
+      font-family: 'Vazirmatn', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    /* Layout */
+    .topbar {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+    .topbar-brand { color: var(--accent); font-weight: 700; font-size: 1rem; white-space: nowrap; }
+    .topbar-search {
+      flex: 1;
+      max-width: 400px;
+      position: relative;
+    }
+    .topbar-search input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.8rem;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .topbar-search input:focus { border-color: var(--accent); }
+    .nav { display: flex; gap: 0.25rem; margin-right: auto; }
+    .nav-btn {
+      padding: 0.35rem 0.9rem;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover, .nav-btn.active { background: var(--bg3); color: var(--text); }
+
+    .layout { display: flex; height: calc(100vh - 52px); }
+
+    /* Sidebar */
+    .sidebar {
+      width: 300px;
+      min-width: 260px;
+      background: var(--bg2);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .sidebar-header span { font-size: 0.8rem; color: var(--muted); }
+    .filter-row {
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+    .filter-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(96,165,250,0.08); }
+    .inst-list { overflow-y: auto; flex: 1; }
+    .inst-item {
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid rgba(45,74,110,0.5);
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .inst-item:hover { background: var(--bg3); }
+    .inst-item.selected { background: rgba(96,165,250,0.1); border-right: 2px solid var(--accent); }
+    .inst-item-name { font-size: 0.88rem; font-weight: 600; }
+    .inst-item-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; display: flex; gap: 0.5rem; }
+    .tag {
+      display: inline-block;
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      font-size: 0.7rem;
+    }
+    .tag-call { background: rgba(52,211,153,0.15); color: var(--green); }
+    .tag-put  { background: rgba(248,113,113,0.15); color: var(--red);   }
+
+    /* Main content */
+    .main { flex: 1; overflow-y: auto; padding: 1.5rem; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Instrument detail */
+    .detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .detail-title { font-size: 1.3rem; font-weight: 700; }
+    .detail-sub { color: var(--muted); font-size: 0.85rem; margin-top: 0.3rem; }
+    .stat-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem 1.2rem;
+      min-width: 120px;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.1rem; font-weight: 600; margin-top: 0.2rem; }
+
+    /* Chart container */
+    .chart-wrap {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+    .chart-title { font-size: 0.88rem; font-weight: 600; }
+    .tf-selector { display: flex; gap: 0.3rem; }
+    .tf-btn {
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.72rem;
+    }
+    .tf-btn.active { border-color: var(--accent); color: var(--accent); }
+    canvas { width: 100% !important; height: 280px !important; }
+
+    /* Tick table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th {
+      text-align: right;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    td {
+      padding: 0.4rem 0.75rem;
+      border-bottom: 1px solid rgba(45,74,110,0.4);
+    }
+    tr:hover td { background: var(--bg3); }
+
+    /* Option chain page */
+    .chain-controls {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .chain-controls select, .chain-controls input {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.35rem 0.6rem;
+      color: var(--text);
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .chain-controls select:focus, .chain-controls input:focus { border-color: var(--accent); }
+    .chain-table th.call-side { color: var(--green); }
+    .chain-table th.put-side  { color: var(--red);   }
+    .chain-table td.itm { color: var(--yellow); }
+    .chain-table .strike-col { background: rgba(45,74,110,0.3); font-weight: 600; text-align: center; }
+
+    /* Quality dashboard */
+    .quality-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .quality-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+    }
+    .quality-card-title { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .quality-card-val { font-size: 1.3rem; font-weight: 700; }
+    .quality-good { color: var(--green); }
+    .quality-warn { color: var(--yellow); }
+    .quality-bad  { color: var(--red); }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+
+    /* Loading */
+    .loading { color: var(--muted); font-size: 0.85rem; padding: 1rem 0; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      background: var(--bg3);
+      color: var(--muted);
+    }
+
+    /* Date select */
+    .date-select {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.3rem 0.6rem;
+      color: var(--text);
+      font-size: 0.8rem;
+      outline: none;
+    }
+    .date-select:focus { border-color: var(--accent); }
+
+    @media (max-width: 700px) {
+      .sidebar { width: 100%; height: 220px; min-width: unset; border-left: none; border-bottom: 1px solid var(--border); }
+      .layout { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">📈 TSETMC Options</div>
+  <div class="topbar-search">
+    <input type="text" id="searchInput" placeholder="جستجوی نماد یا insCode..." autocomplete="off">
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showPage('instruments')">ابزارها</button>
+    <button class="nav-btn" onclick="showPage('chain')">زنجیره اختیار</button>
+    <button class="nav-btn" onclick="showPage('quality')">کیفیت داده</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="main" id="mainContent">
+
+    <!-- Instruments page -->
+    <div class="page active" id="page-instruments">
+      <div class="empty" id="selectPrompt">
+        <div class="empty-icon">🔍</div>
+        <div>یک ابزار را از لیست سمت چپ انتخاب کنید</div>
+      </div>
+
+      <!-- Instrument detail (hidden until selected) -->
+      <div id="instDetail" style="display:none">
+        <div class="detail-header">
+          <div>
+            <div class="detail-title" id="detailName">—</div>
+            <div class="detail-sub" id="detailSub">—</div>
+          </div>
+          <div>
+            <select class="date-select" id="dateSelect" onchange="loadTicksForDate()"></select>
+          </div>
+        </div>
+
+        <div class="stat-row" id="statRow"></div>
+
+        <div class="chart-wrap">
+          <div class="chart-header">
+            <span class="chart-title">قیمت تیک</span>
+          </div>
+          <canvas id="tickChart"></canvas>
+        </div>
+
+        <div class="chart-wrap">
+          <div class="chart-header">
+            <span class="chart-title">کندل OHLCV</span>
+            <div class="tf-selector">
+              <button class="tf-btn" onclick="loadCandles('1T')">1م</button>
+              <button class="tf-btn active" onclick="loadCandles('5T')">5م</button>
+              <button class="tf-btn" onclick="loadCandles('15T')">15م</button>
+              <button class="tf-btn" onclick="loadCandles('1H')">1س</button>
+            </div>
+          </div>
+          <canvas id="candleChart"></canvas>
+        </div>
+
+        <div class="chart-wrap">
+          <div class="chart-header"><span class="chart-title">تیک‌های روز</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>زمان (تهران)</th>
+                  <th>قیمت</th>
+                  <th>حجم</th>
+                </tr>
+              </thead>
+              <tbody id="tickTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Option chain page -->
+    <div class="page" id="page-chain">
+      <div class="chain-controls">
+        <label style="color:var(--muted);font-size:0.8rem">دارایی پایه:</label>
+        <select id="chainUnderlying" onchange="loadChain()"></select>
+        <label style="color:var(--muted);font-size:0.8rem">سررسید:</label>
+        <select id="chainExpiry" onchange="loadChain()"></select>
+        <label style="color:var(--muted);font-size:0.8rem">قیمت پایه:</label>
+        <input type="number" id="chainSpot" placeholder="قیمت سهم" oninput="renderChainTable()" style="width:120px">
+      </div>
+      <div id="chainTableWrap" class="table-wrap">
+        <div class="empty"><div class="empty-icon">🔗</div><div>دارایی پایه را انتخاب کنید</div></div>
+      </div>
+    </div>
+
+    <!-- Quality dashboard page -->
+    <div class="page" id="page-quality">
+      <div id="qualityContent">
+        <div class="loading">در حال بارگذاری...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span id="instCount">در حال بارگذاری...</span>
+    </div>
+    <div class="filter-row">
+      <button class="filter-btn active" id="filterAll" onclick="applyFilter('all')">همه</button>
+      <button class="filter-btn" id="filterCall" onclick="applyFilter('call')">Call ضـ</button>
+      <button class="filter-btn" id="filterPut"  onclick="applyFilter('put')">Put طـ</button>
+    </div>
+    <div class="inst-list" id="instList"></div>
+  </div>
+</div>
+
+<script>
+// ---- State ----
+let allInstruments = [];
+let currentIns = null;
+let currentFilter = 'all';
+let tickChartInst = null;
+let candleChartInst = null;
+let currentCandles = { resolution: '5T', data: [] };
+
+const API = '';  // same origin
+
+// ---- Minimal chart library (canvas-based, no CDN) ----
+
+function drawLineChart(canvas, labels, data, color = '#60a5fa') {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!data.length) return;
+
+  const pad = { top: 20, right: 20, bottom: 35, left: 60 };
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+
+  const minV = Math.min(...data);
+  const maxV = Math.max(...data);
+  const range = maxV - minV || 1;
+
+  const toX = i => pad.left + (i / (data.length - 1)) * cW;
+  const toY = v => pad.top + (1 - (v - minV) / range) * cH;
+
+  // Grid lines
+  ctx.strokeStyle = '#2d4a6e';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i < 4; i++) {
+    const y = pad.top + (cH / 3) * i;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + cW, y); ctx.stroke();
+  }
+
+  // Line
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = toX(i), y = toY(v);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Fill
+  ctx.fillStyle = color + '1a';
+  ctx.lineTo(toX(data.length - 1), pad.top + cH);
+  ctx.lineTo(toX(0), pad.top + cH);
+  ctx.closePath(); ctx.fill();
+
+  // X labels (sample)
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px system-ui';
+  ctx.textAlign = 'center';
+  const step = Math.max(1, Math.floor(labels.length / 6));
+  labels.forEach((l, i) => {
+    if (i % step === 0) ctx.fillText(l, toX(i), H - 8);
+  });
+
+  // Y labels
+  ctx.textAlign = 'left';
+  for (let i = 0; i <= 3; i++) {
+    const v = minV + (range * i / 3);
+    const y = toY(v);
+    ctx.fillText(v.toLocaleString('fa-IR'), 2, y + 4);
+  }
+}
+
+function drawCandleChart(canvas, candles) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!candles.length) return;
+
+  const pad = { top: 20, right: 20, bottom: 35, left: 65 };
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+
+  const allH = candles.map(c => c.high), allL = candles.map(c => c.low);
+  const maxV = Math.max(...allH);
+  const minV = Math.min(...allL);
+  const range = maxV - minV || 1;
+
+  const barW = Math.max(2, (cW / candles.length) * 0.6);
+  const toX = i => pad.left + (i + 0.5) * (cW / candles.length);
+  const toY = v => pad.top + (1 - (v - minV) / range) * cH;
+
+  // Grid
+  ctx.strokeStyle = '#2d4a6e';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.top + (cH / 3) * i;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + cW, y); ctx.stroke();
+  }
+
+  candles.forEach((c, i) => {
+    const x = toX(i);
+    const isUp = c.close >= c.open;
+    const color = isUp ? '#34d399' : '#f87171';
+
+    // Wick
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, toY(c.high));
+    ctx.lineTo(x, toY(c.low));
+    ctx.stroke();
+
+    // Body
+    const y1 = toY(Math.max(c.open, c.close));
+    const y2 = toY(Math.min(c.open, c.close));
+    const bodyH = Math.max(1, y2 - y1);
+    ctx.fillStyle = color;
+    ctx.fillRect(x - barW / 2, y1, barW, bodyH);
+  });
+
+  // X labels
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px system-ui';
+  ctx.textAlign = 'center';
+  const step = Math.max(1, Math.floor(candles.length / 6));
+  candles.forEach((c, i) => {
+    if (i % step === 0) {
+      const label = c.ts ? c.ts.slice(11, 16) : '';
+      ctx.fillText(label, toX(i), H - 8);
+    }
+  });
+
+  // Y labels
+  ctx.textAlign = 'left';
+  for (let i = 0; i <= 3; i++) {
+    const v = minV + (range * i / 3);
+    ctx.fillText(v.toLocaleString('fa-IR'), 2, toY(v) + 4);
+  }
+}
+
+function resizeCanvas(canvas) {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width - 32;
+  canvas.height = 280;
+}
+
+// ---- API helpers ----
+
+async function api(path) {
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+// ---- Instruments ----
+
+async function loadInstruments() {
+  try {
+    allInstruments = await api('/api/instruments');
+    renderInstList();
+    document.getElementById('instCount').textContent = `${allInstruments.length} ابزار`;
+    populateChainUnderlyings();
+  } catch (e) {
+    document.getElementById('instList').innerHTML = '<div class="empty"><div>خطا در بارگذاری</div></div>';
+  }
+}
+
+function renderInstList() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const list = allInstruments.filter(i => {
+    if (currentFilter === 'call' && i.contract_type !== 'call') return false;
+    if (currentFilter === 'put'  && i.contract_type !== 'put')  return false;
+    if (q && !i.name.toLowerCase().includes(q) && !i.ins_code.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const html = list.map(i => `
+    <div class="inst-item ${currentIns?.ins_code === i.ins_code ? 'selected' : ''}"
+         onclick="selectInstrument('${i.ins_code}')">
+      <div class="inst-item-name">
+        ${i.name}
+        <span class="tag tag-${i.contract_type || 'call'}">${i.contract_type === 'put' ? 'Put' : 'Call'}</span>
+      </div>
+      <div class="inst-item-meta">
+        <span>${i.underlying || '—'}</span>
+        <span>Strike: ${i.strike ? i.strike.toLocaleString('fa-IR') : '—'}</span>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('instList').innerHTML = html || '<div class="empty" style="padding:2rem"><div>نتیجه‌ای یافت نشد</div></div>';
+}
+
+function applyFilter(f) {
+  currentFilter = f;
+  ['All','Call','Put'].forEach(x => {
+    document.getElementById('filter'+x).classList.toggle('active', f === x.toLowerCase());
+  });
+  renderInstList();
+}
+
+document.getElementById('searchInput').addEventListener('input', renderInstList);
+
+async function selectInstrument(insCode) {
+  currentIns = allInstruments.find(i => i.ins_code === insCode);
+  if (!currentIns) return;
+  renderInstList();
+
+  document.getElementById('selectPrompt').style.display = 'none';
+  document.getElementById('instDetail').style.display = 'block';
+
+  document.getElementById('detailName').textContent = currentIns.name;
+  document.getElementById('detailSub').textContent =
+    `insCode: ${currentIns.ins_code}  |  ${currentIns.contract_type?.toUpperCase() || '—'}  |  Strike: ${(currentIns.strike || 0).toLocaleString('fa-IR')}`;
+
+  renderStatRow(currentIns);
+
+  // Load available dates
+  try {
+    const info = await api(`/api/ticks/${insCode}`);
+    const dates = info.clean_dates || info.raw_dates || [];
+    const sel = document.getElementById('dateSelect');
+    sel.innerHTML = dates.length
+      ? dates.slice().reverse().map(d => `<option value="${d}">${formatDate(d)}</option>`).join('')
+      : '<option value="">تاریخ موجود نیست</option>';
+    if (dates.length) loadTicksForDate();
+  } catch (e) {
+    document.getElementById('dateSelect').innerHTML = '<option>خطا</option>';
+  }
+
+  loadCandles('5T');
+}
+
+function renderStatRow(inst) {
+  const cards = [
+    { label: 'نوع', value: inst.contract_type === 'put' ? 'Put اختیار فروش' : 'Call اختیار خرید' },
+    { label: 'Strike', value: (inst.strike || 0).toLocaleString('fa-IR') },
+    { label: 'سررسید', value: inst.expiry_date ? formatDate(inst.expiry_date) : '—' },
+    { label: 'اندازه قرارداد', value: (inst.lot_size || 0).toLocaleString('fa-IR') },
+  ];
+  document.getElementById('statRow').innerHTML = cards.map(c => `
+    <div class="stat-card">
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-value">${c.value}</div>
+    </div>
+  `).join('');
+}
+
+async function loadTicksForDate() {
+  const dateInt = document.getElementById('dateSelect').value;
+  if (!dateInt || !currentIns) return;
+
+  const tbody = document.getElementById('tickTableBody');
+  tbody.innerHTML = '<tr><td colspan="3" class="loading">در حال بارگذاری...</td></tr>';
+
+  try {
+    const ticks = await api(`/api/ticks/${currentIns.ins_code}/${dateInt}`);
+
+    tbody.innerHTML = ticks.map(t => `
+      <tr>
+        <td>${t.ts_tehran ? t.ts_tehran.slice(11, 19) : '—'}</td>
+        <td>${(t.price || 0).toLocaleString('fa-IR')}</td>
+        <td>${(t.volume || 0).toLocaleString('fa-IR')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="3" style="color:var(--muted);text-align:center">داده‌ای وجود ندارد</td></tr>';
+
+    // Draw tick chart
+    const labels = ticks.map(t => t.ts_tehran ? t.ts_tehran.slice(11, 16) : '');
+    const prices = ticks.map(t => t.price || 0);
+    const c = document.getElementById('tickChart');
+    resizeCanvas(c);
+    drawLineChart(c, labels, prices);
+
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="3" style="color:var(--red)">خطا در بارگذاری</td></tr>';
+  }
+}
+
+async function loadCandles(resolution) {
+  if (!currentIns) return;
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  try {
+    const data = await api(`/api/candles/${currentIns.ins_code}?resolution=${resolution}`);
+    const c = document.getElementById('candleChart');
+    resizeCanvas(c);
+    drawCandleChart(c, data);
+  } catch (e) {
+    // no data, clear canvas
+    const c = document.getElementById('candleChart');
+    resizeCanvas(c);
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('داده کندل موجود نیست', c.width / 2, c.height / 2);
+  }
+}
+
+// ---- Option chain ----
+
+function populateChainUnderlyings() {
+  const underlyings = [...new Set(allInstruments.map(i => i.underlying).filter(Boolean))].sort();
+  const sel = document.getElementById('chainUnderlying');
+  sel.innerHTML = '<option value="">انتخاب کنید...</option>' +
+    underlyings.map(u => `<option value="${u}">${u}</option>`).join('');
+}
+
+function loadChain() {
+  const underlying = document.getElementById('chainUnderlying').value;
+  if (!underlying) return;
+
+  const instruments = allInstruments.filter(i => i.underlying === underlying);
+  const expiries = [...new Set(instruments.map(i => i.expiry_date).filter(Boolean))].sort();
+
+  const expSel = document.getElementById('chainExpiry');
+  expSel.innerHTML = expiries.map(e => `<option value="${e}">${formatDate(e)}</option>`).join('');
+
+  renderChainTable();
+}
+
+function renderChainTable() {
+  const underlying = document.getElementById('chainUnderlying').value;
+  const expiry = parseInt(document.getElementById('chainExpiry').value);
+  const spot = parseFloat(document.getElementById('chainSpot').value) || 0;
+
+  if (!underlying || !expiry) return;
+
+  const insts = allInstruments.filter(i => i.underlying === underlying && i.expiry_date === expiry);
+  const calls = insts.filter(i => i.contract_type === 'call');
+  const puts  = insts.filter(i => i.contract_type === 'put');
+
+  const strikes = [...new Set([...calls, ...puts].map(i => i.strike))].sort((a, b) => a - b);
+
+  const callMap = Object.fromEntries(calls.map(c => [c.strike, c]));
+  const putMap  = Object.fromEntries(puts.map(p => [p.strike, p]));
+
+  const rows = strikes.map(strike => {
+    const call = callMap[strike];
+    const put  = putMap[strike];
+    const itm_call = spot > 0 && strike < spot;
+    const itm_put  = spot > 0 && strike > spot;
+    return `
+      <tr>
+        <td class="${itm_call ? 'itm' : ''}">${call ? call.name : '—'}</td>
+        <td class="${itm_call ? 'itm' : ''}">${call ? call.ins_code : '—'}</td>
+        <td class="strike-col">${strike.toLocaleString('fa-IR')}</td>
+        <td class="${itm_put ? 'itm' : ''}">${put ? put.ins_code : '—'}</td>
+        <td class="${itm_put ? 'itm' : ''}">${put ? put.name : '—'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('chainTableWrap').innerHTML = `
+    <table class="chain-table">
+      <thead>
+        <tr>
+          <th class="call-side">نام Call</th>
+          <th class="call-side">insCode</th>
+          <th>Strike</th>
+          <th class="put-side">insCode</th>
+          <th class="put-side">نام Put</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// ---- Quality dashboard ----
+
+async function loadQuality() {
+  const wrap = document.getElementById('qualityContent');
+  wrap.innerHTML = '<div class="loading">در حال بارگذاری...</div>';
+
+  try {
+    // Try to get coverage stats from instruments
+    const insts = allInstruments;
+    const withData = insts.filter(i => i.tick_days > 0);
+
+    const totalTickDays = insts.reduce((s, i) => s + (i.tick_days || 0), 0);
+    const avgCoverage = withData.length ? Math.round(totalTickDays / withData.length) : 0;
+
+    wrap.innerHTML = `
+      <div class="quality-grid">
+        <div class="quality-card">
+          <div class="quality-card-title">کل ابزارها</div>
+          <div class="quality-card-val">${insts.length.toLocaleString('fa-IR')}</div>
+        </div>
+        <div class="quality-card">
+          <div class="quality-card-title">ابزارهای با داده</div>
+          <div class="quality-card-val quality-good">${withData.length.toLocaleString('fa-IR')}</div>
+        </div>
+        <div class="quality-card">
+          <div class="quality-card-title">میانگین روزهای تیک</div>
+          <div class="quality-card-val quality-${avgCoverage > 50 ? 'good' : avgCoverage > 20 ? 'warn' : 'bad'}">${avgCoverage}</div>
+        </div>
+        <div class="quality-card">
+          <div class="quality-card-title">کل روز-تیک ذخیره‌شده</div>
+          <div class="quality-card-val">${totalTickDays.toLocaleString('fa-IR')}</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <div class="chart-header"><span class="chart-title">توزیع روزهای تیک به ازای هر ابزار</span></div>
+        <canvas id="qualityChart"></canvas>
+      </div>
+
+      <div class="chart-wrap">
+        <div class="chart-header"><span class="chart-title">ابزارهای کم‌داده (کمتر از ۵ روز)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>نام</th><th>نوع</th><th>دارایی پایه</th><th>روزهای تیک</th></tr></thead>
+            <tbody>
+              ${insts.filter(i => (i.tick_days || 0) < 5).slice(0, 20).map(i => `
+                <tr>
+                  <td>${i.name}</td>
+                  <td><span class="tag tag-${i.contract_type}">${i.contract_type || '—'}</span></td>
+                  <td>${i.underlying || '—'}</td>
+                  <td class="quality-${(i.tick_days||0) === 0 ? 'bad' : 'warn'}">${i.tick_days || 0}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    // Draw quality distribution chart
+    const c = document.getElementById('qualityChart');
+    resizeCanvas(c);
+    const buckets = [0, 0, 0, 0, 0];
+    insts.forEach(i => {
+      const d = i.tick_days || 0;
+      if (d === 0) buckets[0]++;
+      else if (d < 10) buckets[1]++;
+      else if (d < 50) buckets[2]++;
+      else if (d < 100) buckets[3]++;
+      else buckets[4]++;
+    });
+    drawBarChart(c, ['0 روز', '1-9', '10-49', '50-99', '100+'], buckets);
+
+  } catch (e) {
+    wrap.innerHTML = '<div class="empty"><div>خطا در بارگذاری داده‌های کیفیت</div></div>';
+  }
+}
+
+function drawBarChart(canvas, labels, data) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = { top: 20, right: 20, bottom: 35, left: 50 };
+  const cW = W - pad.left - pad.right;
+  const cH = H - pad.top - pad.bottom;
+  const maxV = Math.max(...data) || 1;
+  const barW = (cW / data.length) * 0.6;
+  const colors = ['#f87171', '#fbbf24', '#60a5fa', '#34d399', '#a78bfa'];
+
+  ctx.strokeStyle = '#2d4a6e';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (cH * i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + cW, y); ctx.stroke();
+  }
+
+  data.forEach((v, i) => {
+    const x = pad.left + (i + 0.5) * (cW / data.length);
+    const bH = (v / maxV) * cH;
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(x - barW / 2, pad.top + cH - bH, barW, bH);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(v, x, pad.top + cH - bH - 4);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px system-ui';
+    ctx.fillText(labels[i], x, H - 8);
+  });
+}
+
+// ---- Navigation ----
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+
+  if (name === 'quality') loadQuality();
+}
+
+// ---- Helpers ----
+
+function formatDate(d) {
+  if (!d) return '—';
+  const s = String(d);
+  if (s.length === 8) return `${s.slice(0,4)}/${s.slice(4,6)}/${s.slice(6,8)}`;
+  return s;
+}
+
+// ---- Init ----
+loadInstruments();
+</script>
+</body>
+</html>
