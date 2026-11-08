@@ -2,6 +2,7 @@ services:
   api:
     build:
       context: .
+      network: host
       args:
         - HTTP_PROXY=${HTTP_PROXY:-}
         - HTTPS_PROXY=${HTTPS_PROXY:-}
