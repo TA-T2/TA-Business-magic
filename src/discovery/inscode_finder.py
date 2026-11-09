@@ -1,12 +1,16 @@
 """Discover all options instrument codes (insCode) from TSETMC.
 
-Strategy:
-1. Fetch the live option market watch for all flows (flow=1 bourse, flow=2 fara-bourse).
-2. Each row has insCode_C (call) and insCode_P (put) plus contract metadata.
-3. Upsert all discovered instruments into the registry.
+Two complementary strategies:
+1. Live market watch  — fetches currently active option pairs via
+   GetInstrumentOptionMarketWatch (fast, only active contracts).
+2. Historical daily   — iterates every trading day since 1402/01/01 and
+   fetches all instruments traded that day via GetMarketClosingPrice,
+   then filters for options by name pattern. This surfaces expired contracts
+   that are no longer in the live feed.
 
-Endpoint used:
+Endpoints used:
 - Option market watch: GET /api/Instrument/GetInstrumentOptionMarketWatch/{flow}
+- Daily history:       GET /api/ClosingPrice/GetInstrmentsHistoryInDay/{date}
 - Instrument detail:   GET /api/Instrument/GetInstrumentInfo/{insCode}
 """
 from __future__ import annotations
@@ -16,6 +20,7 @@ import asyncio
 import httpx
 
 from src.discovery.registry import Instrument, InstrumentRegistry
+from src.utils.datetime_utils import trading_days_since
 from src.utils.logger import get_logger
 from src.utils.settings import settings
 
@@ -45,6 +50,11 @@ def _parse_contract_type(name: str) -> str:
     return "unknown"
 
 
+def _is_option_name(name: str) -> bool:
+    """Return True if the instrument name looks like an options contract."""
+    return name.startswith("ض") or name.startswith("ط")
+
+
 class InsCodeFinder:
     """Discovers all options instrument codes from TSETMC."""
 
@@ -57,8 +67,15 @@ class InsCodeFinder:
         self.rate_limit = rate_limit
         self._min_interval = 1.0 / rate_limit
 
-    async def run(self) -> int:
-        """Run full discovery. Returns number of new instruments found."""
+    async def run(self, historical: bool = False, start_jdate: int = 14020101) -> int:
+        """Run discovery. Returns number of new instruments found.
+
+        Args:
+            historical: If True, also scan every trading day since start_jdate
+                        to find expired contracts. This makes ~700-900 extra
+                        requests but covers the full 1402-to-today history.
+            start_jdate: Jalali start date for historical scan (default 1402/01/01).
+        """
         await self.registry.initialize()
 
         known_codes: set[str] = set()
@@ -73,7 +90,7 @@ class InsCodeFinder:
             follow_redirects=True,
             trust_env=not settings.bypass_proxy,
         ) as client:
-            # Step 1: collect all insCodes from option market watch
+            # Step 1: live market watch (active contracts only)
             for flow in OPTION_FLOWS:
                 try:
                     items = await self._fetch_option_market_watch(client, flow)
@@ -88,16 +105,22 @@ class InsCodeFinder:
                 except Exception as exc:
                     logger.warning("discovery.flow_error", flow=flow, error=str(exc))
 
+            # Step 2: historical scan (finds expired contracts)
+            if historical:
+                await self._run_historical_scan(
+                    client, start_jdate, known_codes, new_codes
+                )
+
             logger.info("discovery.fetch_details", count=len(new_codes))
 
-            # Step 2: fetch and store instrument details for new codes
+            # Step 3: fetch and store instrument details for new codes
             for i, code in enumerate(new_codes):
                 try:
                     detail = await self._fetch_instrument_detail(client, code)
                     if detail:
                         instrument = self._build_instrument(code, detail)
                         await self.registry.upsert(instrument)
-                    if i % 20 == 0:
+                    if i % 50 == 0:
                         logger.info(
                             "discovery.detail_progress",
                             done=i + 1,
@@ -116,6 +139,69 @@ class InsCodeFinder:
             total_in_registry=total,
         )
         return len(new_codes)
+
+    async def _run_historical_scan(
+        self,
+        client: httpx.AsyncClient,
+        start_jdate: int,
+        known_codes: set[str],
+        new_codes: set[str],
+    ) -> None:
+        """Scan every trading day since start_jdate and collect expired option insCodes."""
+        days = trading_days_since(start_jdate)
+        logger.info("discovery.historical_start", trading_days=len(days))
+
+        for i, date_int in enumerate(days):
+            try:
+                # market 0 = all markets (TSE + OTC together)
+                rows = await self._fetch_daily_closing(client, date_int)
+                found_today = 0
+                for row in rows:
+                    code = row.get("insCode") or row.get("lVal18AFC", "")
+                    # pull insCode from the row — different API versions use different keys
+                    if not code:
+                        continue
+                    name = row.get("lVal18AFC") or row.get("lVal18") or ""
+                    if not _is_option_name(name):
+                        continue
+                    if code not in known_codes:
+                        new_codes.add(code)
+                        known_codes.add(code)
+                        found_today += 1
+
+                if i % 100 == 0:
+                    logger.info(
+                        "discovery.historical_progress",
+                        date=date_int,
+                        done=i + 1,
+                        total=len(days),
+                        new_so_far=len(new_codes),
+                    )
+
+                await asyncio.sleep(self._min_interval)
+            except Exception as exc:
+                logger.warning(
+                    "discovery.historical_day_error",
+                    date=date_int,
+                    error=str(exc),
+                )
+
+    async def _fetch_daily_closing(
+        self, client: httpx.AsyncClient, date_int: int
+    ) -> list[dict]:
+        """Fetch all instruments traded on date_int.
+
+        Uses GetInstrmentsHistoryInDay which returns every instrument that had
+        closing price data on that day, including insCode and name fields.
+        """
+        url = (
+            f"{settings.tsetmc_base}/api/ClosingPrice/GetInstrmentsHistoryInDay"
+            f"/{date_int}"
+        )
+        resp = await client.get(url)
+        resp.raise_for_status()
+        data = resp.json()
+        return data.get("closingPriceDailyHistoryWithInstDetails") or []
 
     async def _fetch_option_market_watch(
         self, client: httpx.AsyncClient, flow: int
