@@ -61,20 +61,28 @@ class InsCodeFinder:
     def __init__(
         self,
         registry: InstrumentRegistry | None = None,
-        rate_limit: float = 2.0,
+        rate_limit: float = 5.0,
+        concurrency: int = 5,
     ) -> None:
         self.registry = registry or InstrumentRegistry()
         self.rate_limit = rate_limit
+        self.concurrency = concurrency
         self._min_interval = 1.0 / rate_limit
 
-    async def run(self, historical: bool = False, start_jdate: int = 14020101) -> int:
+    async def run(
+        self,
+        historical: bool = False,
+        start_jdate: int = 14020101,
+    ) -> int:
         """Run discovery. Returns number of new instruments found.
 
         Args:
             historical: If True, also scan every trading day since start_jdate
-                        to find expired contracts. This makes ~700-900 extra
-                        requests but covers the full 1402-to-today history.
+                        to find expired contracts.
             start_jdate: Jalali start date for historical scan (default 1402/01/01).
+
+        Resume behaviour: instruments already in the registry are skipped, so
+        interrupted runs pick up where they left off.
         """
         await self.registry.initialize()
 
@@ -82,6 +90,7 @@ class InsCodeFinder:
         for inst in await self.registry.list_all():
             known_codes.add(inst.ins_code)
 
+        logger.info("discovery.start", already_known=len(known_codes))
         new_codes: set[str] = set()
 
         async with httpx.AsyncClient(
@@ -105,7 +114,7 @@ class InsCodeFinder:
                 except Exception as exc:
                     logger.warning("discovery.flow_error", flow=flow, error=str(exc))
 
-            # Step 2: historical scan (finds expired contracts)
+            # Step 2: historical scan (finds expired contracts) — parallel
             if historical:
                 await self._run_historical_scan(
                     client, start_jdate, known_codes, new_codes
@@ -113,24 +122,8 @@ class InsCodeFinder:
 
             logger.info("discovery.fetch_details", count=len(new_codes))
 
-            # Step 3: fetch and store instrument details for new codes
-            for i, code in enumerate(new_codes):
-                try:
-                    detail = await self._fetch_instrument_detail(client, code)
-                    if detail:
-                        instrument = self._build_instrument(code, detail)
-                        await self.registry.upsert(instrument)
-                    if i % 50 == 0:
-                        logger.info(
-                            "discovery.detail_progress",
-                            done=i + 1,
-                            total=len(new_codes),
-                        )
-                    await asyncio.sleep(self._min_interval)
-                except Exception as exc:
-                    logger.warning(
-                        "discovery.detail_error", ins_code=code, error=str(exc)
-                    )
+            # Step 3: fetch and store instrument details — parallel
+            await self._fetch_all_details(client, list(new_codes))
 
         total = await self.registry.count()
         logger.info(
@@ -147,44 +140,90 @@ class InsCodeFinder:
         known_codes: set[str],
         new_codes: set[str],
     ) -> None:
-        """Scan every trading day since start_jdate and collect expired option insCodes."""
+        """Scan every trading day concurrently and collect expired option insCodes."""
         days = trading_days_since(start_jdate)
-        logger.info("discovery.historical_start", trading_days=len(days))
+        logger.info(
+            "discovery.historical_start",
+            trading_days=len(days),
+            concurrency=self.concurrency,
+        )
 
-        for i, date_int in enumerate(days):
-            try:
-                # market 0 = all markets (TSE + OTC together)
-                rows = await self._fetch_daily_closing(client, date_int)
-                found_today = 0
-                for row in rows:
-                    code = row.get("insCode") or row.get("lVal18AFC", "")
-                    # pull insCode from the row — different API versions use different keys
-                    if not code:
-                        continue
-                    name = row.get("lVal18AFC") or row.get("lVal18") or ""
-                    if not _is_option_name(name):
-                        continue
-                    if code not in known_codes:
-                        new_codes.add(code)
-                        known_codes.add(code)
-                        found_today += 1
+        sem = asyncio.Semaphore(self.concurrency)
+        lock = asyncio.Lock()
+        done = [0]
 
-                if i % 100 == 0:
-                    logger.info(
-                        "discovery.historical_progress",
+        async def process_day(date_int: int) -> None:
+            async with sem:
+                try:
+                    rows = await self._fetch_daily_closing(client, date_int)
+                    async with lock:
+                        for row in rows:
+                            code = row.get("insCode") or ""
+                            if not code:
+                                continue
+                            name = row.get("lVal18AFC") or row.get("lVal18") or ""
+                            if not _is_option_name(name):
+                                continue
+                            if code not in known_codes:
+                                new_codes.add(code)
+                                known_codes.add(code)
+                        done[0] += 1
+                        if done[0] % 100 == 0:
+                            logger.info(
+                                "discovery.historical_progress",
+                                done=done[0],
+                                total=len(days),
+                                new_so_far=len(new_codes),
+                            )
+                    await asyncio.sleep(self._min_interval)
+                except Exception as exc:
+                    logger.warning(
+                        "discovery.historical_day_error",
                         date=date_int,
-                        done=i + 1,
-                        total=len(days),
-                        new_so_far=len(new_codes),
+                        error=str(exc),
                     )
 
-                await asyncio.sleep(self._min_interval)
-            except Exception as exc:
-                logger.warning(
-                    "discovery.historical_day_error",
-                    date=date_int,
-                    error=str(exc),
-                )
+        await asyncio.gather(*[process_day(d) for d in days])
+        logger.info(
+            "discovery.historical_done",
+            total_days=len(days),
+            new_codes_found=len(new_codes),
+        )
+
+    async def _fetch_all_details(
+        self,
+        client: httpx.AsyncClient,
+        codes: list[str],
+    ) -> None:
+        """Fetch instrument detail for each code and upsert into registry — parallel."""
+        if not codes:
+            return
+
+        sem = asyncio.Semaphore(self.concurrency)
+        done = [0]
+
+        async def fetch_one(code: str) -> None:
+            async with sem:
+                try:
+                    detail = await self._fetch_instrument_detail(client, code)
+                    if detail:
+                        instrument = self._build_instrument(code, detail)
+                        await self.registry.upsert(instrument)
+                    done[0] += 1
+                    if done[0] % 100 == 0:
+                        logger.info(
+                            "discovery.detail_progress",
+                            done=done[0],
+                            total=len(codes),
+                        )
+                    await asyncio.sleep(self._min_interval)
+                except Exception as exc:
+                    logger.warning(
+                        "discovery.detail_error", ins_code=code, error=str(exc)
+                    )
+
+        await asyncio.gather(*[fetch_one(c) for c in codes])
+        logger.info("discovery.details_done", total=len(codes))
 
     async def _fetch_daily_closing(
         self, client: httpx.AsyncClient, date_int: int

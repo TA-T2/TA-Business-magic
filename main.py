@@ -14,11 +14,15 @@ def cli():
 
 
 @cli.command()
-@click.option("--rate-limit", default=2.0, show_default=True, help="Requests per second")
+@click.option("--rate-limit", default=5.0, show_default=True, help="Requests per second (across all concurrent workers)")
+@click.option("--concurrency", default=5, show_default=True, help="Number of parallel requests")
 @click.option("--historical", is_flag=True, help="Scan every trading day since 1402/01/01 to find expired contracts")
 @click.option("--start-jdate", default=14020101, show_default=True, help="Jalali start date for historical scan (yyyymmdd)")
-def discover(rate_limit: float, historical: bool, start_jdate: int):
-    """Discover all options instrument codes from TSETMC."""
+def discover(rate_limit: float, concurrency: int, historical: bool, start_jdate: int):
+    """Discover all options instrument codes from TSETMC.
+
+    Safe to interrupt and re-run — already-saved instruments are skipped.
+    """
     from src.discovery.inscode_finder import InsCodeFinder
     from src.utils.logger import configure_logging
     from src.utils.settings import settings
@@ -26,7 +30,7 @@ def discover(rate_limit: float, historical: bool, start_jdate: int):
     configure_logging(settings.log_level)
     settings.ensure_dirs()
 
-    finder = InsCodeFinder(rate_limit=rate_limit)
+    finder = InsCodeFinder(rate_limit=rate_limit, concurrency=concurrency)
     new = asyncio.run(finder.run(historical=historical, start_jdate=start_jdate))
     click.echo(f"Done. {new} new instruments found.")
 
