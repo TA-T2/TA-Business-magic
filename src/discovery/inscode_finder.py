@@ -42,6 +42,23 @@ HEADERS = {
 OPTION_FLOWS = [1, 2]
 
 
+def _parse_expiry_from_lval18(lval18: str) -> int:
+    """Extract Gregorian expiry date from lVal18 like 'ARZS-O-14030524'.
+
+    The last 8 characters are a Jalali date YYYYMMDD.
+    Returns Gregorian int (yyyymmdd), or 0 if parsing fails.
+    """
+    if len(lval18) >= 8:
+        jdate_str = lval18[-8:]
+        if jdate_str.isdigit() and jdate_str[:2] == "14":
+            try:
+                from src.utils.datetime_utils import jdate_to_gregorian_int
+                return jdate_to_gregorian_int(int(jdate_str))
+            except Exception:
+                pass
+    return 0
+
+
 def _parse_contract_type(name: str) -> str:
     if name.startswith("ض"):
         return "call"
@@ -268,17 +285,15 @@ class InsCodeFinder:
         name = detail.get("lVal18AFC") or detail.get("lVal18") or ins_code
         name_en = detail.get("lVal18") or detail.get("lVal30") or ""
         underlying = detail.get("baseSymbol") or detail.get("lVal18AFCBase") or ""
-        lot_size = int(detail.get("qTitNShe") or detail.get("zTitad") or 1000)
+        lot_size = int(detail.get("contractSize") or detail.get("zTitad") or 1000)
 
         try:
             strike = float(detail.get("strikePrice") or detail.get("priceStrike") or 0)
         except (TypeError, ValueError):
             strike = 0.0
 
-        try:
-            expiry_date = int(detail.get("lastTradingDate") or detail.get("endDate") or 0)
-        except (TypeError, ValueError):
-            expiry_date = 0
+        # Expiry encoded in lVal18: e.g. "ARZS-O-14030524" → Jalali 1403/05/24
+        expiry_date = _parse_expiry_from_lval18(name_en)
 
         return Instrument(
             ins_code=ins_code,

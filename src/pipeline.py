@@ -7,21 +7,51 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from datetime import date as _date, timedelta
+
+import jdatetime
 
 from src.clean import cleaner, quality
 from src.crawl.crawler import Crawler, trading_days_since
 from src.discovery.registry import InstrumentRegistry
 from src.storage import clean_store, raw_store
 from src.utils.logger import get_logger
-from src.utils.settings import settings
-
-from datetime import date
-import jdatetime
 
 logger = get_logger(__name__)
 
 # Start from 1402/01/01 (Jalali) = 2023/03/21
 _START_DATE = jdatetime.date(1402, 1, 1).togregorian()
+_ALL_DAYS: list[int] | None = None
+
+
+def _all_trading_days() -> list[int]:
+    global _ALL_DAYS
+    if _ALL_DAYS is None:
+        _ALL_DAYS = trading_days_since(_START_DATE)
+    return _ALL_DAYS
+
+
+def _date_range_for_instrument(expiry_date: int) -> list[int]:
+    """Trading days to crawl for one instrument.
+
+    With a known expiry: crawl from ~1.5 years before expiry to 2 weeks after.
+    This covers the typical 3-6 month issuance window with margin.
+    Unknown expiry (0): fall back to full range from 1402/01/01.
+    """
+    all_days = _all_trading_days()
+    if not expiry_date:
+        return all_days
+
+    s = str(expiry_date)
+    exp = _date(int(s[:4]), int(s[4:6]), int(s[6:8]))
+    low  = exp - timedelta(days=560)   # ~400 trading days ≈ 1.5 years before
+    high = exp + timedelta(days=14)    # small buffer after expiry
+
+    def to_date(d: int) -> _date:
+        s = str(d)
+        return _date(int(s[:4]), int(s[4:6]), int(s[6:8]))
+
+    return [d for d in all_days if low <= to_date(d) <= high]
 
 
 @dataclass
@@ -34,42 +64,35 @@ class PipelineResult:
     quality_issues: int
 
 
-async def run_instrument(ins_code: str, skip_existing: bool = True) -> PipelineResult:
+async def run_instrument(
+    ins_code: str,
+    skip_existing: bool = True,
+    expiry_date: int = 0,
+) -> PipelineResult:
     """Run the full pipeline for one instrument."""
     crawler = Crawler()
-    dates = trading_days_since(_START_DATE)
+    dates = _date_range_for_instrument(expiry_date)
 
     logger.info("pipeline.start", ins_code=ins_code, total_dates=len(dates))
 
     counts = await crawler.crawl_instrument(ins_code, dates, skip_existing=skip_existing)
 
-    # Clean all raw days that don't have clean data yet
     cleaned = 0
     quality_issues = 0
 
     for date_int in raw_store.list_dates(ins_code):
         if skip_existing and clean_store.exists(ins_code, date_int):
             continue
-
         raw = raw_store.load(ins_code, date_int)
         if raw is None:
             continue
-
         result = cleaner.clean(raw, ins_code, date_int)
         report = quality.check(result.df, ins_code, date_int, result.dropped)
-
         if report.has_data:
             clean_store.save(ins_code, date_int, result.df)
             cleaned += 1
-
         if report.issues:
             quality_issues += 1
-            logger.debug(
-                "pipeline.quality_issues",
-                ins_code=ins_code,
-                date=date_int,
-                issues=report.issues,
-            )
 
     logger.info(
         "pipeline.done",
@@ -90,8 +113,11 @@ async def run_instrument(ins_code: str, skip_existing: bool = True) -> PipelineR
     )
 
 
-async def run_all(limit: int | None = None) -> list[PipelineResult]:
-    """Run pipeline for all instruments in the registry."""
+async def run_all(
+    limit: int | None = None,
+    concurrency: int = 10,
+) -> list[PipelineResult]:
+    """Run pipeline for all instruments — parallel with semaphore."""
     registry = InstrumentRegistry()
     await registry.initialize()
     instruments = await registry.list_all()
@@ -99,11 +125,38 @@ async def run_all(limit: int | None = None) -> list[PipelineResult]:
     if limit:
         instruments = instruments[:limit]
 
-    logger.info("pipeline.batch_start", total=len(instruments))
+    logger.info(
+        "pipeline.batch_start",
+        total=len(instruments),
+        concurrency=concurrency,
+    )
 
-    results = []
-    for inst in instruments:
-        r = await run_instrument(inst.ins_code)
-        results.append(r)
+    sem = asyncio.Semaphore(concurrency)
+    done = [0]
 
-    return results
+    async def run_one(inst) -> PipelineResult:
+        async with sem:
+            r = await run_instrument(
+                inst.ins_code,
+                expiry_date=inst.expiry_date,
+            )
+            done[0] += 1
+            if done[0] % 50 == 0:
+                logger.info(
+                    "pipeline.batch_progress",
+                    done=done[0],
+                    total=len(instruments),
+                )
+            return r
+
+    results = await asyncio.gather(*[run_one(i) for i in instruments])
+
+    total_crawled = sum(r.crawled for r in results)
+    total_cleaned = sum(r.cleaned for r in results)
+    logger.info(
+        "pipeline.batch_done",
+        total=len(results),
+        crawled=total_crawled,
+        cleaned=total_cleaned,
+    )
+    return list(results)

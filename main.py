@@ -88,8 +88,9 @@ def clean(ins_code: str, force: bool):
 
 @cli.command()
 @click.option("--limit", default=None, type=int, help="Max instruments to process")
-def run_all(limit: int | None):
-    """Run the full pipeline (crawl + clean) for all instruments."""
+@click.option("--concurrency", default=10, show_default=True, help="Parallel instruments")
+def run_all(limit: int | None, concurrency: int):
+    """Run the full pipeline (crawl + clean) for all instruments — parallel."""
     from src.pipeline import run_all as _run_all
     from src.utils.logger import configure_logging
     from src.utils.settings import settings
@@ -97,7 +98,7 @@ def run_all(limit: int | None):
     configure_logging(settings.log_level)
     settings.ensure_dirs()
 
-    results = asyncio.run(_run_all(limit=limit))
+    results = asyncio.run(_run_all(limit=limit, concurrency=concurrency))
     total_cleaned = sum(r.cleaned for r in results)
     total_failed = sum(r.failed for r in results)
     click.echo(f"Done. {len(results)} instruments. Cleaned: {total_cleaned}. Failed: {total_failed}.")
