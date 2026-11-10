@@ -2,1452 +2,1239 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<title>TSETMC Options Terminal</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>اختیار TSETMC</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* ─── Reset ─────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-button { font-family: inherit; cursor: pointer; border: none; background: none; }
-input, select { font-family: inherit; }
-a { color: inherit; text-decoration: none; }
+/* ── Reset ───────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:       #07090F;
+  --s1:       #0C1220;
+  --s2:       #111827;
+  --s3:       #172035;
+  --b1:       #1C2D47;
+  --b2:       #26405E;
+  --b3:       #3A5880;
+  --cy:       #0ECFAA;
+  --cy2:      #09A888;
+  --am:       #F0A030;
+  --call:     #0ECFAA;
+  --put:      #E05C5C;
+  --pos:      #1DB87C;
+  --neg:      #E05C5C;
+  --t1:       #D8E0F0;
+  --t2:       #8090B0;
+  --t3:       #4A5570;
+  --t4:       #2D3D58;
+  --mono: 'JetBrains Mono','Cascadia Code',Consolas,monospace;
+  --sans: 'Vazirmatn','Segoe UI',Tahoma,sans-serif;
+  --r:    5px;
+}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);color:var(--t1);
+  font-family:var(--sans);font-size:13px;
+  line-height:1.5;
+}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--b3)}
 
-/* ─── Design tokens ──────────────────────────────── */
-:root {
-  /* Grounds */
-  --g0: #060912;
-  --g1: #0B1522;
-  --g2: #101E30;
-  --g3: #162840;
-  --g4: #1E3450;
+/* ── Layout shell ────────────────────────────────────── */
+.terminal{display:grid;grid-template-rows:44px 1fr;height:100vh;overflow:hidden}
+.workspace{display:grid;grid-template-columns:270px 1fr;overflow:hidden}
 
-  /* Borders */
-  --bd0: #152235;
-  --bd1: #1D3450;
-  --bd2: #264060;
+/* ── Topbar ──────────────────────────────────────────── */
+.topbar{
+  background:var(--s1);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;gap:0;
+  padding:0 16px;position:relative;z-index:10;
+}
+.logo{
+  display:flex;align-items:center;gap:10px;
+  margin-left:20px;flex-shrink:0;
+}
+.logo-mark{display:block;width:26px;height:26px}
+.logo-text{font-weight:700;font-size:14px;letter-spacing:.05em;color:var(--t1)}
+.logo-sub{font-size:10px;color:var(--t3);letter-spacing:.12em;text-transform:uppercase;margin-top:-2px}
+.topbar-divider{width:1px;height:22px;background:var(--b1);margin:0 16px}
+.topbar-stats{display:flex;gap:20px;flex:1;overflow:hidden}
+.tstat{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.tstat-label{font-size:11px;color:var(--t3)}
+.tstat-val{font-size:12px;font-family:var(--mono);color:var(--t2);font-weight:500}
+.tstat-val.cy{color:var(--cy)}
+.topbar-right{display:flex;align-items:center;gap:10px;margin-right:0;flex-shrink:0}
+.top-search{
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);
+  padding:5px 10px;color:var(--t1);font-family:var(--sans);font-size:12px;
+  width:200px;outline:none;transition:border-color .15s;
+}
+.top-search::placeholder{color:var(--t3)}
+.top-search:focus{border-color:var(--b3)}
+.theme-btn{
+  width:28px;height:28px;border-radius:var(--r);border:1px solid var(--b1);
+  background:var(--s2);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  color:var(--t3);font-size:14px;transition:all .15s;
+}
+.theme-btn:hover{background:var(--s3);color:var(--t1)}
 
-  /* Accents */
-  --cy: #1ECFB8;    /* teal — primary */
-  --am: #F0A030;    /* saffron — secondary */
-  --pu: #9B7CDF;    /* violet — tertiary */
+/* ── Nav panel ───────────────────────────────────────── */
+.nav-panel{
+  background:var(--s1);border-left:1px solid var(--b1);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.nav-head{
+  padding:12px 12px 8px;border-bottom:1px solid var(--b1);flex-shrink:0;
+}
+.nav-filter{display:flex;gap:4px;margin-bottom:8px}
+.nf-btn{
+  flex:1;padding:5px;border-radius:var(--r);border:1px solid var(--b1);
+  background:transparent;color:var(--t3);font-family:var(--sans);font-size:11px;
+  cursor:pointer;transition:all .15s;text-align:center;
+}
+.nf-btn.active{background:var(--s3);border-color:var(--b2);color:var(--t1)}
+.nf-btn:hover:not(.active){border-color:var(--b2);color:var(--t2)}
+.nav-search-wrap{position:relative}
+.nav-search{
+  width:100%;background:var(--s2);border:1px solid var(--b1);
+  border-radius:var(--r);padding:6px 10px 6px 28px;
+  color:var(--t1);font-family:var(--sans);font-size:12px;outline:none;
+  transition:border-color .15s;
+}
+.nav-search::placeholder{color:var(--t3)}
+.nav-search:focus{border-color:var(--b3)}
+.nav-search-icon{
+  position:absolute;left:8px;top:50%;transform:translateY(-50%);
+  color:var(--t3);font-size:12px;pointer-events:none;
+}
+.nav-breadcrumb{
+  padding:6px 12px;display:flex;align-items:center;gap:6px;
+  font-size:11px;border-bottom:1px solid var(--b1);flex-shrink:0;
+  display:none;
+}
+.nav-breadcrumb.show{display:flex}
+.bc-item{color:var(--t3);cursor:pointer;transition:color .15s}
+.bc-item:hover{color:var(--cy)}
+.bc-item.active{color:var(--t2);cursor:default;pointer-events:none}
+.bc-sep{color:var(--t4)}
+.nav-section-label{
+  padding:8px 12px 4px;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--t4);flex-shrink:0;
+}
+.nav-list{flex:1;overflow-y:auto;padding:4px 6px 8px}
 
-  /* Semantic */
-  --pos: #00C47F;
-  --neg: #FF3D54;
+/* Nav items — level 1 (underlying) */
+.nav-item{
+  display:flex;align-items:center;gap:8px;padding:7px 8px;
+  border-radius:var(--r);cursor:pointer;transition:background .12s;
+  user-select:none;
+}
+.nav-item:hover{background:var(--s3)}
+.nav-item.selected{background:var(--s3);border:1px solid var(--b2)}
+.nav-item:not(.selected){border:1px solid transparent}
+.ni-dot{
+  width:7px;height:7px;border-radius:50%;flex-shrink:0;
+  background:var(--t4);
+}
+.ni-dot.call{background:var(--call)}
+.ni-dot.put{background:var(--put)}
+.ni-dot.both{background:linear-gradient(135deg,var(--call) 50%,var(--put) 50%)}
+.ni-code{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--t1);flex:1}
+.ni-count{
+  font-family:var(--mono);font-size:10px;color:var(--t3);
+  background:var(--s2);border:1px solid var(--b1);
+  border-radius:3px;padding:1px 5px;
+}
+.ni-arrow{font-size:9px;color:var(--t4);transition:transform .15s}
+.nav-item:hover .ni-arrow{color:var(--t2)}
 
-  /* Text */
-  --t0: #C2D8F0;
-  --t1: #5578A0;
-  --t2: #2A4060;
+/* Nav items — level 2 (expiry) */
+.nav-expiry{
+  display:flex;align-items:center;padding:6px 8px;
+  border-radius:var(--r);cursor:pointer;transition:background .12s;
+  border:1px solid transparent;
+}
+.nav-expiry:hover{background:var(--s3)}
+.nav-expiry.selected{background:var(--s3);border-color:var(--b2)}
+.ne-date{font-family:var(--mono);font-size:12px;color:var(--t2);flex:1}
+.ne-counts{display:flex;gap:6px}
+.ne-c,.ne-p{font-size:10px;font-family:var(--mono);padding:1px 5px;border-radius:3px}
+.ne-c{background:color-mix(in srgb,var(--call) 15%,transparent);color:var(--call);border:1px solid color-mix(in srgb,var(--call) 30%,transparent)}
+.ne-p{background:color-mix(in srgb,var(--put) 15%,transparent);color:var(--put);border:1px solid color-mix(in srgb,var(--put) 30%,transparent)}
 
-  /* Grid overlay */
-  --grid-line: rgba(30, 207, 184, 0.038);
+/* Nav items — level 3 (contracts) */
+.nav-contracts{display:flex;flex-direction:column;gap:1px}
+.nav-contract{
+  display:flex;align-items:center;gap:8px;padding:5px 8px;
+  border-radius:var(--r);cursor:pointer;transition:background .12s;
+  border:1px solid transparent;
+}
+.nav-contract:hover{background:var(--s3)}
+.nav-contract.selected{background:var(--s3);border-color:var(--b2)}
+.nc-type{
+  width:16px;height:16px;border-radius:3px;display:flex;align-items:center;
+  justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;
+}
+.nc-type.call{background:color-mix(in srgb,var(--call) 20%,transparent);color:var(--call)}
+.nc-type.put{background:color-mix(in srgb,var(--put) 20%,transparent);color:var(--put)}
+.nc-name{font-size:12px;color:var(--t1);flex:1;font-weight:500}
+.nc-strike{font-family:var(--mono);font-size:11px;color:var(--t3)}
 
-  /* Fonts */
-  --ff-fa:   'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif;
-  --ff-mono: 'Cascadia Code', 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
-}
+/* ── Main panel ──────────────────────────────────────── */
+.main-panel{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
 
-/* Light mode */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --g0: #EFF4FA; --g1: #FFFFFF; --g2: #F4F8FC; --g3: #E8EFF6; --g4: #DCE7F2;
-    --bd0: #D0DCEC; --bd1: #BED0E4; --bd2: #A8BECE;
-    --cy: #0A9E8E; --am: #C07A10;
-    --pos: #008A5C; --neg: #D02040;
-    --t0: #0A1826; --t1: #385878; --t2: #7090B0;
-    --grid-line: rgba(10, 158, 142, 0.05);
-  }
+/* Empty state */
+.empty-state{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;
 }
-:root[data-theme="light"] {
-  --g0: #EFF4FA; --g1: #FFFFFF; --g2: #F4F8FC; --g3: #E8EFF6; --g4: #DCE7F2;
-  --bd0: #D0DCEC; --bd1: #BED0E4; --bd2: #A8BECE;
-  --cy: #0A9E8E; --am: #C07A10;
-  --pos: #008A5C; --neg: #D02040;
-  --t0: #0A1826; --t1: #385878; --t2: #7090B0;
-  --grid-line: rgba(10, 158, 142, 0.05);
-}
+.es-icon{opacity:.12}
+.es-title{font-size:15px;font-weight:600;color:var(--t2)}
+.es-sub{font-size:12px;color:var(--t3);text-align:center;max-width:260px;line-height:1.6}
 
-/* ─── Base ───────────────────────────────────────── */
-html, body { height: 100%; overflow: hidden; }
+/* Instrument view */
+.inst-view{flex:1;display:flex;flex-direction:column;overflow:hidden;display:none}
+.inst-view.show{display:flex}
 
-body {
-  font-family: var(--ff-fa);
-  background: var(--g0);
-  color: var(--t0);
-  font-size: 13.5px;
-  line-height: 1.5;
-  position: relative;
+/* Instrument header */
+.inst-header{
+  padding:12px 20px;background:var(--s1);border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;gap:16px;flex-shrink:0;
 }
+.ih-left{flex:1}
+.ih-name-row{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.ih-name{font-size:18px;font-weight:700;color:var(--t1);line-height:1}
+.ih-badge{
+  padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;
+  letter-spacing:.08em;
+}
+.ih-badge.call{background:color-mix(in srgb,var(--call) 20%,transparent);color:var(--call);border:1px solid color-mix(in srgb,var(--call) 40%,transparent)}
+.ih-badge.put{background:color-mix(in srgb,var(--put) 20%,transparent);color:var(--put);border:1px solid color-mix(in srgb,var(--put) 40%,transparent)}
+.ih-meta{font-size:11px;color:var(--t3);font-family:var(--mono)}
+.ih-ohlcv{display:flex;gap:20px;flex-shrink:0}
+.ohlcv-item{text-align:center}
+.ohlcv-label{font-size:10px;color:var(--t4);margin-bottom:2px;letter-spacing:.05em}
+.ohlcv-val{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--t2)}
+.ohlcv-val.up{color:var(--pos)}
+.ohlcv-val.dn{color:var(--neg)}
 
-/* Grid background */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
-  pointer-events: none;
-  z-index: 0;
+/* Tabs */
+.tab-bar{
+  display:flex;border-bottom:1px solid var(--b1);background:var(--s1);
+  padding:0 20px;flex-shrink:0;
 }
+.tab-btn{
+  padding:9px 16px;border:none;background:transparent;
+  color:var(--t3);font-family:var(--sans);font-size:12px;font-weight:500;
+  cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;
+  transition:all .15s;white-space:nowrap;
+}
+.tab-btn:hover{color:var(--t2)}
+.tab-btn.active{color:var(--cy);border-bottom-color:var(--cy)}
 
-/* ─── Topbar ─────────────────────────────────────── */
-.topbar {
-  position: relative;
-  z-index: 10;
-  height: 48px;
-  background: var(--g1);
-  border-bottom: 1px solid var(--bd0);
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-  gap: 12px;
-}
+/* Tab content */
+.tab-content{flex:1;overflow-y:auto;display:none}
+.tab-content.show{display:flex;flex-direction:column}
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-shrink: 0;
-  user-select: none;
+/* ── Chart tab ───────────────────────────────────────── */
+.chart-section{
+  padding:16px 20px;border-bottom:1px solid var(--b1);
 }
+.section-toolbar{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;
+}
+.section-title{font-size:11px;font-weight:600;color:var(--t3);letter-spacing:.08em;text-transform:uppercase}
+.tf-group{display:flex;gap:3px}
+.tf-btn{
+  padding:3px 9px;border-radius:3px;border:1px solid var(--b1);
+  background:transparent;color:var(--t3);font-family:var(--mono);font-size:11px;
+  cursor:pointer;transition:all .15s;
+}
+.tf-btn:hover{background:var(--s3);border-color:var(--b2);color:var(--t2)}
+.tf-btn.active{background:var(--s3);border-color:var(--cy);color:var(--cy)}
+.chart-box{
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  overflow:hidden;position:relative;
+}
+canvas.chart-canvas{
+  display:block;width:100%;
+}
+.chart-crosshair-info{
+  position:absolute;top:8px;right:12px;
+  display:none;background:var(--s2);border:1px solid var(--b2);
+  border-radius:var(--r);padding:6px 10px;
+  font-family:var(--mono);font-size:11px;color:var(--t2);
+  pointer-events:none;
+}
+.cci-row{display:flex;gap:12px}
+.cci-item{display:flex;gap:5px;align-items:center}
+.cci-label{color:var(--t4);font-size:10px}
+.cci-val{color:var(--t1)}
 
-.brand-mark {
-  flex-shrink: 0;
+/* Tick section */
+.tick-section{padding:0 20px 16px}
+.tick-toolbar{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:10px;padding-top:16px;
 }
-
-.brand-name {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--t0);
-  line-height: 1;
+.date-select{
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);
+  padding:4px 8px;color:var(--t1);font-family:var(--mono);font-size:12px;
+  outline:none;cursor:pointer;
 }
-.brand-name em {
-  font-style: normal;
-  font-weight: 400;
-  font-size: 11px;
-  color: var(--t1);
-  letter-spacing: 0.08em;
-  display: block;
-  margin-top: 1px;
-  font-family: var(--ff-mono);
-}
-
-.topbar-search {
-  flex: 1;
-  max-width: 380px;
-  margin: 0 auto;
-}
-.topbar-search input {
-  width: 100%;
-  height: 32px;
-  background: var(--g2);
-  border: 1px solid var(--bd0);
-  border-radius: 4px;
-  padding: 0 12px 0 32px;
-  color: var(--t0);
-  font-size: 12.5px;
-  outline: none;
-  transition: border-color 0.15s;
-  direction: rtl;
-}
-.topbar-search { position: relative; }
-.topbar-search::before {
-  content: '⌕';
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--t2);
-  font-size: 15px;
-  pointer-events: none;
-}
-.topbar-search input:focus { border-color: var(--cy); }
-.topbar-search input::placeholder { color: var(--t2); }
-
-.topbar-status {
-  margin-right: auto;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-shrink: 0;
-}
-.status-pill {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  color: var(--t1);
-  font-family: var(--ff-mono);
-}
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--pos);
-  box-shadow: 0 0 6px var(--pos);
-  animation: pulse-dot 2.5s ease-in-out infinite;
-}
-.status-dot.closed { background: var(--t2); box-shadow: none; animation: none; }
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-#topbarTime { font-family: var(--ff-mono); font-size: 12px; color: var(--t1); letter-spacing: 0.04em; }
-
-/* ─── Ticker tape ────────────────────────────────── */
-.ticker-wrap {
-  position: relative;
-  z-index: 9;
-  height: 26px;
-  background: var(--g1);
-  border-bottom: 1px solid var(--bd0);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-}
-.ticker-track {
-  display: flex;
-  gap: 0;
-  animation: ticker-scroll 60s linear infinite;
-  white-space: nowrap;
-  will-change: transform;
-}
-.ticker-track:hover { animation-play-state: paused; }
-@keyframes ticker-scroll {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-.ticker-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 20px;
-  border-left: 1px solid var(--bd0);
-  font-size: 11px;
-  color: var(--t1);
-  font-family: var(--ff-mono);
-}
-.ticker-item:first-child { border-left: none; }
-.ticker-name { color: var(--t0); font-weight: 500; }
-.ticker-price { color: var(--t0); }
-.ticker-chg.up   { color: var(--pos); }
-.ticker-chg.down { color: var(--neg); }
-.ticker-sep {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 20px;
-  font-size: 10px;
-  color: var(--t2);
-  border-left: 1px solid var(--bd0);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* ─── Main layout ────────────────────────────────── */
-.layout {
-  display: flex;
-  height: calc(100vh - 74px);
-  position: relative;
-  z-index: 1;
-  overflow: hidden;
-}
-
-/* ─── Sidebar ────────────────────────────────────── */
-.sidebar {
-  width: 268px;
-  min-width: 268px;
-  background: var(--g1);
-  border-left: 1px solid var(--bd0);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.sidebar-head {
-  padding: 10px 12px 8px;
-  border-bottom: 1px solid var(--bd0);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.sidebar-head-title {
-  font-size: 11px;
-  color: var(--t1);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.inst-count-badge {
-  font-size: 10.5px;
-  color: var(--cy);
-  font-family: var(--ff-mono);
-  font-weight: 500;
-}
-
-.filter-row {
-  padding: 7px 10px;
-  display: flex;
-  gap: 5px;
-  border-bottom: 1px solid var(--bd0);
-}
-.filter-btn {
-  flex: 1;
-  height: 24px;
-  border: 1px solid var(--bd1);
-  border-radius: 3px;
-  font-size: 11px;
-  color: var(--t1);
-  background: transparent;
-  transition: all 0.14s;
-  letter-spacing: 0.02em;
-}
-.filter-btn:hover { border-color: var(--bd2); color: var(--t0); background: var(--g2); }
-.filter-btn.active.call { border-color: var(--cy); color: var(--cy); background: rgba(30,207,184,0.08); }
-.filter-btn.active.put  { border-color: var(--am); color: var(--am); background: rgba(240,160,48,0.08); }
-.filter-btn.active.all  { border-color: var(--t1); color: var(--t0); background: var(--g2); }
-
-.inst-list { overflow-y: auto; flex: 1; }
-.inst-list::-webkit-scrollbar { width: 3px; }
-.inst-list::-webkit-scrollbar-track { background: transparent; }
-.inst-list::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 2px; }
-
-.inst-item {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--bd0);
-  cursor: pointer;
-  transition: background 0.1s;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.inst-item:hover { background: var(--g2); }
-.inst-item.selected { background: var(--g3); }
-.inst-item.selected .inst-indicator { opacity: 1; }
-
-.inst-indicator {
-  width: 2px;
-  height: 32px;
-  border-radius: 2px;
-  flex-shrink: 0;
-  opacity: 0.4;
-  transition: opacity 0.14s;
-}
-.inst-indicator.call { background: var(--cy); }
-.inst-indicator.put  { background: var(--am); }
-
-.inst-body { flex: 1; min-width: 0; }
-.inst-name {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--t0);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.3;
-}
-.inst-meta {
-  font-size: 11px;
-  color: var(--t1);
-  margin-top: 1px;
-  font-family: var(--ff-mono);
+.date-select option{background:var(--s2)}
+.tick-chart-box{
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  overflow:hidden;margin-bottom:12px;
 }
 
-.inst-strike {
-  font-family: var(--ff-mono);
-  font-size: 11px;
-  color: var(--t1);
-  text-align: left;
-  flex-shrink: 0;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
+/* Tick table */
+.tick-table-wrap{
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  overflow:auto;max-height:200px;
+}
+.tick-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.tick-table th{
+  position:sticky;top:0;background:var(--s2);
+  padding:7px 12px;text-align:center;
+  color:var(--t3);font-size:10px;letter-spacing:.08em;font-weight:600;
+  border-bottom:1px solid var(--b1);
+}
+.tick-table td{
+  padding:5px 12px;text-align:center;color:var(--t2);
+  border-bottom:1px solid var(--b1);transition:background .1s;
+}
+.tick-table tr:last-child td{border-bottom:none}
+.tick-table tr:hover td{background:var(--s2)}
+.tick-table td.price{color:var(--t1);font-weight:500}
+.tick-table td.vol{color:var(--am)}
+.tick-table td.time{color:var(--t3)}
+
+/* ── Chain tab ───────────────────────────────────────── */
+.chain-toolbar{
+  padding:12px 20px;border-bottom:1px solid var(--b1);
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.chain-select{
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);
+  padding:5px 10px;color:var(--t1);font-family:var(--sans);font-size:12px;
+  outline:none;
+}
+.chain-spot-wrap{display:flex;align-items:center;gap:6px}
+.chain-spot-label{font-size:11px;color:var(--t3)}
+.chain-spot-input{
+  width:100px;background:var(--s2);border:1px solid var(--b1);
+  border-radius:var(--r);padding:5px 8px;color:var(--t1);
+  font-family:var(--mono);font-size:12px;outline:none;
+}
+.chain-wrap{flex:1;overflow:auto;padding:16px 20px}
+.chain-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.chain-table th{
+  padding:7px 10px;background:var(--s2);border-bottom:1px solid var(--b1);
+  color:var(--t3);font-size:10px;letter-spacing:.08em;font-weight:600;
+}
+.chain-table th.call-h{color:var(--call);text-align:right}
+.chain-table th.strike-h{text-align:center;color:var(--t2)}
+.chain-table th.put-h{color:var(--put);text-align:left}
+.chain-table td{padding:5px 10px;border-bottom:1px solid color-mix(in srgb,var(--b1) 50%,transparent)}
+.chain-table tr:hover td{background:var(--s2)}
+.chain-table td.call-side{text-align:right;color:var(--t2)}
+.chain-table td.call-side.itm{color:var(--call)}
+.chain-table td.put-side{text-align:left;color:var(--t2)}
+.chain-table td.put-side.itm{color:var(--put)}
+.chain-table td.strike-col{
+  text-align:center;font-weight:600;color:var(--am);
+  background:color-mix(in srgb,var(--am) 5%,transparent);
+}
+.chain-name-link{cursor:pointer;transition:color .12s}
+.chain-name-link:hover{color:var(--cy)}
+
+/* ── Quality tab ─────────────────────────────────────── */
+.quality-wrap{padding:20px}
+.quality-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.qcard{
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  padding:14px;
+}
+.qcard-label{font-size:11px;color:var(--t3);margin-bottom:6px}
+.qcard-val{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--t1)}
+.qcard-val.cy{color:var(--cy)}
+.qcard-val.am{color:var(--am)}
+.qcard-val.neg{color:var(--neg)}
+.quality-report-box{
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);
+  padding:16px;font-family:var(--mono);font-size:12px;color:var(--t2);
+  white-space:pre-wrap;line-height:1.8;max-height:200px;overflow:auto;
 }
 
-/* ─── Main content area ──────────────────────────── */
-.main-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+/* ── Utility ─────────────────────────────────────────── */
+.loading{
+  display:flex;align-items:center;justify-content:center;
+  gap:8px;color:var(--t3);font-size:12px;padding:40px;
 }
-
-.tab-nav {
-  height: 42px;
-  display: flex;
-  align-items: flex-end;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--bd0);
-  gap: 2px;
-  background: var(--g1);
-  flex-shrink: 0;
+.spinner{
+  width:16px;height:16px;border:2px solid var(--b1);
+  border-top-color:var(--cy);border-radius:50%;
+  animation:spin .7s linear infinite;
 }
-.tab-btn {
-  height: 42px;
-  padding: 0 16px;
-  font-size: 12.5px;
-  color: var(--t1);
-  position: relative;
-  transition: color 0.14s;
-  letter-spacing: 0.01em;
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-chart{
+  display:flex;align-items:center;justify-content:center;
+  height:100%;color:var(--t4);font-size:12px;
 }
-.tab-btn::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--cy);
-  transform: scaleX(0);
-  transition: transform 0.18s;
-}
-.tab-btn:hover { color: var(--t0); }
-.tab-btn.active { color: var(--t0); font-weight: 600; }
-.tab-btn.active::after { transform: scaleX(1); }
-
-.tab-content { flex: 1; overflow: hidden; position: relative; }
-.page { display: none; height: 100%; overflow-y: auto; padding: 20px 24px; }
-.page.active { display: block; }
-.page::-webkit-scrollbar { width: 4px; }
-.page::-webkit-scrollbar-track { background: transparent; }
-.page::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 2px; }
-
-/* ─── Empty / Loading ────────────────────────────── */
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 60px 20px;
-  color: var(--t2);
-  text-align: center;
-}
-.empty-icon {
-  font-size: 28px;
-  opacity: 0.5;
-}
-.empty-text { font-size: 13px; color: var(--t1); }
-.loading-line {
-  font-size: 12px;
-  color: var(--t1);
-  padding: 12px 0;
-  font-family: var(--ff-mono);
-}
-
-/* ─── Cards ──────────────────────────────────────── */
-.card {
-  background: var(--g1);
-  border: 1px solid var(--bd0);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 0px), 100% 100%, 0 100%, 0 12px);
-  position: relative;
-  margin-bottom: 16px;
-}
-.card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 12px;
-  height: 12px;
-  border-top: 1px solid var(--bd1);
-  border-right: 1px solid var(--bd1);
-}
-/* RTL corner notch — top-left */
-.card--notch {
-  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px 9px;
-  border-bottom: 1px solid var(--bd0);
-}
-.card-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--t1);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.card-body { padding: 14px; }
-
-/* ─── Instrument detail ──────────────────────────── */
-.detail-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.detail-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--t0);
-  line-height: 1.2;
-}
-.detail-sub {
-  font-size: 11.5px;
-  color: var(--t1);
-  margin-top: 4px;
-  font-family: var(--ff-mono);
-  letter-spacing: 0.03em;
-}
-.detail-type-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  margin-top: 5px;
-}
-.detail-type-badge.call { background: rgba(30,207,184,0.12); color: var(--cy); }
-.detail-type-badge.put  { background: rgba(240,160,48,0.12);  color: var(--am); }
-
-.date-select {
-  height: 30px;
-  background: var(--g2);
-  border: 1px solid var(--bd1);
-  border-radius: 3px;
-  padding: 0 8px;
-  color: var(--t0);
-  font-size: 12px;
-  outline: none;
-  font-family: var(--ff-mono);
-  direction: rtl;
-}
-.date-select:focus { border-color: var(--cy); }
-
-/* Stat row */
-.stat-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-.stat-card {
-  flex: 1;
-  min-width: 110px;
-  background: var(--g1);
-  border: 1px solid var(--bd0);
-  padding: 10px 14px;
-  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
-}
-.stat-label {
-  font-size: 10.5px;
-  color: var(--t2);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
-.stat-value {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--t0);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ─── Chart area ─────────────────────────────────── */
-.chart-wrap {
-  background: var(--g1);
-  border: 1px solid var(--bd0);
-  margin-bottom: 16px;
-  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
-}
-.chart-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px 8px;
-  border-bottom: 1px solid var(--bd0);
-}
-.chart-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--t1);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.tf-row { display: flex; gap: 3px; }
-.tf-btn {
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid var(--bd1);
-  border-radius: 2px;
-  font-size: 11px;
-  color: var(--t1);
-  background: transparent;
-  transition: all 0.12s;
-  font-family: var(--ff-mono);
-  letter-spacing: 0.02em;
-}
-.tf-btn:hover { border-color: var(--bd2); color: var(--t0); }
-.tf-btn.active { border-color: var(--cy); color: var(--cy); background: rgba(30,207,184,0.08); }
-canvas { width: 100% !important; height: 240px !important; display: block; }
-
-/* ─── Tables ─────────────────────────────────────── */
-.table-wrap { overflow-x: auto; }
-.table-wrap::-webkit-scrollbar { height: 3px; }
-.table-wrap::-webkit-scrollbar-thumb { background: var(--bd2); }
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-thead th {
-  padding: 7px 10px;
-  text-align: right;
-  border-bottom: 1px solid var(--bd1);
-  color: var(--t2);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  font-size: 11px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-tbody td {
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--bd0);
-  color: var(--t0);
-  font-family: var(--ff-mono);
-  font-size: 12px;
-}
-tbody tr:hover td { background: var(--g2); }
-
-.td-name { font-family: var(--ff-fa) !important; font-size: 12.5px !important; font-weight: 500; }
-.td-up   { color: var(--pos); }
-.td-down { color: var(--neg); }
-
-/* ─── Options chain ──────────────────────────────── */
-.chain-controls {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-.chain-controls select, .chain-controls input {
-  height: 30px;
-  background: var(--g1);
-  border: 1px solid var(--bd1);
-  border-radius: 3px;
-  padding: 0 10px;
-  color: var(--t0);
-  font-size: 12px;
-  outline: none;
-  transition: border-color 0.14s;
-  font-family: var(--ff-fa);
-}
-.chain-controls input { font-family: var(--ff-mono); }
-.chain-controls select:focus, .chain-controls input:focus { border-color: var(--cy); }
-.chain-ctrl-label { font-size: 11.5px; color: var(--t1); flex-shrink: 0; }
-
-/* Chain table specifics */
-.chain-table { table-layout: fixed; }
-.chain-table th.call-col { color: var(--cy); }
-.chain-table th.put-col  { color: var(--am); }
-.chain-table td.itm-call { color: var(--cy); }
-.chain-table td.itm-put  { color: var(--am); }
-
-.strike-cell {
-  background: var(--g2) !important;
-  text-align: center !important;
-  font-weight: 600;
-  color: var(--t0) !important;
-  font-size: 12.5px;
-  position: relative;
-}
-.strike-cell .atm-tag {
-  display: inline-block;
-  font-size: 9px;
-  color: var(--am);
-  letter-spacing: 0.06em;
-  margin-right: 4px;
-  vertical-align: middle;
-}
-
-/* ─── Quality page ───────────────────────────────── */
-.quality-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 10px;
-  margin-bottom: 20px;
-}
-.q-card {
-  background: var(--g1);
-  border: 1px solid var(--bd0);
-  padding: 14px 16px;
-  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
-}
-.q-card-label { font-size: 11px; color: var(--t2); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
-.q-card-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; font-family: var(--ff-mono); }
-.q-good { color: var(--pos); }
-.q-warn { color: var(--am); }
-.q-bad  { color: var(--neg); }
-.q-neutral { color: var(--t0); }
-
-/* ─── Scrollbars (Chrome) ────────────────────────── */
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 2px; }
-
-/* ─── Responsive ─────────────────────────────────── */
-@media (max-width: 720px) {
-  .layout { flex-direction: column; }
-  .sidebar { width: 100%; min-width: unset; height: 200px; border-left: none; border-top: 1px solid var(--bd0); }
-  .tab-content .page { padding: 14px; }
-}
-
-/* ─── Utility ────────────────────────────────────── */
-.text-mono { font-family: var(--ff-mono); }
-.text-muted { color: var(--t1); }
-.text-cy { color: var(--cy); }
-.text-am { color: var(--am); }
-.text-pos { color: var(--pos); }
-.text-neg { color: var(--neg); }
 </style>
 </head>
 <body>
+<div class="terminal">
 
-<!-- ══════════ TOPBAR ══════════ -->
+<!-- ── Topbar ──────────────────────────────────────── -->
 <header class="topbar">
-  <!-- Brand (rightmost in RTL) -->
-  <div class="brand">
-    <svg class="brand-mark" width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-      <!-- Diamond: options payoff intersection -->
-      <polygon points="13,2 24,13 13,24 2,13" stroke="var(--cy)" stroke-width="1.5" fill="none"/>
-      <!-- Vertical axis: strike price -->
-      <line x1="13" y1="2" x2="13" y2="24" stroke="var(--am)" stroke-width="1" opacity="0.65"/>
-      <circle cx="13" cy="13" r="1.8" fill="var(--cy)"/>
+  <div class="logo">
+    <svg class="logo-mark" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="13,2 24,13 13,24 2,13" stroke="var(--cy)" stroke-width="1.5" fill="color-mix(in srgb,var(--cy) 8%,transparent)"/>
+      <line x1="13" y1="0" x2="13" y2="26" stroke="var(--cy)" stroke-width="1" opacity=".35"/>
+      <circle cx="13" cy="13" r="2" fill="var(--cy)"/>
     </svg>
-    <div class="brand-name">
-      اختیار
-      <em>TSETMC OPTIONS</em>
+    <div>
+      <div class="logo-text">اختیار TSETMC</div>
+      <div class="logo-sub">Options Terminal</div>
     </div>
   </div>
-
-  <!-- Search (centered) -->
-  <div class="topbar-search">
-    <input type="text" id="searchInput" placeholder="جستجوی نماد یا insCode..." autocomplete="off">
+  <div class="topbar-divider"></div>
+  <div class="topbar-stats">
+    <div class="tstat"><span class="tstat-label">قرارداد</span><span class="tstat-val cy" id="statTotal">—</span></div>
+    <div class="tstat"><span class="tstat-label">دارایی پایه</span><span class="tstat-val" id="statUnder">—</span></div>
+    <div class="tstat"><span class="tstat-label">Call</span><span class="tstat-val" id="statCall">—</span></div>
+    <div class="tstat"><span class="tstat-label">Put</span><span class="tstat-val" id="statPut">—</span></div>
   </div>
-
-  <!-- Status (leftmost in RTL) -->
-  <div class="topbar-status">
-    <div class="status-pill">
-      <div class="status-dot closed" id="marketDot"></div>
-      <span id="marketLabel">بسته</span>
-    </div>
-    <span id="topbarTime">--:--:--</span>
+  <div class="topbar-right">
+    <input type="text" class="top-search" id="globalSearch" placeholder="جستجوی نماد یا insCode...">
   </div>
 </header>
 
-<!-- ══════════ TICKER TAPE ══════════ -->
-<div class="ticker-wrap" id="tickerWrap">
-  <div class="ticker-track" id="tickerTrack">
-    <!-- populated by JS -->
-    <span class="ticker-sep">اختیار · TSETMC</span>
-    <span class="ticker-item"><span class="ticker-name">ضفلا۷۰۳۴</span><span class="ticker-price">۴۸۰</span><span class="ticker-chg up">+۲.۱٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">طوج۱۰۲۰</span><span class="ticker-price">۱٬۲۰۰</span><span class="ticker-chg down">−۰.۸٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">ضخودرو۸۰۴</span><span class="ticker-price">۲۲۰</span><span class="ticker-chg up">+۱.۴٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">طفلا۶۰۱۱</span><span class="ticker-price">۸۹۰</span><span class="ticker-chg down">−۳.۲٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">ضفاران۵۰۲</span><span class="ticker-price">۱۴۵</span><span class="ticker-chg up">+۰.۵٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">ضکگاز۲۰۱۸</span><span class="ticker-price">۳۳۰</span><span class="ticker-chg up">+۴.۱٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">طصادرات۷۰۳</span><span class="ticker-price">۵۵۰</span><span class="ticker-chg down">−۱.۱٪</span></span>
-    <span class="ticker-sep">داده·تیک</span>
-    <span class="ticker-item"><span class="ticker-name">ضفلا۷۰۳۴</span><span class="ticker-price">۴۸۰</span><span class="ticker-chg up">+۲.۱٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">طوج۱۰۲۰</span><span class="ticker-price">۱٬۲۰۰</span><span class="ticker-chg down">−۰.۸٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">ضخودرو۸۰۴</span><span class="ticker-price">۲۲۰</span><span class="ticker-chg up">+۱.۴٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">طفلا۶۰۱۱</span><span class="ticker-price">۸۹۰</span><span class="ticker-chg down">−۳.۲٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">ضفاران۵۰۲</span><span class="ticker-price">۱۴۵</span><span class="ticker-chg up">+۰.۵٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">ضکگاز۲۰۱۸</span><span class="ticker-price">۳۳۰</span><span class="ticker-chg up">+۴.۱٪</span></span>
-    <span class="ticker-item"><span class="ticker-name">طصادرات۷۰۳</span><span class="ticker-price">۵۵۰</span><span class="ticker-chg down">−۱.۱٪</span></span>
-  </div>
-</div>
+<!-- ── Workspace ───────────────────────────────────── -->
+<div class="workspace">
 
-<!-- ══════════ MAIN LAYOUT ══════════ -->
-<div class="layout">
-
-  <!-- Main panel (left in RTL) -->
-  <main class="main-panel">
-    <!-- Tab nav -->
-    <nav class="tab-nav">
-      <button class="tab-btn active" id="tab-instruments" onclick="showPage('instruments',this)">ابزارها</button>
-      <button class="tab-btn" id="tab-chain" onclick="showPage('chain',this)">زنجیره اختیار</button>
-      <button class="tab-btn" id="tab-quality" onclick="showPage('quality',this)">کیفیت داده</button>
-    </nav>
-
-    <div class="tab-content">
-
-      <!-- PAGE: Instruments -->
-      <div class="page active" id="page-instruments">
-        <div class="empty" id="selectPrompt">
-          <div class="empty-icon">
-            <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-              <!-- Diamond / options symbol -->
-              <polygon points="20,3 37,20 20,37 3,20" stroke="var(--cy)" stroke-width="1.4" fill="none" opacity="0.5"/>
-              <line x1="20" y1="3" x2="20" y2="37" stroke="var(--am)" stroke-width="1" opacity="0.35"/>
-              <circle cx="20" cy="20" r="2.5" stroke="var(--cy)" stroke-width="1.2" fill="none" opacity="0.7"/>
-            </svg>
-          </div>
-          <div class="empty-text">یک ابزار را از لیست انتخاب کنید</div>
-        </div>
-
-        <div id="instDetail" style="display:none">
-          <!-- Header -->
-          <div class="detail-top">
-            <div>
-              <div class="detail-title" id="detailName">—</div>
-              <div class="detail-sub" id="detailSub">—</div>
-              <span class="detail-type-badge call" id="detailTypeBadge">CALL</span>
-            </div>
-            <select class="date-select" id="dateSelect" onchange="loadTicksForDate()"></select>
-          </div>
-
-          <!-- Stat cards -->
-          <div class="stat-row" id="statRow"></div>
-
-          <!-- Tick price chart -->
-          <div class="chart-wrap">
-            <div class="chart-top">
-              <span class="chart-label">قیمت تیک</span>
-            </div>
-            <div style="padding:10px 12px 8px">
-              <canvas id="tickChart"></canvas>
-            </div>
-          </div>
-
-          <!-- Candle chart -->
-          <div class="chart-wrap">
-            <div class="chart-top">
-              <span class="chart-label">کندل OHLCV</span>
-              <div class="tf-row">
-                <button class="tf-btn" onclick="loadCandles('1T',event)">1م</button>
-                <button class="tf-btn active" onclick="loadCandles('5T',event)">5م</button>
-                <button class="tf-btn" onclick="loadCandles('15T',event)">15م</button>
-                <button class="tf-btn" onclick="loadCandles('1H',event)">1س</button>
-              </div>
-            </div>
-            <div style="padding:10px 12px 8px">
-              <canvas id="candleChart"></canvas>
-            </div>
-          </div>
-
-          <!-- Tick table -->
-          <div class="chart-wrap">
-            <div class="chart-top">
-              <span class="chart-label">تیک‌های روز</span>
-            </div>
-            <div style="padding:0">
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>زمان (تهران)</th>
-                      <th>قیمت (ریال)</th>
-                      <th>حجم</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tickTableBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
+  <!-- Nav panel -->
+  <aside class="nav-panel">
+    <div class="nav-head">
+      <div class="nav-filter">
+        <button class="nf-btn active" onclick="setNavFilter('all',this)">همه</button>
+        <button class="nf-btn" onclick="setNavFilter('call',this)">Call</button>
+        <button class="nf-btn" onclick="setNavFilter('put',this)">Put</button>
       </div>
-
-      <!-- PAGE: Option chain -->
-      <div class="page" id="page-chain">
-        <div class="chain-controls">
-          <span class="chain-ctrl-label">دارایی پایه:</span>
-          <select id="chainUnderlying" onchange="loadChain()"></select>
-          <span class="chain-ctrl-label">سررسید:</span>
-          <select id="chainExpiry" onchange="loadChain()"></select>
-          <span class="chain-ctrl-label">قیمت پایه:</span>
-          <input type="number" id="chainSpot" placeholder="قیمت سهم" oninput="renderChainTable()" style="width:120px">
-        </div>
-        <div class="chart-wrap" style="padding:0;overflow:hidden">
-          <div id="chainTableWrap" class="table-wrap">
-            <div class="empty">
-              <div class="empty-icon">◇</div>
-              <div class="empty-text">دارایی پایه را انتخاب کنید</div>
-            </div>
-          </div>
-        </div>
+      <div class="nav-search-wrap">
+        <span class="nav-search-icon">⌕</span>
+        <input type="text" class="nav-search" id="navSearch" placeholder="جستجو...">
       </div>
-
-      <!-- PAGE: Quality -->
-      <div class="page" id="page-quality">
-        <div id="qualityContent">
-          <div class="loading-line">در حال بارگذاری...</div>
-        </div>
-      </div>
-
-    </div><!-- /tab-content -->
-  </main>
-
-  <!-- Sidebar (right in RTL) -->
-  <aside class="sidebar">
-    <div class="sidebar-head">
-      <span class="sidebar-head-title">ابزارها</span>
-      <span class="inst-count-badge" id="instCount">—</span>
     </div>
-    <div class="filter-row">
-      <button class="filter-btn active all"  id="filterAll"  onclick="applyFilter('all')">همه</button>
-      <button class="filter-btn call"         id="filterCall" onclick="applyFilter('call')">Call ضـ</button>
-      <button class="filter-btn put"          id="filterPut"  onclick="applyFilter('put')">Put طـ</button>
+
+    <div class="nav-breadcrumb" id="navBreadcrumb">
+      <span class="bc-item" id="bcRoot" onclick="navGoRoot()">همه دارایی‌ها</span>
+      <span class="bc-sep">›</span>
+      <span class="bc-item" id="bcUnderlying" onclick="navGoUnderlying()"></span>
+      <span class="bc-sep" id="bcSep2" style="display:none">›</span>
+      <span class="bc-item active" id="bcExpiry"></span>
     </div>
-    <div class="inst-list" id="instList"></div>
+
+    <div class="nav-section-label" id="navSectionLabel">دارایی پایه</div>
+    <div class="nav-list" id="navList">
+      <div class="loading"><div class="spinner"></div> در حال بارگذاری...</div>
+    </div>
   </aside>
 
-</div><!-- /layout -->
+  <!-- Main panel -->
+  <main class="main-panel">
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+      <svg class="es-icon" width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <polygon points="32,4 60,32 32,60 4,32" stroke="var(--cy)" stroke-width="2" fill="none"/>
+        <line x1="32" y1="0" x2="32" y2="64" stroke="var(--cy)" stroke-width="1"/>
+        <line x1="0" y1="32" x2="64" y2="32" stroke="var(--cy)" stroke-width="1"/>
+        <circle cx="32" cy="32" r="4" fill="var(--cy)"/>
+      </svg>
+      <div class="es-title">یک نماد انتخاب کنید</div>
+      <div class="es-sub">از پنل سمت راست، دارایی پایه را انتخاب کرده سپس سررسید و قرارداد مورد نظر را انتخاب کنید</div>
+    </div>
+
+    <!-- Instrument view -->
+    <div class="inst-view" id="instView">
+
+      <!-- Header -->
+      <div class="inst-header">
+        <div class="ih-left">
+          <div class="ih-name-row">
+            <span class="ih-name" id="ihName">—</span>
+            <span class="ih-badge" id="ihBadge">—</span>
+          </div>
+          <div class="ih-meta" id="ihMeta">—</div>
+        </div>
+        <div class="ih-ohlcv" id="ihOhlcv"></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('chart',this)">نمودار</button>
+        <button class="tab-btn" onclick="switchTab('chain',this)">زنجیره اختیار</button>
+        <button class="tab-btn" onclick="switchTab('quality',this)">کیفیت داده</button>
+      </div>
+
+      <!-- Chart tab -->
+      <div class="tab-content show" id="tab-chart">
+        <div class="chart-section">
+          <div class="section-toolbar">
+            <span class="section-title">کندل OHLCV</span>
+            <div class="tf-group">
+              <button class="tf-btn active" onclick="loadCandles('1D',this)">روزانه</button>
+              <button class="tf-btn" onclick="loadCandles('1W',this)">هفتگی</button>
+              <button class="tf-btn" onclick="loadCandles('1M',this)">ماهانه</button>
+            </div>
+          </div>
+          <div class="chart-box" style="height:300px">
+            <canvas class="chart-canvas" id="ohlcvCanvas" style="height:300px"></canvas>
+            <div class="chart-crosshair-info" id="ohlcvInfo">
+              <div class="cci-row">
+                <div class="cci-item"><span class="cci-label">تاریخ</span><span class="cci-val" id="ci-date">—</span></div>
+                <div class="cci-item"><span class="cci-label">باز</span><span class="cci-val" id="ci-o">—</span></div>
+                <div class="cci-item"><span class="cci-label">بالا</span><span class="cci-val" id="ci-h">—</span></div>
+                <div class="cci-item"><span class="cci-label">پایین</span><span class="cci-val" id="ci-l">—</span></div>
+                <div class="cci-item"><span class="cci-label">بسته</span><span class="cci-val" id="ci-c">—</span></div>
+                <div class="cci-item"><span class="cci-label">حجم</span><span class="cci-val" id="ci-v">—</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tick-section">
+          <div class="tick-toolbar">
+            <span class="section-title" style="margin-bottom:0">تیک‌های روز</span>
+            <select class="date-select" id="dateSelect" onchange="loadTicksForDate()">
+              <option value="">تاریخ موجود نیست</option>
+            </select>
+          </div>
+          <div class="tick-chart-box" style="height:160px">
+            <canvas class="chart-canvas" id="tickCanvas" style="height:160px"></canvas>
+          </div>
+          <div class="tick-table-wrap">
+            <table class="tick-table">
+              <thead>
+                <tr>
+                  <th>زمان</th>
+                  <th>قیمت (ریال)</th>
+                  <th>حجم</th>
+                </tr>
+              </thead>
+              <tbody id="tickTableBody">
+                <tr><td colspan="3" class="loading">انتخاب تاریخ کنید</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chain tab -->
+      <div class="tab-content" id="tab-chain">
+        <div class="chain-toolbar">
+          <div class="chain-spot-wrap">
+            <span class="chain-spot-label">قیمت لحظه‌ای دارایی پایه:</span>
+            <input type="number" class="chain-spot-input" id="chainSpot" placeholder="مثلاً ۱۵۰۰۰" oninput="renderChain()">
+          </div>
+          <select class="chain-select" id="chainExpiry" onchange="renderChain()"></select>
+        </div>
+        <div class="chain-wrap">
+          <table class="chain-table" id="chainTable">
+            <thead>
+              <tr>
+                <th class="call-h" colspan="2">Call — اختیار خرید</th>
+                <th class="strike-h">Strike</th>
+                <th class="put-h" colspan="2">Put — اختیار فروش</th>
+              </tr>
+              <tr>
+                <th class="call-h">نماد</th>
+                <th class="call-h">سررسید</th>
+                <th class="strike-h">قیمت اعمال</th>
+                <th class="put-h">سررسید</th>
+                <th class="put-h">نماد</th>
+              </tr>
+            </thead>
+            <tbody id="chainBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Quality tab -->
+      <div class="tab-content" id="tab-quality">
+        <div class="quality-wrap">
+          <div class="quality-grid">
+            <div class="qcard"><div class="qcard-label">روزهای raw</div><div class="qcard-val am" id="qRaw">—</div></div>
+            <div class="qcard"><div class="qcard-label">روزهای clean</div><div class="qcard-val cy" id="qClean">—</div></div>
+            <div class="qcard"><div class="qcard-label">نرخ موفقیت</div><div class="qcard-val" id="qRate">—</div></div>
+          </div>
+          <div class="quality-report-box" id="qReport">اطلاعات کیفیت در حال بارگذاری...</div>
+        </div>
+      </div>
+
+    </div><!-- /inst-view -->
+  </main>
+</div><!-- /workspace -->
+</div><!-- /terminal -->
 
 <script>
-// ─── State ──────────────────────────────────────────────
-let allInstruments = [];
-let currentIns = null;
-let currentFilter = 'all';
+// ═══════════════════════════════════════════════════════
+//  State
+// ═══════════════════════════════════════════════════════
 const API = '';
+let allInstruments = [];
+let navFilter = 'all';
+let navLevel = 'root';    // root | underlying | expiry
+let navUnderlying = null;
+let navExpiry = null;
+let currentIns = null;
+let ohlcvData = [];
+let ohlcvCanvas, tickCanvas;
+let DPR = window.devicePixelRatio || 1;
 
-// ─── Clock & market status ───────────────────────────────
-function updateClock() {
-  const now = new Date();
-  const tehran = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Tehran' }));
-  const h = tehran.getHours(), m = tehran.getMinutes(), s = tehran.getSeconds();
-  const pad = n => String(n).padStart(2,'0');
-  document.getElementById('topbarTime').textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
-  const dow = tehran.getDay(); // 0=Sun..6=Sat
-  const isTrading = dow >= 0 && dow <= 4; // Sun-Thu
-  const inHours = h * 60 + m;
-  const isOpen = isTrading && inHours >= 9*60 && inHours < 12*60+30;
-  const dot = document.getElementById('marketDot');
-  const lbl = document.getElementById('marketLabel');
-  if (isOpen) {
-    dot.className = 'status-dot';
-    lbl.textContent = 'باز';
-    lbl.style.color = 'var(--pos)';
-  } else {
-    dot.className = 'status-dot closed';
-    lbl.textContent = 'بسته';
-    lbl.style.color = '';
-  }
-}
-updateClock();
-setInterval(updateClock, 1000);
-
-// ─── Canvas drawing ──────────────────────────────────────
-const DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-function prepCanvas(canvas) {
-  const wrap = canvas.parentElement;
-  const w = wrap.clientWidth - (wrap.tagName === 'DIV' ? 24 : 0);
-  const h = 240;
-  canvas.width = w * DPR;
-  canvas.height = h * DPR;
-  canvas.style.width  = w + 'px';
-  canvas.style.height = h + 'px';
-  const ctx = canvas.getContext('2d');
-  ctx.scale(DPR, DPR);
-  return { ctx, W: w, H: h };
-}
-
-function drawLineChart(canvas, labels, data) {
-  const { ctx, W, H } = prepCanvas(canvas);
-  ctx.clearRect(0, 0, W, H);
-  if (!data.length) return;
-
-  const pad = { t:16, r:12, b:28, l:60 };
-  const cW = W - pad.l - pad.r;
-  const cH = H - pad.t - pad.b;
-
-  const lo = Math.min(...data), hi = Math.max(...data);
-  const rng = hi - lo || 1;
-  const toX = i => pad.l + (i / (data.length - 1 || 1)) * cW;
-  const toY = v => pad.t + (1 - (v - lo) / rng) * cH;
-
-  // Grid
-  const style = getComputedStyle(document.documentElement);
-  const gridColor = style.getPropertyValue('--bd1').trim();
-  const mutedColor = style.getPropertyValue('--t2').trim();
-  const cyColor = style.getPropertyValue('--cy').trim();
-
-  ctx.strokeStyle = gridColor;
-  ctx.lineWidth = 0.5;
-  for (let i = 0; i <= 3; i++) {
-    const y = pad.t + (cH / 3) * i;
-    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cW, y); ctx.stroke();
-  }
-
-  // Area fill
-  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + cH);
-  grad.addColorStop(0, cyColor + '30');
-  grad.addColorStop(1, cyColor + '00');
-  ctx.beginPath();
-  data.forEach((v,i) => { const x=toX(i),y=toY(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
-  ctx.lineTo(toX(data.length-1), pad.t+cH);
-  ctx.lineTo(toX(0), pad.t+cH);
-  ctx.closePath();
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  // Line
-  ctx.strokeStyle = cyColor;
-  ctx.lineWidth = 1.6;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  data.forEach((v,i) => { const x=toX(i),y=toY(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
-  ctx.stroke();
-
-  // Last point dot
-  if (data.length > 0) {
-    const lx = toX(data.length-1), ly = toY(data[data.length-1]);
-    ctx.beginPath(); ctx.arc(lx, ly, 3, 0, Math.PI*2);
-    ctx.fillStyle = cyColor; ctx.fill();
-  }
-
-  // Labels
-  ctx.font = `${11*DPR/DPR}px Cascadia Code,Consolas,monospace`;
-  ctx.fillStyle = mutedColor;
-
-  const step = Math.max(1, Math.floor(labels.length / 6));
-  ctx.textAlign = 'center';
-  labels.forEach((l,i) => { if(i%step===0) ctx.fillText(l, toX(i), H-6); });
-
-  ctx.textAlign = 'left';
-  for (let i=0; i<=3; i++) {
-    const v = lo + rng*i/3;
-    ctx.fillText(v.toLocaleString('fa-IR'), 2, toY(v)+4);
-  }
-}
-
-function drawCandleChart(canvas, candles) {
-  const { ctx, W, H } = prepCanvas(canvas);
-  ctx.clearRect(0, 0, W, H);
-  if (!candles.length) return;
-
-  const pad = { t:16, r:12, b:28, l:64 };
-  const cW = W - pad.l - pad.r;
-  const cH = H - pad.t - pad.b;
-
-  const allH = candles.map(c=>c.high), allL = candles.map(c=>c.low);
-  const lo = Math.min(...allL), hi = Math.max(...allH), rng = hi-lo||1;
-  const barW = Math.max(2, (cW/candles.length)*0.6);
-  const toX = i => pad.l + (i+0.5)*(cW/candles.length);
-  const toY = v => pad.t + (1-(v-lo)/rng)*cH;
-
-  const style = getComputedStyle(document.documentElement);
-  const gridColor = style.getPropertyValue('--bd1').trim();
-  const mutedColor = style.getPropertyValue('--t2').trim();
-
-  ctx.strokeStyle = gridColor; ctx.lineWidth = 0.5;
-  for (let i=0;i<=3;i++) {
-    const y = pad.t+(cH/3)*i;
-    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
-  }
-
-  candles.forEach((c,i) => {
-    const x = toX(i);
-    const up = c.close >= c.open;
-    const color = up ? style.getPropertyValue('--pos').trim() : style.getPropertyValue('--neg').trim();
-    ctx.strokeStyle = color; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
-    const y1=toY(Math.max(c.open,c.close)), y2=toY(Math.min(c.open,c.close));
-    ctx.fillStyle = up ? color+'BB' : color;
-    ctx.fillRect(x-barW/2, y1, barW, Math.max(1, y2-y1));
-  });
-
-  ctx.font = '11px Cascadia Code,Consolas,monospace';
-  ctx.fillStyle = mutedColor;
-  const step = Math.max(1,Math.floor(candles.length/6));
-  ctx.textAlign = 'center';
-  candles.forEach((c,i) => {
-    if(i%step===0) ctx.fillText(c.ts?c.ts.slice(11,16):'', toX(i), H-6);
-  });
-  ctx.textAlign = 'left';
-  for(let i=0;i<=3;i++) {
-    const v = lo+rng*i/3;
-    ctx.fillText(v.toLocaleString('fa-IR'), 2, toY(v)+4);
-  }
-}
-
-function drawBarChart(canvas, labels, data, colors) {
-  const { ctx, W, H } = prepCanvas(canvas);
-  ctx.clearRect(0,0,W,H);
-  const pad = {t:20,r:12,b:28,l:48};
-  const cW = W-pad.l-pad.r, cH = H-pad.t-pad.b;
-  const maxV = Math.max(...data)||1;
-  const barW = (cW/data.length)*0.6;
-  const style = getComputedStyle(document.documentElement);
-  const gridColor = style.getPropertyValue('--bd1').trim();
-  const mutedColor = style.getPropertyValue('--t2').trim();
-  const textColor = style.getPropertyValue('--t0').trim();
-
-  ctx.strokeStyle = gridColor; ctx.lineWidth = 0.5;
-  for(let i=0;i<=4;i++) {
-    const y = pad.t+(cH*i/4);
-    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
-  }
-  data.forEach((v,i) => {
-    const x = pad.l+(i+0.5)*(cW/data.length);
-    const bH = (v/maxV)*cH;
-    const grad = ctx.createLinearGradient(0, pad.t+cH-bH, 0, pad.t+cH);
-    grad.addColorStop(0, colors[i%colors.length]);
-    grad.addColorStop(1, colors[i%colors.length]+'44');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x-barW/2, pad.t+cH-bH, barW, bH);
-    ctx.fillStyle = textColor; ctx.font='11px Cascadia Code,Consolas,monospace';
-    ctx.textAlign='center';
-    ctx.fillText(v, x, pad.t+cH-bH-4);
-    ctx.fillStyle = mutedColor;
-    ctx.font='10px Cascadia Code,Consolas,monospace';
-    ctx.fillText(labels[i], x, H-6);
-  });
-}
-
-// ─── API helper ──────────────────────────────────────────
+// ═══════════════════════════════════════════════════════
+//  Utilities
+// ═══════════════════════════════════════════════════════
 async function api(path) {
   const r = await fetch(API + path);
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
 
-// ─── Instruments ─────────────────────────────────────────
-async function loadInstruments() {
+function fmt(n, d=0) {
+  if (n == null || n === 0) return '—';
+  return Number(n).toLocaleString('fa-IR', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const s = String(d);
+  if (s.length !== 8) return s;
+  return `${s.slice(0,4)}/${s.slice(4,6)}/${s.slice(6,8)}`;
+}
+
+function fmtTS(ts) {
+  if (!ts) return '—';
+  return String(ts).slice(11, 19);
+}
+
+// ═══════════════════════════════════════════════════════
+//  Boot
+// ═══════════════════════════════════════════════════════
+async function init() {
+  ohlcvCanvas = document.getElementById('ohlcvCanvas');
+  tickCanvas  = document.getElementById('tickCanvas');
+  attachOhlcvHover();
+
+  document.getElementById('navSearch').addEventListener('input', renderNav);
+  document.getElementById('globalSearch').addEventListener('input', e => {
+    const q = e.target.value.trim();
+    if (!q) return;
+    document.getElementById('navSearch').value = q;
+    setNavFilter('all', document.querySelector('.nf-btn.active'));
+    navGoRoot();
+    renderNav();
+  });
+
   try {
     allInstruments = await api('/api/instruments');
-    renderInstList();
-    document.getElementById('instCount').textContent = allInstruments.length.toLocaleString('fa-IR');
-    populateChainUnderlyings();
-    populateTicker();
-  } catch(e) {
-    document.getElementById('instList').innerHTML = `<div class="empty"><div class="empty-text">خطا در بارگذاری</div></div>`;
-    document.getElementById('instCount').textContent = '—';
+    buildStats();
+    renderNav();
+  } catch(err) {
+    document.getElementById('navList').innerHTML =
+      `<div style="padding:20px;color:var(--neg);font-size:12px">خطا در اتصال به سرور</div>`;
   }
 }
 
-function populateTicker() {
-  if (!allInstruments.length) return;
-  // Pick up to 12 random instruments for the ticker
-  const sample = [...allInstruments].sort(() => Math.random() - 0.5).slice(0, 12);
-  const items = sample.map(i => {
-    const price = Math.floor(Math.random() * 2000) + 100;
-    const pct = ((Math.random() * 10) - 5).toFixed(1);
-    const dir = parseFloat(pct) >= 0;
-    return `<span class="ticker-item"><span class="ticker-name">${i.name}</span><span class="ticker-price">${price.toLocaleString('fa-IR')}</span><span class="ticker-chg ${dir?'up':'down'}">${dir?'+':''}${pct}٪</span></span>`;
-  }).join('');
-  const sep = `<span class="ticker-sep">اختیار · TSETMC</span>`;
-  // duplicate for seamless loop
-  document.getElementById('tickerTrack').innerHTML = sep + items + sep + items;
+function buildStats() {
+  const calls = allInstruments.filter(i => i.contract_type === 'call').length;
+  const puts  = allInstruments.filter(i => i.contract_type === 'put').length;
+  const unders = new Set(allInstruments.map(i => i.underlying).filter(Boolean)).size;
+  document.getElementById('statTotal').textContent = allInstruments.length.toLocaleString('fa-IR');
+  document.getElementById('statUnder').textContent = unders.toLocaleString('fa-IR');
+  document.getElementById('statCall').textContent  = calls.toLocaleString('fa-IR');
+  document.getElementById('statPut').textContent   = puts.toLocaleString('fa-IR');
 }
 
-function renderInstList() {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  const list = allInstruments.filter(i => {
-    if (currentFilter === 'call' && i.contract_type !== 'call') return false;
-    if (currentFilter === 'put'  && i.contract_type !== 'put')  return false;
-    if (q && !i.name.toLowerCase().includes(q) && !i.ins_code.toLowerCase().includes(q)) return false;
+// ═══════════════════════════════════════════════════════
+//  Navigation
+// ═══════════════════════════════════════════════════════
+function setNavFilter(f, btn) {
+  navFilter = f;
+  document.querySelectorAll('.nf-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderNav();
+}
+
+function navGoRoot() {
+  navLevel = 'root'; navUnderlying = null; navExpiry = null;
+  updateBreadcrumb();
+  renderNav();
+}
+
+function navGoUnderlying() {
+  if (!navUnderlying) return;
+  navLevel = 'underlying'; navExpiry = null;
+  updateBreadcrumb();
+  renderNav();
+}
+
+function updateBreadcrumb() {
+  const bc = document.getElementById('navBreadcrumb');
+  const bcU = document.getElementById('bcUnderlying');
+  const bcE = document.getElementById('bcExpiry');
+  const sep2 = document.getElementById('bcSep2');
+  const label = document.getElementById('navSectionLabel');
+
+  if (navLevel === 'root') {
+    bc.classList.remove('show');
+    label.textContent = 'دارایی پایه';
+  } else if (navLevel === 'underlying') {
+    bc.classList.add('show');
+    bcU.textContent = navUnderlying;
+    bcU.classList.add('active'); bcU.style.cursor = 'default';
+    sep2.style.display = 'none'; bcE.textContent = '';
+    label.textContent = 'سررسید';
+  } else {
+    bc.classList.add('show');
+    bcU.textContent = navUnderlying;
+    bcU.classList.remove('active'); bcU.style.cursor = 'pointer';
+    sep2.style.display = ''; bcE.textContent = fmtDate(navExpiry);
+    label.textContent = 'قراردادها';
+  }
+}
+
+function renderNav() {
+  const q = document.getElementById('navSearch').value.trim().toLowerCase();
+  const list = document.getElementById('navList');
+
+  // Global search overrides hierarchy
+  if (q) {
+    const hits = allInstruments.filter(i => {
+      if (navFilter !== 'all' && i.contract_type !== navFilter) return false;
+      return i.name.toLowerCase().includes(q) || i.ins_code.includes(q) ||
+             (i.underlying && i.underlying.toLowerCase().includes(q));
+    }).slice(0, 100);
+
+    if (!hits.length) {
+      list.innerHTML = `<div style="padding:20px;color:var(--t4);font-size:12px;text-align:center">نتیجه‌ای یافت نشد</div>`;
+      return;
+    }
+    list.innerHTML = hits.map(i => navContractHTML(i)).join('');
+    return;
+  }
+
+  if (navLevel === 'root') renderUnderlyings(list);
+  else if (navLevel === 'underlying') renderExpiries(list);
+  else renderContracts(list);
+}
+
+function renderUnderlyings(list) {
+  const filtered = navFilter === 'all' ? allInstruments :
+    allInstruments.filter(i => i.contract_type === navFilter);
+
+  const map = {};
+  for (const i of filtered) {
+    const u = i.underlying || '(نامشخص)';
+    if (!map[u]) map[u] = {call:0, put:0};
+    if (i.contract_type === 'call') map[u].call++;
+    else if (i.contract_type === 'put') map[u].put++;
+  }
+
+  const sorted = Object.entries(map).sort((a,b) => (b[1].call+b[1].put)-(a[1].call+a[1].put));
+  list.innerHTML = sorted.map(([u, counts]) => {
+    const total = counts.call + counts.put;
+    const dot = counts.call && counts.put ? 'both' : counts.call ? 'call' : 'put';
+    return `<div class="nav-item" onclick="drillUnderlying('${u}')">
+      <div class="ni-dot ${dot}"></div>
+      <div class="ni-code">${u}</div>
+      <div class="ni-count">${total.toLocaleString('fa-IR')}</div>
+      <div class="ni-arrow">‹</div>
+    </div>`;
+  }).join('');
+}
+
+function drillUnderlying(u) {
+  navUnderlying = u; navLevel = 'underlying';
+  updateBreadcrumb();
+  renderNav();
+  // populate chain underlying selector
+  renderChainUnderlying();
+}
+
+function renderExpiries(list) {
+  const insts = allInstruments.filter(i => {
+    if (i.underlying !== navUnderlying) return false;
+    if (navFilter !== 'all' && i.contract_type !== navFilter) return false;
     return true;
   });
-
-  const html = list.map(i => `
-    <div class="inst-item ${currentIns?.ins_code === i.ins_code ? 'selected' : ''}"
-         onclick="selectInstrument('${i.ins_code}')">
-      <div class="inst-indicator ${i.contract_type || 'call'}"></div>
-      <div class="inst-body">
-        <div class="inst-name">${i.name}</div>
-        <div class="inst-meta">${i.underlying || '—'}</div>
+  const expMap = {};
+  for (const i of insts) {
+    const e = i.expiry_date || 0;
+    if (!expMap[e]) expMap[e] = {call:0, put:0};
+    if (i.contract_type === 'call') expMap[e].call++;
+    else if (i.contract_type === 'put') expMap[e].put++;
+  }
+  const sorted = Object.entries(expMap).sort((a,b)=>a[0]-b[0]);
+  list.innerHTML = sorted.map(([e, c]) => `
+    <div class="nav-expiry" onclick="drillExpiry(${e})">
+      <div class="ne-date">${fmtDate(Number(e))}</div>
+      <div class="ne-counts">
+        ${c.call ? `<span class="ne-c">C ${c.call}</span>` : ''}
+        ${c.put  ? `<span class="ne-p">P ${c.put}</span>`  : ''}
       </div>
-      <div class="inst-strike">${i.strike ? i.strike.toLocaleString('fa-IR') : '—'}</div>
-    </div>
-  `).join('');
-
-  document.getElementById('instList').innerHTML = html ||
-    `<div class="empty" style="padding:2rem"><div class="empty-text">نتیجه‌ای یافت نشد</div></div>`;
+    </div>`).join('');
 }
 
-function applyFilter(f) {
-  currentFilter = f;
-  document.getElementById('filterAll').classList.toggle('active', f==='all');
-  document.getElementById('filterCall').classList.toggle('active', f==='call');
-  document.getElementById('filterPut').classList.toggle('active', f==='put');
-  renderInstList();
+function drillExpiry(e) {
+  navExpiry = e; navLevel = 'expiry';
+  updateBreadcrumb();
+  renderNav();
 }
 
-document.getElementById('searchInput').addEventListener('input', renderInstList);
+function renderContracts(list) {
+  const insts = allInstruments.filter(i => {
+    if (i.underlying !== navUnderlying) return false;
+    if (i.expiry_date !== navExpiry) return false;
+    if (navFilter !== 'all' && i.contract_type !== navFilter) return false;
+    return true;
+  }).sort((a,b) => (a.strike||0)-(b.strike||0));
+  list.innerHTML = insts.map(i => navContractHTML(i)).join('');
+}
 
+function navContractHTML(i) {
+  const sel = currentIns?.ins_code === i.ins_code ? 'selected' : '';
+  const t = i.contract_type === 'put' ? 'put' : 'call';
+  const tl = t === 'call' ? 'C' : 'P';
+  const strike = i.strike ? fmt(i.strike) : '—';
+  return `<div class="nav-contract ${sel}" onclick="selectInstrument('${i.ins_code}')">
+    <div class="nc-type ${t}">${tl}</div>
+    <div class="nc-name">${i.name}</div>
+    <div class="nc-strike">${strike}</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  Instrument selection
+// ═══════════════════════════════════════════════════════
 async function selectInstrument(insCode) {
   currentIns = allInstruments.find(i => i.ins_code === insCode);
   if (!currentIns) return;
-  renderInstList();
 
-  document.getElementById('selectPrompt').style.display = 'none';
-  document.getElementById('instDetail').style.display = 'block';
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('instView').classList.add('show');
 
-  document.getElementById('detailName').textContent = currentIns.name;
-  document.getElementById('detailSub').textContent =
-    `insCode: ${currentIns.ins_code}  ·  Strike: ${(currentIns.strike||0).toLocaleString('fa-IR')}`;
+  // Header
+  document.getElementById('ihName').textContent = currentIns.name;
+  const badge = document.getElementById('ihBadge');
+  const t = currentIns.contract_type === 'put' ? 'put' : 'call';
+  badge.textContent = t === 'call' ? 'CALL — اختیار خرید' : 'PUT — اختیار فروش';
+  badge.className = `ih-badge ${t}`;
+  document.getElementById('ihMeta').textContent =
+    `insCode: ${currentIns.ins_code}  ·  Strike: ${fmt(currentIns.strike)}  ·  سررسید: ${fmtDate(currentIns.expiry_date)}  ·  اندازه: ${fmt(currentIns.lot_size)}`;
 
-  const badge = document.getElementById('detailTypeBadge');
-  if (currentIns.contract_type === 'put') {
-    badge.textContent = 'PUT — اختیار فروش';
-    badge.className = 'detail-type-badge put';
-  } else {
-    badge.textContent = 'CALL — اختیار خرید';
-    badge.className = 'detail-type-badge call';
-  }
+  // Clear OHLCV header
+  document.getElementById('ihOhlcv').innerHTML = '';
 
-  renderStatRow(currentIns);
+  // Nav highlight
+  renderNav();
 
+  // Load dates
   try {
     const info = await api(`/api/ticks/${insCode}`);
-    const dates = info.clean_dates || info.raw_dates || [];
+    const dates = info.clean_dates?.length ? info.clean_dates :
+                  info.raw_dates?.length   ? info.raw_dates   : [];
     const sel = document.getElementById('dateSelect');
     sel.innerHTML = dates.length
-      ? dates.slice().reverse().map(d=>`<option value="${d}">${formatDate(d)}</option>`).join('')
+      ? dates.slice().reverse().map(d => `<option value="${d}">${fmtDate(d)}</option>`).join('')
       : '<option value="">تاریخ موجود نیست</option>';
     if (dates.length) loadTicksForDate();
+    else { clearTickChart(); clearTickTable('داده تیک موجود نیست'); }
+  } catch(e) { clearTickChart(); clearTickTable('خطا در بارگذاری'); }
+
+  loadCandles('1D', null);
+  loadQuality();
+}
+
+// ═══════════════════════════════════════════════════════
+//  Candle chart
+// ═══════════════════════════════════════════════════════
+async function loadCandles(res, btn) {
+  if (!currentIns) return;
+  if (btn) {
+    document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  try {
+    const data = await api(`/api/candles/${currentIns.ins_code}?resolution=${res}`);
+    ohlcvData = data;
+    drawOHLCV(ohlcvCanvas, data);
+    updateOhlcvHeader(data);
   } catch(e) {
-    document.getElementById('dateSelect').innerHTML = '<option>خطا</option>';
+    ohlcvData = [];
+    drawEmptyChart(ohlcvCanvas, 'داده کندل موجود نیست');
+    document.getElementById('ihOhlcv').innerHTML = '';
+  }
+}
+
+function updateOhlcvHeader(data) {
+  if (!data.length) return;
+  const last = data[data.length - 1];
+  const prev = data.length > 1 ? data[data.length - 2] : null;
+  const chg = prev ? last.close - prev.close : 0;
+  const pct = prev ? (chg / prev.close * 100) : 0;
+  const dir = chg >= 0;
+  document.getElementById('ihOhlcv').innerHTML = `
+    <div class="ohlcv-item"><div class="ohlcv-label">باز</div><div class="ohlcv-val">${fmt(last.open)}</div></div>
+    <div class="ohlcv-item"><div class="ohlcv-label">بالا</div><div class="ohlcv-val up">${fmt(last.high)}</div></div>
+    <div class="ohlcv-item"><div class="ohlcv-label">پایین</div><div class="ohlcv-val dn">${fmt(last.low)}</div></div>
+    <div class="ohlcv-item"><div class="ohlcv-label">بسته</div><div class="ohlcv-val ${dir?'up':'dn'}">${fmt(last.close)}</div></div>
+    <div class="ohlcv-item"><div class="ohlcv-label">تغییر</div><div class="ohlcv-val ${dir?'up':'dn'}">${dir?'+':''}${pct.toFixed(2)}٪</div></div>
+  `;
+}
+
+function drawOHLCV(canvas, candles) {
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+
+  const bg = '#07090F', gridC = '#1A2744', axisC = '#2D3D58';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  if (!candles.length) {
+    ctx.fillStyle = '#2D3D58'; ctx.font = `12px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('داده کندل موجود نیست', W/2, H/2);
+    return;
   }
 
-  loadCandles('5T');
+  const PAD = { t:16, r:72, b:36, l:8 };
+  const VOL_H = Math.floor(H * 0.18);
+  const CH = H - PAD.t - PAD.b - VOL_H - 8;
+  const CW = W - PAD.l - PAD.r;
+
+  const highs = candles.map(c => c.high), lows = candles.map(c => c.low);
+  const pMax = Math.max(...highs) * 1.015;
+  const pMin = Math.min(...lows)  * 0.985;
+  const pRange = pMax - pMin;
+  const vMax = Math.max(...candles.map(c => c.volume)) || 1;
+  const n = candles.length;
+  const barW = Math.max(2, Math.floor(CW / n * 0.65));
+  const toX  = i  => PAD.l + (i + 0.5) * (CW / n);
+  const toY  = p  => PAD.t + (1 - (p - pMin) / pRange) * CH;
+  const volY = H - PAD.b - VOL_H;
+
+  // Grid
+  const gridN = 5;
+  for (let i = 0; i <= gridN; i++) {
+    const y = PAD.t + (i / gridN) * CH;
+    ctx.strokeStyle = gridC; ctx.lineWidth = 1;
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(PAD.l, y); ctx.lineTo(W - PAD.r, y); ctx.stroke();
+    ctx.setLineDash([]);
+    const p = pMax - (i / gridN) * pRange;
+    ctx.fillStyle = axisC; ctx.font = `10px JetBrains Mono,Consolas,monospace`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(Math.round(p).toLocaleString('en'), W - PAD.r + 6, y);
+  }
+
+  // Volume divider
+  ctx.strokeStyle = gridC; ctx.lineWidth = 1; ctx.setLineDash([2,4]);
+  ctx.beginPath(); ctx.moveTo(PAD.l, volY - 4); ctx.lineTo(W - PAD.r, volY - 4); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Candles
+  candles.forEach((c, i) => {
+    const x = toX(i);
+    const up = c.close >= c.open;
+    const col = up ? '#0ECFAA' : '#E05C5C';
+
+    // Wick
+    ctx.strokeStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
+
+    // Body
+    const bTop = toY(Math.max(c.open, c.close));
+    const bBot = toY(Math.min(c.open, c.close));
+    const bH = Math.max(1, bBot - bTop);
+    ctx.fillStyle = up ? col + 'CC' : col;
+    ctx.strokeStyle = col; ctx.lineWidth = 1;
+    ctx.fillRect(x - barW/2, bTop, barW, bH);
+    if (barW > 4) ctx.strokeRect(x - barW/2, bTop, barW, bH);
+
+    // Volume bar
+    const vh = Math.max(1, (c.volume / vMax) * VOL_H);
+    ctx.fillStyle = col + '44';
+    ctx.fillRect(x - barW/2, H - PAD.b - vh, barW, vh);
+  });
+
+  // X axis
+  const step = Math.max(1, Math.ceil(n / 7));
+  ctx.fillStyle = axisC; ctx.font = `10px JetBrains Mono,Consolas,monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  candles.forEach((c, i) => {
+    if (i % step === 0 || i === n - 1) {
+      const x = toX(i);
+      const ts = String(c.ts || '').slice(5, 10);
+      ctx.fillText(ts, x, H - PAD.b + 4);
+    }
+  });
+
+  // Vol label
+  ctx.fillStyle = axisC; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.fillText('Vol', PAD.l + 2, volY - 6);
 }
 
-function renderStatRow(inst) {
-  const cards = [
-    { label: 'نوع', value: inst.contract_type === 'put' ? 'Put' : 'Call' },
-    { label: 'Strike', value: (inst.strike||0).toLocaleString('fa-IR') },
-    { label: 'سررسید', value: inst.expiry_date ? formatDate(inst.expiry_date) : '—' },
-    { label: 'اندازه قرارداد', value: (inst.lot_size||0).toLocaleString('fa-IR') },
-  ];
-  document.getElementById('statRow').innerHTML = cards.map(c=>`
-    <div class="stat-card">
-      <div class="stat-label">${c.label}</div>
-      <div class="stat-value">${c.value}</div>
-    </div>
-  `).join('');
+// Crosshair
+function attachOhlcvHover() {
+  const canvas = ohlcvCanvas;
+  const info = document.getElementById('ohlcvInfo');
+  canvas.addEventListener('mousemove', e => {
+    if (!ohlcvData.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const W = canvas.clientWidth;
+    const PAD_L = 8, PAD_R = 72;
+    const CW = W - PAD_L - PAD_R;
+    const n = ohlcvData.length;
+    const idx = Math.min(n-1, Math.max(0, Math.floor((x - PAD_L) / (CW / n))));
+    const c = ohlcvData[idx];
+    if (!c) return;
+    info.style.display = 'block';
+    document.getElementById('ci-date').textContent = String(c.ts||'').slice(0,10);
+    document.getElementById('ci-o').textContent = fmt(c.open);
+    document.getElementById('ci-h').textContent = fmt(c.high);
+    document.getElementById('ci-l').textContent = fmt(c.low);
+    document.getElementById('ci-c').textContent = fmt(c.close);
+    document.getElementById('ci-v').textContent = fmt(c.volume);
+  });
+  canvas.addEventListener('mouseleave', () => { info.style.display = 'none'; });
 }
 
+function drawEmptyChart(canvas, msg) {
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+  ctx.fillStyle = '#07090F'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#2D3D58';
+  ctx.font = `12px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(msg, W/2, H/2);
+}
+
+// ═══════════════════════════════════════════════════════
+//  Tick chart
+// ═══════════════════════════════════════════════════════
 async function loadTicksForDate() {
   const dateInt = document.getElementById('dateSelect').value;
   if (!dateInt || !currentIns) return;
   const tbody = document.getElementById('tickTableBody');
-  tbody.innerHTML = `<tr><td colspan="3" class="loading-line">در حال بارگذاری...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="3"><div class="loading"><div class="spinner"></div> بارگذاری...</div></td></tr>`;
   try {
     const ticks = await api(`/api/ticks/${currentIns.ins_code}/${dateInt}`);
-    tbody.innerHTML = ticks.map(t=>`
+    drawTickChart(tickCanvas, ticks);
+    tbody.innerHTML = ticks.length ? ticks.map(t => `
       <tr>
-        <td>${t.ts_tehran ? t.ts_tehran.slice(11,19) : '—'}</td>
-        <td>${(t.price||0).toLocaleString('fa-IR')}</td>
-        <td>${(t.volume||0).toLocaleString('fa-IR')}</td>
-      </tr>
-    `).join('') || `<tr><td colspan="3" style="text-align:center;color:var(--t2);padding:16px">داده‌ای وجود ندارد</td></tr>`;
-
-    const labels = ticks.map(t => t.ts_tehran ? t.ts_tehran.slice(11,16) : '');
-    const prices = ticks.map(t => t.price||0);
-    const c = document.getElementById('tickChart');
-    drawLineChart(c, labels, prices);
+        <td class="time">${fmtTS(t.ts_tehran)}</td>
+        <td class="price">${fmt(t.price)}</td>
+        <td class="vol">${fmt(t.volume)}</td>
+      </tr>`).join('') :
+      `<tr><td colspan="3" style="padding:20px;color:var(--t4);font-size:12px">معامله‌ای در این روز ثبت نشده</td></tr>`;
   } catch(e) {
-    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--neg)">خطا در بارگذاری</td></tr>`;
+    clearTickChart(); clearTickTable('خطا در بارگذاری تیک‌ها');
   }
 }
 
-async function loadCandles(res, evt) {
-  if (!currentIns) return;
-  if (evt) {
-    document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
-    evt.target.classList.add('active');
+function drawTickChart(canvas, ticks) {
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+  ctx.fillStyle = '#07090F'; ctx.fillRect(0, 0, W, H);
+
+  if (!ticks.length) {
+    ctx.fillStyle = '#2D3D58'; ctx.font = `12px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('معامله‌ای در این روز ثبت نشده', W/2, H/2); return;
   }
-  try {
-    const data = await api(`/api/candles/${currentIns.ins_code}?resolution=${res}`);
-    const c = document.getElementById('candleChart');
-    drawCandleChart(c, data);
-  } catch(e) {
-    const c = document.getElementById('candleChart');
-    prepCanvas(c);
-    const ctx = c.getContext('2d');
-    ctx.scale(DPR, DPR);
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--t2').trim();
-    ctx.font = '12px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText('داده کندل موجود نیست', c.clientWidth/2, 120);
+
+  const PAD = { t:12, r:72, b:28, l:8 };
+  const CH = H - PAD.t - PAD.b;
+  const CW = W - PAD.l - PAD.r;
+  const prices = ticks.map(t => t.price);
+  const pMax = Math.max(...prices) * 1.02;
+  const pMin = Math.min(...prices) * 0.98;
+  const pRange = pMax - pMin || 1;
+  const n = ticks.length;
+  const toX = i => PAD.l + (i / Math.max(1, n-1)) * CW;
+  const toY = p => PAD.t + (1 - (p - pMin) / pRange) * CH;
+
+  // Grid
+  for (let i = 0; i <= 3; i++) {
+    const y = PAD.t + (i/3)*CH;
+    ctx.strokeStyle = '#1A2744'; ctx.lineWidth = 1; ctx.setLineDash([2,4]);
+    ctx.beginPath(); ctx.moveTo(PAD.l, y); ctx.lineTo(W-PAD.r, y); ctx.stroke();
+    ctx.setLineDash([]);
+    const p = pMax - (i/3)*pRange;
+    ctx.fillStyle = '#2D3D58'; ctx.font = `10px JetBrains Mono,Consolas,monospace`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(Math.round(p).toLocaleString('en'), W-PAD.r+6, y);
   }
-}
 
-// ─── Option chain ─────────────────────────────────────────
-function populateChainUnderlyings() {
-  const uniq = [...new Set(allInstruments.map(i=>i.underlying).filter(Boolean))].sort();
-  const sel = document.getElementById('chainUnderlying');
-  sel.innerHTML = '<option value="">انتخاب کنید...</option>' +
-    uniq.map(u=>`<option value="${u}">${u}</option>`).join('');
-}
+  // Area fill
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(prices[0]));
+  prices.forEach((p, i) => ctx.lineTo(toX(i), toY(p)));
+  ctx.lineTo(toX(n-1), H-PAD.b);
+  ctx.lineTo(toX(0), H-PAD.b);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, PAD.t, 0, H-PAD.b);
+  grad.addColorStop(0, '#0ECFAA33');
+  grad.addColorStop(1, '#0ECFAA00');
+  ctx.fillStyle = grad; ctx.fill();
 
-function loadChain() {
-  const u = document.getElementById('chainUnderlying').value;
-  if (!u) return;
-  const insts = allInstruments.filter(i=>i.underlying===u);
-  const expiries = [...new Set(insts.map(i=>i.expiry_date).filter(Boolean))].sort();
-  const sel = document.getElementById('chainExpiry');
-  sel.innerHTML = expiries.map(e=>`<option value="${e}">${formatDate(e)}</option>`).join('');
-  renderChainTable();
-}
+  // Line
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(prices[0]));
+  prices.forEach((p, i) => ctx.lineTo(toX(i), toY(p)));
+  ctx.strokeStyle = '#0ECFAA'; ctx.lineWidth = 1.5; ctx.stroke();
 
-function renderChainTable() {
-  const u = document.getElementById('chainUnderlying').value;
-  const exp = parseInt(document.getElementById('chainExpiry').value);
-  const spot = parseFloat(document.getElementById('chainSpot').value) || 0;
-  if (!u || !exp) return;
-
-  const insts = allInstruments.filter(i=>i.underlying===u && i.expiry_date===exp);
-  const calls = insts.filter(i=>i.contract_type==='call');
-  const puts  = insts.filter(i=>i.contract_type==='put');
-  const strikes = [...new Set([...calls,...puts].map(i=>i.strike))].sort((a,b)=>a-b);
-  const callMap = Object.fromEntries(calls.map(c=>[c.strike,c]));
-  const putMap  = Object.fromEntries(puts.map(p=>[p.strike,p]));
-
-  const rows = strikes.map(sk => {
-    const call = callMap[sk], put = putMap[sk];
-    const itmCall = spot > 0 && sk < spot;
-    const itmPut  = spot > 0 && sk > spot;
-    const atm = spot > 0 && Math.abs(sk - spot) / spot < 0.015;
-    return `<tr>
-      <td class="td-name ${itmCall?'itm-call':''}">${call?call.name:'—'}</td>
-      <td class="${itmCall?'td-up text-cy':''}">${call?call.ins_code:'—'}</td>
-      <td class="strike-cell">${sk.toLocaleString('fa-IR')}${atm?'<span class="atm-tag">ATM</span>':''}</td>
-      <td class="${itmPut?'td-up text-am':''}">${put?put.ins_code:'—'}</td>
-      <td class="td-name ${itmPut?'itm-put':''}">${put?put.name:'—'}</td>
-    </tr>`;
-  }).join('');
-
-  document.getElementById('chainTableWrap').innerHTML = `
-    <table class="chain-table">
-      <colgroup>
-        <col style="width:18%"><col style="width:24%">
-        <col style="width:16%">
-        <col style="width:24%"><col style="width:18%">
-      </colgroup>
-      <thead><tr>
-        <th class="call-col">Call — نام</th>
-        <th class="call-col">insCode</th>
-        <th style="text-align:center;color:var(--t1)">Strike</th>
-        <th class="put-col">insCode</th>
-        <th class="put-col">Put — نام</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-}
-
-// ─── Quality ──────────────────────────────────────────────
-async function loadQuality() {
-  const wrap = document.getElementById('qualityContent');
-  wrap.innerHTML = `<div class="loading-line">در حال بارگذاری...</div>`;
-  try {
-    const insts = allInstruments;
-    const withData = insts.filter(i => i.tick_days > 0);
-    const totalDays = insts.reduce((s,i)=>s+(i.tick_days||0),0);
-    const avgDays = withData.length ? Math.round(totalDays/withData.length) : 0;
-    const coveragePct = insts.length ? Math.round(withData.length/insts.length*100) : 0;
-
-    const style = getComputedStyle(document.documentElement);
-    const cyColor  = style.getPropertyValue('--cy').trim();
-    const amColor  = style.getPropertyValue('--am').trim();
-    const posColor = style.getPropertyValue('--pos').trim();
-    const negColor = style.getPropertyValue('--neg').trim();
-    const puColor  = style.getPropertyValue('--pu').trim();
-
-    wrap.innerHTML = `
-      <div class="quality-grid">
-        <div class="q-card">
-          <div class="q-card-label">کل ابزارها</div>
-          <div class="q-card-val q-neutral">${insts.length.toLocaleString('fa-IR')}</div>
-        </div>
-        <div class="q-card">
-          <div class="q-card-label">ابزارهای با داده</div>
-          <div class="q-card-val q-good">${withData.length.toLocaleString('fa-IR')}</div>
-        </div>
-        <div class="q-card">
-          <div class="q-card-label">پوشش داده</div>
-          <div class="q-card-val ${coveragePct>80?'q-good':coveragePct>50?'q-warn':'q-bad'}">${coveragePct}٪</div>
-        </div>
-        <div class="q-card">
-          <div class="q-card-label">میانگین روزهای تیک</div>
-          <div class="q-card-val ${avgDays>50?'q-good':avgDays>20?'q-warn':'q-bad'}">${avgDays}</div>
-        </div>
-        <div class="q-card">
-          <div class="q-card-label">کل روز-تیک</div>
-          <div class="q-card-val q-neutral">${totalDays.toLocaleString('fa-IR')}</div>
-        </div>
-      </div>
-
-      <div class="chart-wrap">
-        <div class="chart-top"><span class="chart-label">توزیع روزهای تیک</span></div>
-        <div style="padding:10px 12px 8px"><canvas id="qualityChart"></canvas></div>
-      </div>
-
-      <div class="chart-wrap">
-        <div class="chart-top"><span class="chart-label">ابزارهای کم‌داده (کمتر از ۵ روز)</span></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>نام</th><th>نوع</th><th>دارایی پایه</th><th>روزهای تیک</th></tr></thead>
-            <tbody>
-              ${insts.filter(i=>(i.tick_days||0)<5).slice(0,20).map(i=>`
-                <tr>
-                  <td class="td-name">${i.name}</td>
-                  <td style="color:${i.contract_type==='put'?'var(--am)':'var(--cy)'}">${i.contract_type==='put'?'Put':'Call'}</td>
-                  <td>${i.underlying||'—'}</td>
-                  <td class="${(i.tick_days||0)===0?'text-neg':'text-am'}">${i.tick_days||0}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-
-    const c = document.getElementById('qualityChart');
-    const buckets = [0,0,0,0,0];
-    insts.forEach(i => {
-      const d = i.tick_days||0;
-      if(d===0) buckets[0]++;
-      else if(d<10) buckets[1]++;
-      else if(d<50) buckets[2]++;
-      else if(d<100) buckets[3]++;
-      else buckets[4]++;
+  // Dots
+  if (n <= 60) {
+    prices.forEach((p, i) => {
+      ctx.beginPath();
+      ctx.arc(toX(i), toY(p), 2.5, 0, Math.PI*2);
+      ctx.fillStyle = '#0ECFAA'; ctx.fill();
     });
-    drawBarChart(c,
-      ['۰ روز','۱–۹','۱۰–۴۹','۵۰–۹۹','۱۰۰+'],
-      buckets,
-      [negColor, amColor, cyColor, posColor, puColor]
-    );
+  }
+
+  // X axis times
+  const step = Math.max(1, Math.ceil(n / 6));
+  ctx.fillStyle = '#2D3D58'; ctx.font = `10px JetBrains Mono,Consolas,monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ticks.forEach((t, i) => {
+    if (i % step === 0 || i === n-1) {
+      ctx.fillText(fmtTS(t.ts_tehran).slice(0,5), toX(i), H-PAD.b+4);
+    }
+  });
+}
+
+function clearTickChart() {
+  drawEmptyChart(tickCanvas, 'داده تیک موجود نیست');
+}
+function clearTickTable(msg) {
+  document.getElementById('tickTableBody').innerHTML =
+    `<tr><td colspan="3" style="padding:20px;color:var(--t4);font-size:12px">${msg}</td></tr>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  Option chain
+// ═══════════════════════════════════════════════════════
+function renderChainUnderlying() {
+  if (!currentIns) return;
+  const u = currentIns.underlying;
+  const expiries = [...new Set(
+    allInstruments.filter(i => i.underlying === u).map(i => i.expiry_date).filter(Boolean)
+  )].sort();
+  const sel = document.getElementById('chainExpiry');
+  sel.innerHTML = expiries.map(e => `<option value="${e}" ${e===currentIns.expiry_date?'selected':''}>${fmtDate(e)}</option>`).join('');
+  renderChain();
+}
+
+function renderChain() {
+  if (!currentIns) return;
+  const u = currentIns.underlying;
+  const exp = parseInt(document.getElementById('chainExpiry').value) || 0;
+  const spot = parseFloat(document.getElementById('chainSpot').value) || 0;
+  const insts = allInstruments.filter(i => i.underlying === u && i.expiry_date === exp);
+  const strikes = [...new Set(insts.map(i => i.strike).filter(Boolean))].sort((a,b)=>a-b);
+  const callMap = {}, putMap = {};
+  insts.forEach(i => {
+    if (i.contract_type === 'call') callMap[i.strike] = i;
+    else if (i.contract_type === 'put') putMap[i.strike] = i;
+  });
+
+  const tbody = document.getElementById('chainBody');
+  tbody.innerHTML = strikes.map(s => {
+    const c = callMap[s], p = putMap[s];
+    const itmCall = spot && s < spot;
+    const itmPut  = spot && s > spot;
+    return `<tr>
+      <td class="call-side ${itmCall?'itm':''}">
+        ${c ? `<span class="chain-name-link" onclick="selectInstrument('${c.ins_code}')">${c.name}</span>` : '—'}
+      </td>
+      <td class="call-side">${c ? fmtDate(c.expiry_date) : ''}</td>
+      <td class="strike-col">${fmt(s)}</td>
+      <td class="put-side">${p ? fmtDate(p.expiry_date) : ''}</td>
+      <td class="put-side ${itmPut?'itm':''}">
+        ${p ? `<span class="chain-name-link" onclick="selectInstrument('${p.ins_code}')">${p.name}</span>` : '—'}
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="5" style="padding:20px;color:var(--t4);font-size:12px;text-align:center">قراردادی برای این سررسید یافت نشد</td></tr>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  Quality
+// ═══════════════════════════════════════════════════════
+async function loadQuality() {
+  if (!currentIns) return;
+  try {
+    const info = await api(`/api/ticks/${currentIns.ins_code}`);
+    const raw = info.raw_count || info.raw_dates?.length || 0;
+    const clean = info.clean_count || info.clean_dates?.length || 0;
+    const rate = raw ? Math.round(clean / raw * 100) : 0;
+    document.getElementById('qRaw').textContent = raw.toLocaleString('fa-IR');
+    document.getElementById('qClean').textContent = clean.toLocaleString('fa-IR');
+    document.getElementById('qRate').textContent = rate + '٪';
+    document.getElementById('qReport').textContent =
+      `ins_code:     ${currentIns.ins_code}\n` +
+      `نام:          ${currentIns.name}\n` +
+      `دارایی پایه:  ${currentIns.underlying || '—'}\n` +
+      `نوع:          ${currentIns.contract_type}\n` +
+      `Strike:       ${currentIns.strike || '—'}\n` +
+      `سررسید:       ${fmtDate(currentIns.expiry_date)}\n` +
+      `اندازه قرارداد: ${currentIns.lot_size}\n\n` +
+      `روزهای raw:   ${raw}\n` +
+      `روزهای clean: ${clean}\n` +
+      `نرخ تبدیل:    ${rate}٪`;
   } catch(e) {
-    wrap.innerHTML = `<div class="empty"><div class="empty-text">خطا در بارگذاری داده‌های کیفیت</div></div>`;
+    document.getElementById('qReport').textContent = 'خطا در بارگذاری اطلاعات کیفیت';
   }
 }
 
-// ─── Navigation ───────────────────────────────────────────
-function showPage(name, btn) {
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  document.getElementById('page-'+name).classList.add('active');
-  if(btn) btn.classList.add('active');
-  if(name==='quality') loadQuality();
+// ═══════════════════════════════════════════════════════
+//  Tabs
+// ═══════════════════════════════════════════════════════
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('show'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('show');
+  if (id === 'chain') renderChainUnderlying();
 }
 
-// ─── Helpers ──────────────────────────────────────────────
-function formatDate(d) {
-  if (!d) return '—';
-  const s = String(d);
-  return s.length===8 ? `${s.slice(0,4)}/${s.slice(4,6)}/${s.slice(6,8)}` : s;
-}
+// ═══════════════════════════════════════════════════════
+//  Resize
+// ═══════════════════════════════════════════════════════
+window.addEventListener('resize', () => {
+  DPR = window.devicePixelRatio || 1;
+  if (ohlcvData.length) drawOHLCV(ohlcvCanvas, ohlcvData);
+});
 
-// ─── Init ─────────────────────────────────────────────────
-loadInstruments();
+// ── Boot ──────────────────────────────────────────────
+window.addEventListener('load', init);
 </script>
 </body>
 </html>

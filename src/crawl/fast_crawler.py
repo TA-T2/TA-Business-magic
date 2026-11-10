@@ -1,0 +1,165 @@
+"""Flat-queue crawler: shares one httpx client + one global semaphore.
+
+Architecture difference vs Crawler:
+  Old: 20 instruments × sequential dates = 20 req/s effective
+  New: semaphore(N) across ALL (ins_code, date) pairs = N req/s effective
+
+This module provides run_all_fast() used by `python main.py run-all-fast`.
+The original run_all() is untouched as a baseline.
+"""
+from __future__ import annotations
+
+import asyncio
+import gzip
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import httpx
+
+from src.crawl.crawler import HEADERS, raw_path
+from src.utils.logger import get_logger
+from src.utils.settings import settings
+
+logger = get_logger(__name__)
+
+_RETRY_ATTEMPTS = 3
+_RETRY_BACKOFF = 2.0
+
+
+@dataclass
+class FastResult:
+    fetched: int
+    skipped: int
+    failed: int
+    instruments: int
+
+
+async def _fetch_one(
+    client: httpx.AsyncClient,
+    sem: asyncio.Semaphore,
+    ins_code: str,
+    date_int: int,
+    path: Path,
+    counters: dict,
+) -> None:
+    async with sem:
+        url = (
+            f"{settings.tsetmc_base}/api/Trade/GetTradeHistory"
+            f"/{ins_code}/{date_int}/false"
+        )
+        for attempt in range(1, _RETRY_ATTEMPTS + 1):
+            try:
+                resp = await client.get(url)
+
+                if resp.status_code == 404:
+                    _save(path, {"tradeHistory": [], "_status": 404})
+                    counters["fetched"] += 1
+                    return
+
+                if resp.status_code in (429, 503):
+                    wait = _RETRY_BACKOFF * (2 ** (attempt - 1))
+                    logger.warning("fast.rate_limited", ins_code=ins_code, date=date_int, wait=wait)
+                    await asyncio.sleep(wait)
+                    continue
+
+                resp.raise_for_status()
+                _save(path, resp.json())
+                counters["fetched"] += 1
+                return
+
+            except httpx.HTTPStatusError as exc:
+                logger.warning("fast.http_error", ins_code=ins_code, date=date_int, status=exc.response.status_code)
+                break
+
+            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+                wait = _RETRY_BACKOFF * (2 ** (attempt - 1))
+                logger.warning("fast.network_error", ins_code=ins_code, date=date_int, attempt=attempt, wait=wait)
+                if attempt < _RETRY_ATTEMPTS:
+                    await asyncio.sleep(wait)
+
+            except Exception as exc:
+                logger.error("fast.unexpected", ins_code=ins_code, date=date_int, error=str(exc))
+                break
+
+        counters["failed"] += 1
+
+
+def _save(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+
+
+async def run_all_fast(
+    limit: int | None = None,
+    concurrency: int = 200,
+    batch_size: int = 500,
+) -> FastResult:
+    """Flat-queue pipeline for all instruments.
+
+    Generates all pending (ins_code, date) pairs, groups them into batches
+    of `batch_size` instruments, and fires them all with a single shared
+    httpx client + semaphore(concurrency).
+
+    Args:
+        limit: cap on number of instruments (for testing).
+        concurrency: max simultaneous in-flight HTTP requests.
+        batch_size: instruments per asyncio.gather round (caps peak memory).
+    """
+    from src.pipeline import _date_range_for_instrument
+    from src.discovery.registry import InstrumentRegistry
+
+    registry = InstrumentRegistry()
+    await registry.initialize()
+    instruments = await registry.list_all()
+    if limit:
+        instruments = instruments[:limit]
+
+    counters = {"fetched": 0, "skipped": 0, "failed": 0}
+    sem = asyncio.Semaphore(concurrency)
+    done_instruments = [0]
+
+    logger.info("fast.start", instruments=len(instruments), concurrency=concurrency)
+
+    async with httpx.AsyncClient(
+        headers=HEADERS,
+        timeout=settings.crawl_timeout,
+        follow_redirects=True,
+        trust_env=not settings.bypass_proxy,
+        limits=httpx.Limits(max_connections=concurrency + 10, max_keepalive_connections=concurrency),
+    ) as client:
+        for batch_start in range(0, len(instruments), batch_size):
+            batch = instruments[batch_start : batch_start + batch_size]
+            tasks = []
+
+            for inst in batch:
+                dates = _date_range_for_instrument(inst.expiry_date)
+                for d in dates:
+                    path = raw_path(inst.ins_code, d)
+                    if path.exists():
+                        counters["skipped"] += 1
+                        continue
+                    tasks.append(
+                        _fetch_one(client, sem, inst.ins_code, d, path, counters)
+                    )
+
+            if tasks:
+                await asyncio.gather(*tasks)
+
+            done_instruments[0] += len(batch)
+            logger.info(
+                "fast.batch_done",
+                instruments_done=done_instruments[0],
+                total=len(instruments),
+                fetched=counters["fetched"],
+                failed=counters["failed"],
+            )
+
+    logger.info("fast.complete", **counters, instruments=len(instruments))
+    return FastResult(
+        fetched=counters["fetched"],
+        skipped=counters["skipped"],
+        failed=counters["failed"],
+        instruments=len(instruments),
+    )

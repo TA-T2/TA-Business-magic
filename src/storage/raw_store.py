@@ -43,7 +43,7 @@ def list_dates(ins_code: str) -> list[int]:
     dates = []
     for f in folder.glob("*.json.gz"):
         try:
-            dates.append(int(f.stem))
+            dates.append(int(f.name.split(".")[0]))
         except ValueError:
             pass
     return sorted(dates)

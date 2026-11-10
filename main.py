@@ -105,6 +105,31 @@ def run_all(limit: int | None, concurrency: int):
 
 
 @cli.command()
+@click.option("--limit", default=None, type=int, help="Max instruments (for testing)")
+@click.option("--concurrency", default=200, show_default=True, help="Max parallel HTTP requests")
+@click.option("--batch-size", default=500, show_default=True, help="Instruments per gather round")
+def run_all_fast(limit: int | None, concurrency: int, batch_size: int):
+    """Flat-queue crawl — faster than run-all (shared client + global semaphore).
+
+    Baseline comparison: run-all uses 20 instruments × sequential dates.
+    This uses a single semaphore across ALL (ins_code, date) pairs.
+    Does NOT run the clean step — use run-all for crawl+clean.
+    """
+    from src.crawl.fast_crawler import run_all_fast as _run_all_fast
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    settings.ensure_dirs()
+
+    result = asyncio.run(_run_all_fast(limit=limit, concurrency=concurrency, batch_size=batch_size))
+    click.echo(
+        f"Done. {result.instruments} instruments. "
+        f"Fetched: {result.fetched}. Skipped: {result.skipped}. Failed: {result.failed}."
+    )
+
+
+@cli.command()
 @click.option("--host", default="0.0.0.0", show_default=True)
 @click.option("--port", default=8000, show_default=True)
 @click.option("--reload", is_flag=True, help="Enable auto-reload (dev)")
