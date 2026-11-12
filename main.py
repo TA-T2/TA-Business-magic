@@ -130,6 +130,20 @@ def run_all_fast(limit: int | None, concurrency: int, batch_size: int):
 
 
 @cli.command()
+@click.option("--sample", default=500, show_default=True, help="Instruments to sample for coverage stats")
+def quality_report(sample: int):
+    """Generate the data-quality & coverage report in reports/."""
+    import asyncio as _asyncio
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    _sys.path.insert(0, str(_Path(__file__).resolve().parent))
+    from scripts.generate_quality_report import main as _gen_main
+
+    _asyncio.run(_gen_main(sample))
+
+
+@cli.command()
 @click.option("--host", default="0.0.0.0", show_default=True)
 @click.option("--port", default=8000, show_default=True)
 @click.option("--reload", is_flag=True, help="Enable auto-reload (dev)")

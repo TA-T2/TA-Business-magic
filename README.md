@@ -97,6 +97,9 @@ python main.py clean <insCode>
 # run the full pipeline for all instruments
 python main.py run-all
 
+# generate the data-quality & coverage report (reports/data_quality_report.md)
+python main.py quality-report
+
 # start the API server
 python main.py serve
 ```
