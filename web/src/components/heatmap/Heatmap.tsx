@@ -56,37 +56,46 @@ function HeatTile({
 }) {
   const ratio = stat.callRatio
   const hue = ratio * 2 - 1 // -1 (all puts) .. 1 (all calls)
+  const tint = hue >= 0 ? 'var(--call)' : 'var(--put)'
   const bg =
     hue >= 0
-      ? `color-mix(in srgb, var(--call) ${Math.round(hue * 55)}%, var(--surface-2))`
-      : `color-mix(in srgb, var(--put) ${Math.round(-hue * 55)}%, var(--surface-2))`
+      ? `linear-gradient(155deg, color-mix(in srgb, var(--call) ${Math.round(hue * 42)}%, var(--surface-2)), var(--surface-2))`
+      : `linear-gradient(155deg, color-mix(in srgb, var(--put) ${Math.round(-hue * 42)}%, var(--surface-2)), var(--surface-2))`
 
   const area = tile.w * tile.h
   const showLabel = area > 1400
   const showCount = area > 2800
+  const gap = 3
 
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: Math.min(idx * 0.012, 0.3), duration: 0.3 }}
-      whileHover={{ scale: 1.03, zIndex: 5 }}
+      whileHover={{ scale: 1.035, zIndex: 5 }}
       onClick={() => onSelect(stat.underlying)}
-      className="absolute flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[3px] border border-[var(--bg)] text-center transition-shadow hover:shadow-[0_0_0_1px_var(--border-strong),0_8px_24px_-8px_rgba(0,0,0,0.5)]"
+      className="group absolute flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[6px] border text-center transition-shadow"
       style={{
-        left: tile.x,
-        top: tile.y,
-        width: Math.max(0, tile.w - 2),
-        height: Math.max(0, tile.h - 2),
+        left: tile.x + gap / 2,
+        top: tile.y + gap / 2,
+        width: Math.max(0, tile.w - gap),
+        height: Math.max(0, tile.h - gap),
         background: bg,
+        borderColor: 'color-mix(in srgb, var(--border) 60%, transparent)',
       }}
     >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+        style={{ boxShadow: `inset 0 0 0 1px ${tint}, 0 8px 24px -10px rgba(0,0,0,0.6)` }}
+      />
       {showLabel && (
-        <span className="px-1 font-mono text-[11px] font-semibold text-[var(--text-1)] drop-shadow-sm">
-          {stat.underlying}
+        <span className="relative z-10 px-1 font-mono text-[11.5px] font-bold text-[var(--text-1)]">{stat.underlying}</span>
+      )}
+      {showCount && (
+        <span className="relative z-10 font-mono text-[9px]" style={{ color: tint }}>
+          {faNum(stat.total)} قرارداد
         </span>
       )}
-      {showCount && <span className="font-mono text-[9px] text-[var(--text-2)]">{faNum(stat.total)} قرارداد</span>}
     </motion.div>
   )
 }

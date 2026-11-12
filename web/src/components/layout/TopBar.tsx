@@ -21,40 +21,45 @@ export function TopBar({ instruments, search, onSearch, theme, onToggleTheme }: 
   }, [instruments])
 
   return (
-    <header className="relative flex h-14 flex-shrink-0 items-center gap-5 border-b border-[var(--border)] bg-[var(--bg-elevated)] px-4">
-      <div className="scan-line absolute inset-0 opacity-50" />
+    <header className="glass relative flex h-16 flex-shrink-0 items-center gap-5 border-b px-5">
+      <div className="scan-line absolute inset-0 opacity-40" />
 
       <motion.div
         initial={{ opacity: 0, x: -8 }}
         animate={{ opacity: 1, x: 0 }}
-        className="relative z-10 flex flex-shrink-0 items-center gap-2.5"
+        className="relative z-10 flex flex-shrink-0 items-center gap-3"
       >
-        <LogoMark size={28} />
+        <div className="relative flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: 'linear-gradient(135deg, var(--accent-soft), var(--violet-soft))' }}>
+          <LogoMark size={24} />
+        </div>
         <div className="leading-tight">
-          <div className="text-sm font-bold tracking-wide text-[var(--text-1)]">اختیار</div>
-          <div className="text-[10px] uppercase tracking-[0.15em] text-[var(--text-3)]">Options Terminal</div>
+          <div className="heading-display text-base">اختیار</div>
+          <div className="kicker">Options Terminal</div>
         </div>
       </motion.div>
 
-      <div className="relative z-10 h-6 w-px flex-shrink-0 bg-[var(--border)]" />
+      <div className="relative z-10 h-8 w-px flex-shrink-0 bg-gradient-to-b from-transparent via-[var(--border-strong)] to-transparent" />
 
-      <div className="relative z-10 hidden flex-1 items-center gap-6 overflow-hidden md:flex">
+      <div className="relative z-10 hidden flex-1 items-center gap-7 overflow-hidden md:flex">
         <StatItem label="قرارداد" value={stats.total} accent />
         <StatItem label="دارایی پایه" value={stats.underlyings} />
-        <StatItem label="Call" value={stats.calls} color="var(--call)" />
-        <StatItem label="Put" value={stats.puts} color="var(--put)" />
+        <StatItem label="Call" value={stats.calls} color="var(--call)" dot />
+        <StatItem label="Put" value={stats.puts} color="var(--put)" dot />
       </div>
 
-      <div className="relative z-10 mr-auto flex items-center gap-2">
-        <input
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          placeholder="جستجوی نماد یا insCode..."
-          className="w-44 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--text-1)] outline-none transition-colors placeholder:text-[var(--text-4)] focus:border-[var(--border-strong)] sm:w-56"
-        />
+      <div className="relative z-10 mr-auto flex items-center gap-2.5">
+        <div className="relative">
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-[var(--text-4)]">⌕</span>
+          <input
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="جستجوی نماد یا insCode..."
+            className="w-44 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] py-2 pl-3 pr-8 text-xs text-[var(--text-1)] outline-none transition-all placeholder:text-[var(--text-4)] focus:border-[var(--accent)] focus:shadow-[0_0_0_3px_var(--accent-soft)] sm:w-60"
+          />
+        </div>
         <button
           onClick={onToggleTheme}
-          className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-3)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-1)]"
+          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-3)] transition-all hover:border-[var(--border-strong)] hover:text-[var(--accent)]"
           aria-label="toggle theme"
         >
           {theme === 'dark' ? '☀' : '☾'}
@@ -64,12 +69,13 @@ export function TopBar({ instruments, search, onSearch, theme, onToggleTheme }: 
   )
 }
 
-function StatItem({ label, value, accent, color }: { label: string; value: number; accent?: boolean; color?: string }) {
+function StatItem({ label, value, accent, color, dot }: { label: string; value: number; accent?: boolean; color?: string; dot?: boolean }) {
   return (
     <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+      {dot && <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />}
       <span className="text-[11px] text-[var(--text-3)]">{label}</span>
       <span
-        className="font-mono text-xs font-medium"
+        className="font-mono text-[13px] font-semibold"
         style={{ color: color ?? (accent ? 'var(--accent)' : 'var(--text-2)') }}
       >
         <AnimatedNumber value={value} />
@@ -93,7 +99,9 @@ export function Ticker({ instruments }: { instruments: Instrument[] }) {
   const items = [...sample, ...sample]
 
   return (
-    <div className="relative h-8 flex-shrink-0 overflow-hidden border-b border-[var(--border)] bg-[var(--surface-1)]">
+    <div className="relative h-8 flex-shrink-0 overflow-hidden border-b border-[var(--border)]" style={{ background: 'var(--surface-1)' }}>
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[var(--surface-1)] to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[var(--surface-1)] to-transparent" />
       <div className="ticker-track flex h-full w-max items-center gap-8 whitespace-nowrap px-4">
         {items.map((item, idx) => (
           <span key={idx} className="flex items-center gap-1.5 text-[11px]">

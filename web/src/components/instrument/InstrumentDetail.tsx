@@ -33,25 +33,29 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
         key={inst.ins_code}
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-shrink-0 flex-wrap items-center gap-4 border-b border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-3"
+        className="glass relative flex flex-shrink-0 flex-wrap items-center gap-4 border-b px-6 py-4"
       >
+        <div
+          className="absolute inset-x-0 top-0 h-[2px]"
+          style={{ background: `linear-gradient(90deg, transparent, ${isCall ? 'var(--call)' : 'var(--put)'}, transparent)` }}
+        />
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-[var(--text-1)]">{inst.name}</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="heading-display text-xl">{inst.name}</h1>
             <span
-              className="rounded px-2 py-0.5 text-[10px] font-bold tracking-wide"
+              className="rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide"
               style={{ background: isCall ? 'var(--call-soft)' : 'var(--put-soft)', color: isCall ? 'var(--call)' : 'var(--put)' }}
             >
-              {isCall ? 'CALL — اختیار خرید' : 'PUT — اختیار فروش'}
+              {isCall ? 'CALL · اختیار خرید' : 'PUT · اختیار فروش'}
             </span>
           </div>
-          <div className="font-mono text-[11px] text-[var(--text-3)]">
+          <div className="mt-1 font-mono text-[11px] text-[var(--text-3)]">
             insCode: {inst.ins_code} · Strike: {faNum(inst.strike)} · سررسید: {faDate(inst.expiry_date)} · اندازه: {faNum(inst.lot_size)}
           </div>
         </div>
 
         {lastCandle && (
-          <div className="mr-auto flex gap-5">
+          <div className="mr-auto flex gap-6">
             <Stat label="باز" value={faNum(lastCandle.open)} />
             <Stat label="بالا" value={faNum(lastCandle.high)} color="var(--pos)" />
             <Stat label="پایین" value={faNum(lastCandle.low)} color="var(--neg)" />
@@ -61,17 +65,17 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
         )}
       </motion.div>
 
-      <div className="flex flex-shrink-0 gap-1 border-b border-[var(--border)] bg-[var(--bg-elevated)] px-5">
+      <div className="flex flex-shrink-0 gap-1 border-b border-[var(--border)] px-6" style={{ background: 'var(--bg-elevated)' }}>
         {(['chart', 'chain', 'quality'] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className="relative px-3 py-2.5 text-xs font-medium transition-colors"
+            className="relative px-3.5 py-3 text-xs font-medium transition-colors"
             style={{ color: tab === t ? 'var(--accent)' : 'var(--text-3)' }}
           >
             {t === 'chart' ? 'نمودار' : t === 'chain' ? 'زنجیره اختیار' : 'کیفیت داده'}
             {tab === t && (
-              <motion.div layoutId="tab-underline" className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: 'var(--accent)' }} />
+              <motion.div layoutId="tab-underline" className="absolute inset-x-0 bottom-0 h-0.5 rounded-full" style={{ background: 'var(--accent)', boxShadow: '0 0 10px var(--accent)' }} />
             )}
           </button>
         ))}
@@ -79,18 +83,18 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
 
       <div className="flex-1 overflow-y-auto">
         {tab === 'chart' && (
-          <div className="flex flex-col gap-4 p-4">
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-1)]">
-              <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-3)]">کندل OHLCV</span>
+          <div className="flex flex-col gap-4 p-5">
+            <div className="glass overflow-hidden rounded-2xl">
+              <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+                <span className="kicker">کندل OHLCV</span>
                 <div className="flex gap-1">
                   {(['1D', '1W', '1M'] as Resolution[]).map((r) => (
                     <button
                       key={r}
                       onClick={() => setResolution(r)}
-                      className="rounded px-2.5 py-1 font-mono text-[11px] transition-colors"
+                      className="rounded-lg px-3 py-1.5 font-mono text-[11px] transition-all"
                       style={{
-                        background: resolution === r ? 'var(--surface-3)' : 'transparent',
+                        background: resolution === r ? 'var(--accent-soft)' : 'transparent',
                         color: resolution === r ? 'var(--accent)' : 'var(--text-3)',
                         border: `1px solid ${resolution === r ? 'var(--accent)' : 'var(--border)'}`,
                       }}
@@ -106,18 +110,18 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
                 ) : candles?.length ? (
                   <CandleChart data={candles} />
                 ) : (
-                  <EmptyChart text="داده کندل موجود نیست" />
+                  <EmptyChart icon="◈" title="داده کندل موجود نیست" subtitle="این قرارداد هنوز در صف خزش کامل نشده یا در این بازه معامله نداشته" />
                 )}
               </div>
             </div>
 
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-1)]">
-              <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-3)]">تیک‌های روز</span>
+            <div className="glass overflow-hidden rounded-2xl">
+              <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+                <span className="kicker">تیک‌های روز</span>
                 <select
                   value={activeDate ?? ''}
                   onChange={(e) => setDateInt(Number(e.target.value))}
-                  className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 font-mono text-[11px] text-[var(--text-1)] outline-none"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-1)] outline-none"
                 >
                   {(dates?.clean_dates?.length ? dates.clean_dates : dates?.raw_dates ?? [])
                     .slice()
@@ -129,32 +133,38 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
                     ))}
                 </select>
               </div>
-              <div className="h-40 p-2">
-                {ticksLoading ? <Skeleton className="h-full w-full" /> : ticks?.length ? <TickChart data={ticks} /> : <EmptyChart text="داده تیک موجود نیست" />}
+              <div className="h-36 p-2">
+                {ticksLoading ? (
+                  <Skeleton className="h-full w-full" />
+                ) : ticks?.length ? (
+                  <TickChart data={ticks} />
+                ) : (
+                  <EmptyChart icon="∿" title="داده تیک موجود نیست" />
+                )}
               </div>
               <div className="max-h-48 overflow-auto border-t border-[var(--border)]">
                 <table className="w-full font-mono text-xs">
-                  <thead className="sticky top-0 bg-[var(--surface-2)] text-[10px] text-[var(--text-3)]">
+                  <thead className="sticky top-0 text-[10px] text-[var(--text-3)]" style={{ background: 'var(--surface-2)' }}>
                     <tr>
-                      <th className="py-1.5">زمان</th>
-                      <th className="py-1.5">قیمت (ریال)</th>
-                      <th className="py-1.5">حجم</th>
+                      <th className="py-2">زمان</th>
+                      <th className="py-2">قیمت (ریال)</th>
+                      <th className="py-2">حجم</th>
                     </tr>
                   </thead>
                   <tbody>
                     {ticks?.length ? (
                       ticks.map((t, idx) => (
-                        <tr key={idx} className="text-center hover:bg-[var(--surface-2)]">
-                          <td className="py-1 text-[var(--text-3)]">{timeOfDay(t.ts_tehran)}</td>
-                          <td className="py-1 font-medium text-[var(--text-1)]">{faNum(t.price)}</td>
-                          <td className="py-1" style={{ color: 'var(--accent-2)' }}>
+                        <tr key={idx} className="text-center transition-colors hover:bg-[var(--surface-2)]">
+                          <td className="py-1.5 text-[var(--text-3)]">{timeOfDay(t.ts_tehran)}</td>
+                          <td className="py-1.5 font-medium text-[var(--text-1)]">{faNum(t.price)}</td>
+                          <td className="py-1.5" style={{ color: 'var(--accent-2)' }}>
                             {faNum(t.volume)}
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={3} className="py-6 text-center text-[var(--text-4)]">
+                        <td colSpan={3} className="py-8 text-center text-[var(--text-4)]">
                           معامله‌ای ثبت نشده
                         </td>
                       </tr>
@@ -178,27 +188,35 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   return (
     <div className="text-center">
       <div className="text-[10px] text-[var(--text-4)]">{label}</div>
-      <div className="font-mono text-[13px] font-medium" style={{ color: color ?? 'var(--text-2)' }}>
+      <div className="font-mono text-[13.5px] font-semibold" style={{ color: color ?? 'var(--text-2)' }}>
         {value}
       </div>
     </div>
   )
 }
 
-function EmptyChart({ text }: { text: string }) {
-  return <div className="flex h-full items-center justify-center text-xs text-[var(--text-4)]">{text}</div>
+function EmptyChart({ icon, title, subtitle }: { icon: string; title: string; subtitle?: string }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+      <span className="text-2xl opacity-30" style={{ color: 'var(--accent)' }}>
+        {icon}
+      </span>
+      <span className="text-xs text-[var(--text-3)]">{title}</span>
+      {subtitle && <span className="max-w-xs text-[10.5px] leading-relaxed text-[var(--text-4)]">{subtitle}</span>}
+    </div>
+  )
 }
 
 function QualityPanel({ inst, raw, clean }: { inst: Instrument; raw: number; clean: number }) {
   const rate = raw ? Math.round((clean / raw) * 100) : 0
   return (
-    <div className="p-5">
+    <div className="p-6">
       <div className="mb-5 grid grid-cols-3 gap-3">
         <QCard label="روزهای raw" value={faNum(raw)} color="var(--accent-2)" />
         <QCard label="روزهای clean" value={faNum(clean)} color="var(--accent)" />
         <QCard label="نرخ موفقیت" value={`${rate}٪`} />
       </div>
-      <pre className="whitespace-pre-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-1)] p-4 font-mono text-xs leading-7 text-[var(--text-2)]">
+      <pre className="glass whitespace-pre-wrap rounded-2xl p-5 font-mono text-xs leading-7 text-[var(--text-2)]">
         {`ins_code:       ${inst.ins_code}
 نام:            ${inst.name}
 دارایی پایه:    ${inst.underlying || '—'}
@@ -217,9 +235,9 @@ Strike:         ${inst.strike || '—'}
 
 function QCard({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-1)] p-3.5">
+    <div className="glass rounded-2xl p-4">
       <div className="mb-1.5 text-[11px] text-[var(--text-3)]">{label}</div>
-      <div className="font-mono text-xl font-semibold" style={{ color: color ?? 'var(--text-1)' }}>
+      <div className="font-mono text-xl font-bold" style={{ color: color ?? 'var(--text-1)' }}>
         {value}
       </div>
     </div>

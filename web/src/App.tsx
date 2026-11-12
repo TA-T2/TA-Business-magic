@@ -25,34 +25,37 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
-      <TopBar
-        instruments={list}
-        search={search}
-        onSearch={setSearch}
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-      />
-      <Ticker instruments={list} />
+    <div className="relative flex h-screen flex-col overflow-hidden">
+      <div className="ambient-bg" />
+      <div className="relative z-10 flex h-full flex-col overflow-hidden">
+        <TopBar
+          instruments={list}
+          search={search}
+          onSearch={setSearch}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        />
+        <Ticker instruments={list} />
 
-      <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
-        <main className="relative min-h-0 flex-1 overflow-hidden">
-          {isLoading ? (
-            <CenterMessage text="در حال بارگذاری بازار..." spin />
-          ) : isError ? (
-            <CenterMessage text="خطا در اتصال به سرور" />
-          ) : selected ? (
-            <motion.div key={selected.ins_code} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
-              <InstrumentDetail inst={selected} instruments={list} onSelect={setSelected} />
-            </motion.div>
-          ) : (
-            <motion.div key="dashboard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
-              <Dashboard instruments={list} onSelectUnderlying={handleSelectUnderlying} />
-            </motion.div>
-          )}
-        </main>
+        <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
+          <main className="relative min-h-0 flex-1 overflow-hidden">
+            {isLoading ? (
+              <CenterMessage text="در حال بارگذاری بازار..." spin />
+            ) : isError ? (
+              <CenterMessage text="خطا در اتصال به سرور" />
+            ) : selected ? (
+              <motion.div key={selected.ins_code} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
+                <InstrumentDetail inst={selected} instruments={list} onSelect={setSelected} />
+              </motion.div>
+            ) : (
+              <motion.div key="dashboard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
+                <Dashboard instruments={list} onSelectUnderlying={handleSelectUnderlying} />
+              </motion.div>
+            )}
+          </main>
 
-        <NavPanel instruments={list} search={search} selected={selected} onSelect={setSelected} />
+          <NavPanel instruments={list} search={search} selected={selected} onSelect={setSelected} />
+        </div>
       </div>
     </div>
   )

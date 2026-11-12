@@ -71,15 +71,15 @@ export function NavPanel({ instruments, search, selected, onSelect }: Props) {
   }
 
   return (
-    <aside className="flex w-full flex-col overflow-hidden border-l border-[var(--border)] bg-[var(--surface-1)] md:w-72">
+    <aside className="glass flex w-full flex-col overflow-hidden border-l md:w-72">
       <div className="flex gap-1 border-b border-[var(--border)] p-2">
         {(['all', 'call', 'put'] as Filter[]).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`flex-1 rounded-md border py-1.5 text-[11px] transition-colors ${
+            className={`flex-1 rounded-lg border py-1.5 text-[11px] font-medium transition-all ${
               filter === f
-                ? 'border-[var(--border-strong)] bg-[var(--surface-3)] text-[var(--text-1)]'
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                 : 'border-transparent text-[var(--text-3)] hover:border-[var(--border)] hover:text-[var(--text-2)]'
             }`}
           >

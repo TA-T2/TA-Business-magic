@@ -4,39 +4,50 @@
    Design tokens — dark-first, swapped under [data-theme="light"]
    ─────────────────────────────────────────────────────────── */
 :root {
-  --bg: #05070c;
-  --bg-elevated: #080b13;
-  --surface-1: #0b101a;
-  --surface-2: #111828;
-  --surface-3: #192235;
-  --border: #1d2940;
-  --border-strong: #2a3a57;
+  --bg: #07080f;
+  --bg-elevated: #0a0c16;
+  --surface-1: #0d1019;
+  --surface-1-rgb: 13, 16, 25;
+  --surface-2: #131726;
+  --surface-3: #1b2135;
+  --border: #212a42;
+  --border-strong: #30405f;
 
-  --text-1: #e8edf8;
-  --text-2: #8fa0c2;
-  --text-3: #566a8a;
-  --text-4: #313f5c;
+  --text-1: #eef1fa;
+  --text-2: #9aa7c7;
+  --text-3: #5f6d8e;
+  --text-4: #333f5c;
 
-  --accent: #17d6ad;
-  --accent-dim: #0e8f73;
-  --accent-soft: rgba(23, 214, 173, 0.12);
-  --accent-2: #f3ab3d;
-  --accent-2-soft: rgba(243, 171, 61, 0.14);
+  --accent: #22e4bb;
+  --accent-rgb: 34, 228, 187;
+  --accent-dim: #119d7d;
+  --accent-soft: rgba(34, 228, 187, 0.12);
+  --accent-2: #f5ac3c;
+  --accent-2-rgb: 245, 172, 60;
+  --accent-2-soft: rgba(245, 172, 60, 0.14);
 
-  --pos: #22d488;
-  --pos-soft: rgba(34, 212, 136, 0.12);
-  --neg: #f0526a;
-  --neg-soft: rgba(240, 82, 106, 0.12);
+  --violet: #9b7cf7;
+  --violet-rgb: 155, 124, 247;
+  --violet-soft: rgba(155, 124, 247, 0.12);
+
+  --pos: #26d98a;
+  --pos-soft: rgba(38, 217, 138, 0.12);
+  --neg: #f0526f;
+  --neg-rgb: 240, 82, 111;
+  --neg-soft: rgba(240, 82, 111, 0.12);
 
   --call: var(--accent);
+  --call-rgb: var(--accent-rgb);
   --call-soft: var(--accent-soft);
   --put: var(--neg);
+  --put-rgb: var(--neg-rgb);
   --put-soft: var(--neg-soft);
 
-  --shadow-glow: 0 0 0 1px var(--border), 0 8px 32px -8px rgba(0, 0, 0, 0.6);
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -14px rgba(0, 0, 0, 0.65);
+  --shadow-glow-accent: 0 0 32px -8px rgba(var(--accent-rgb), 0.35);
+  --radius-sm: 7px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
 
   --font-ui: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
@@ -45,25 +56,29 @@
 }
 
 :root[data-theme="light"] {
-  --bg: #f4f6fb;
+  --bg: #f2f4fb;
   --bg-elevated: #ffffff;
   --surface-1: #ffffff;
-  --surface-2: #eef1f8;
-  --surface-3: #e3e8f2;
-  --border: #dde3f0;
-  --border-strong: #c7d0e4;
+  --surface-1-rgb: 255, 255, 255;
+  --surface-2: #eef1f9;
+  --surface-3: #e3e8f4;
+  --border: #dde3f2;
+  --border-strong: #c5cfe6;
 
-  --text-1: #121929;
-  --text-2: #4c5a78;
-  --text-3: #8392b0;
-  --text-4: #b6c0d6;
+  --text-1: #10162a;
+  --text-2: #49597c;
+  --text-3: #8392b4;
+  --text-4: #b9c3db;
 
-  --accent-soft: rgba(14, 143, 115, 0.1);
-  --accent-2-soft: rgba(201, 132, 20, 0.12);
-  --pos-soft: rgba(16, 150, 90, 0.1);
-  --neg-soft: rgba(210, 50, 70, 0.1);
+  --accent-dim: #0d8268;
+  --accent-soft: rgba(17, 150, 117, 0.1);
+  --accent-2-soft: rgba(196, 128, 22, 0.12);
+  --violet-soft: rgba(124, 92, 219, 0.1);
+  --pos-soft: rgba(13, 145, 90, 0.1);
+  --neg-soft: rgba(205, 48, 74, 0.1);
 
-  --shadow-glow: 0 0 0 1px var(--border), 0 8px 24px -12px rgba(30, 40, 70, 0.2);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 12px 28px -16px rgba(30, 40, 80, 0.18);
+  --shadow-glow-accent: 0 0 28px -10px rgba(var(--accent-rgb), 0.25);
   color-scheme: light;
 }
 
@@ -80,6 +95,7 @@
   --color-text-4: var(--text-4);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
+  --color-violet: var(--violet);
   --color-pos: var(--pos);
   --color-neg: var(--neg);
   --color-call: var(--call);
@@ -137,13 +153,44 @@ body {
   }
 }
 
-/* ambient grid — the brand's signature motif */
+/* ── Ambient background — the brand's signature atmosphere ───── */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ambient-bg::before,
+.ambient-bg::after {
+  content: "";
+  position: absolute;
+  width: 60vw;
+  height: 60vw;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.16;
+}
+.ambient-bg::before {
+  top: -20vw;
+  left: -10vw;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+}
+.ambient-bg::after {
+  bottom: -25vw;
+  right: -15vw;
+  background: radial-gradient(circle, var(--violet) 0%, transparent 70%);
+  opacity: 0.12;
+}
 .grid-field {
+  position: absolute;
+  inset: 0;
   background-image:
     linear-gradient(var(--border) 1px, transparent 1px),
     linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 48px 48px;
-  opacity: 0.35;
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 0%, transparent 75%);
+  opacity: 0.5;
 }
 
 .scan-line {
@@ -160,7 +207,7 @@ body {
   width: 20%;
   height: 100%;
   background: linear-gradient(90deg, transparent, var(--accent-soft), transparent);
-  animation: scan 7s linear infinite;
+  animation: scan 8s linear infinite;
 }
 @keyframes scan {
   0% {
@@ -169,4 +216,34 @@ body {
   100% {
     right: 120%;
   }
+}
+
+/* ── Glass surface — primary card treatment ───────────────────── */
+.glass {
+  background: linear-gradient(165deg, rgba(var(--surface-1-rgb), 0.92), rgba(var(--surface-1-rgb), 0.72));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.glow-ring {
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.3), var(--shadow-glow-accent);
+}
+
+.kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  font-weight: 600;
+}
+
+.heading-display {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  background: linear-gradient(135deg, var(--text-1), var(--text-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
