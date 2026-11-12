@@ -67,9 +67,31 @@ def _parse_contract_type(name: str) -> str:
     return "unknown"
 
 
+import re
+
+_OPTION_NAME_EN_RE = re.compile(r"^[A-Z]+-O-\d{8}$")
+
+
 def _is_option_name(name: str) -> bool:
-    """Return True if the instrument name looks like an options contract."""
+    """Return True if the instrument name looks like an options contract.
+
+    Cheap first-pass filter used during the historical day scan, where only
+    the Persian display name is available. ض/ط also prefix some unrelated
+    funds (طبیعت, طلا, ضمان...) — those are rejected later in
+    _is_option_name_en() once we have the English name_en field.
+    """
     return name.startswith("ض") or name.startswith("ط")
+
+
+def _is_option_name_en(name_en: str) -> bool:
+    """Strict check: name_en must match SYMBOL-O-yyyymmdd exactly.
+
+    Applied when building the final Instrument record, after fetching
+    instrument detail. Filters out ETFs/funds whose Persian name happens
+    to start with ض/ط but aren't actually options (e.g. 'Tabiat10 MRB...',
+    'Tala', 'TazminChari ETF-QR').
+    """
+    return bool(_OPTION_NAME_EN_RE.match(name_en or ""))
 
 
 class InsCodeFinder:
@@ -224,8 +246,12 @@ class InsCodeFinder:
                 try:
                     detail = await self._fetch_instrument_detail(client, code)
                     if detail:
-                        instrument = self._build_instrument(code, detail)
-                        await self.registry.upsert(instrument)
+                        name_en = detail.get("lVal18") or detail.get("lVal30") or ""
+                        if not _is_option_name_en(name_en):
+                            logger.debug("discovery.rejected_non_option", ins_code=code, name_en=name_en)
+                        else:
+                            instrument = self._build_instrument(code, detail)
+                            await self.registry.upsert(instrument)
                     done[0] += 1
                     if done[0] % 100 == 0:
                         logger.info(
