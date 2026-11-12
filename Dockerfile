@@ -1,3 +1,12 @@
+# ── Stage 1: build the React frontend ──────────────────────────────
+FROM node:22-slim AS frontend
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+# ── Stage 2: Python API + built frontend ────────────────────────────
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -8,6 +17,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --no-index --find-links /wheels -r requirements.txt
 
 COPY . .
+COPY --from=frontend /frontend/dist /app/frontend/dist
 
 # Create data directories
 RUN mkdir -p data/raw data/clean data/fixtures

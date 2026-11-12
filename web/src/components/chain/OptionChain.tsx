@@ -1,0 +1,137 @@
+import { useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import type { Instrument } from '../../types'
+import { faDate, faNum } from '../../lib/format'
+
+interface Props {
+  instruments: Instrument[]
+  underlying: string
+  onSelect: (i: Instrument) => void
+}
+
+export function OptionChain({ instruments, underlying, onSelect }: Props) {
+  const underlyingInsts = useMemo(() => instruments.filter((i) => i.underlying === underlying), [instruments, underlying])
+
+  const expiries = useMemo(
+    () => [...new Set(underlyingInsts.map((i) => i.expiry_date).filter(Boolean))].sort((a, b) => a - b),
+    [underlyingInsts],
+  )
+
+  const [expiry, setExpiry] = useState<number | undefined>(expiries[0])
+  const activeExpiry = expiry ?? expiries[0]
+
+  const [spot, setSpot] = useState('')
+  const spotNum = parseFloat(spot) || 0
+
+  const rows = useMemo(() => {
+    const atExpiry = underlyingInsts.filter((i) => i.expiry_date === activeExpiry)
+    const strikes = [...new Set(atExpiry.map((i) => i.strike).filter(Boolean))].sort((a, b) => a - b)
+    const callMap = new Map(atExpiry.filter((i) => i.contract_type === 'call').map((i) => [i.strike, i]))
+    const putMap = new Map(atExpiry.filter((i) => i.contract_type === 'put').map((i) => [i.strike, i]))
+    return strikes.map((s) => ({ strike: s, call: callMap.get(s), put: putMap.get(s) }))
+  }, [underlyingInsts, activeExpiry])
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-[var(--text-3)]">قیمت لحظه‌ای دارایی پایه</span>
+          <input
+            value={spot}
+            onChange={(e) => setSpot(e.target.value)}
+            placeholder="مثلاً ۱۵۰۰۰"
+            className="w-28 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 font-mono text-xs text-[var(--text-1)] outline-none focus:border-[var(--border-strong)]"
+          />
+        </div>
+        <select
+          value={activeExpiry}
+          onChange={(e) => setExpiry(Number(e.target.value))}
+          className="mr-auto rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-xs text-[var(--text-1)] outline-none"
+        >
+          {expiries.map((e) => (
+            <option key={e} value={e}>
+              {faDate(e)}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex-1 overflow-auto">
+        <table className="w-full border-collapse font-mono text-xs">
+          <thead className="sticky top-0 z-10 bg-[var(--surface-2)]">
+            <tr>
+              <th colSpan={2} className="border-b border-[var(--border)] py-2 text-right text-[10px] font-semibold tracking-wide" style={{ color: 'var(--call)' }}>
+                Call — اختیار خرید
+              </th>
+              <th className="border-b border-[var(--border)] py-2 text-center text-[10px] font-semibold text-[var(--text-2)]">Strike</th>
+              <th colSpan={2} className="border-b border-[var(--border)] py-2 text-left text-[10px] font-semibold tracking-wide" style={{ color: 'var(--put)' }}>
+                Put — اختیار فروش
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, idx) => {
+              const itmCall = spotNum > 0 && r.strike < spotNum
+              const itmPut = spotNum > 0 && r.strike > spotNum
+              return (
+                <motion.tr
+                  key={r.strike}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: Math.min(idx * 0.01, 0.2) }}
+                  className="group hover:bg-[var(--surface-2)]"
+                >
+                  <td className="border-b border-[var(--border)] py-1.5 pr-3 text-right">
+                    {r.call ? (
+                      <span
+                        onClick={() => onSelect(r.call!)}
+                        className="cursor-pointer transition-colors hover:text-[var(--accent)]"
+                        style={{ color: itmCall ? 'var(--call)' : 'var(--text-2)' }}
+                      >
+                        {r.call.name}
+                      </span>
+                    ) : (
+                      <span className="text-[var(--text-4)]">—</span>
+                    )}
+                  </td>
+                  <td className="border-b border-[var(--border)] py-1.5 text-right text-[var(--text-3)]">
+                    {r.call ? faDate(r.call.expiry_date) : ''}
+                  </td>
+                  <td
+                    className="border-b border-[var(--border)] py-1.5 text-center font-semibold"
+                    style={{ background: 'var(--accent-2-soft)', color: 'var(--accent-2)' }}
+                  >
+                    {faNum(r.strike)}
+                  </td>
+                  <td className="border-b border-[var(--border)] py-1.5 text-left text-[var(--text-3)]">
+                    {r.put ? faDate(r.put.expiry_date) : ''}
+                  </td>
+                  <td className="border-b border-[var(--border)] py-1.5 pl-3 text-left">
+                    {r.put ? (
+                      <span
+                        onClick={() => onSelect(r.put!)}
+                        className="cursor-pointer transition-colors hover:text-[var(--accent)]"
+                        style={{ color: itmPut ? 'var(--put)' : 'var(--text-2)' }}
+                      >
+                        {r.put.name}
+                      </span>
+                    ) : (
+                      <span className="text-[var(--text-4)]">—</span>
+                    )}
+                  </td>
+                </motion.tr>
+              )
+            })}
+            {!rows.length && (
+              <tr>
+                <td colSpan={5} className="py-10 text-center text-[var(--text-4)]">
+                  قراردادی برای این سررسید یافت نشد
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}

@@ -28,16 +28,24 @@ app.include_router(ticks.router, prefix="/api")
 app.include_router(candles.router, prefix="/api")
 app.include_router(quality.router, prefix="/api")
 
-_FRONTEND = Path(__file__).parent.parent.parent / "frontend"
-if _FRONTEND.exists():
-    app.mount("/static", StaticFiles(directory=str(_FRONTEND)), name="static")
+_ROOT = Path(__file__).parent.parent.parent
+_DIST = _ROOT / "frontend" / "dist"  # built React app (npm run build in web/)
+_LEGACY = _ROOT / "frontend"  # pre-React single-file fallback
+
+if _DIST.exists():
+    app.mount("/assets", StaticFiles(directory=str(_DIST / "assets")), name="assets")
+elif _LEGACY.exists():
+    app.mount("/static", StaticFiles(directory=str(_LEGACY)), name="static")
 
 
 @app.get("/", include_in_schema=False)
 async def root():
-    index = _FRONTEND / "index.html"
-    if index.exists():
-        return FileResponse(str(index))
+    dist_index = _DIST / "index.html"
+    if dist_index.exists():
+        return FileResponse(str(dist_index))
+    legacy_index = _LEGACY / "index.html"
+    if legacy_index.exists():
+        return FileResponse(str(legacy_index))
     return {"message": "TSETMC Options Tick Data Platform", "docs": "/docs"}
 
 

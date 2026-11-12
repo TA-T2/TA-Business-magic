@@ -35,7 +35,9 @@ src/
   clean/          # data cleaning, quality checks
   chain/          # tick chain and candle builder
   api/            # FastAPI + routers
-frontend/         # single-page app
+web/              # React + Tailwind frontend (source)
+frontend/dist/    # built frontend (generated, not in git — served by the API)
+frontend/index.html  # legacy static fallback, used only if dist/ is missing
 data/
   raw/            # raw gzip files (not in git)
   clean/          # clean parquet files (not in git)
@@ -59,6 +61,8 @@ docker compose up --build   # Docker >= v23
 docker-compose up --build
 ```
 
+The image build is multi-stage — it builds the React frontend (`web/`) with Node internally and bundles the result into the Python API image, so no separate frontend step is needed.
+
 API: `http://localhost:8000`  
 UI: `http://localhost:8000`  
 Swagger: `http://localhost:8000/docs`
@@ -77,8 +81,13 @@ cp .env.example .env
 # load sample data for local testing
 python seed.py
 
+# build the frontend once (needed before serve, or after frontend changes)
+cd web && npm install && npm run build && cd ..
+
 python main.py serve
 ```
+
+For frontend development with hot reload, run `npm run dev` inside `web/` instead — it proxies `/api` to the Python server on port 8000 (configured in `web/vite.config.ts`).
 
 ---
 
