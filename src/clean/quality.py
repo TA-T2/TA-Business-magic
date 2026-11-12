@@ -78,10 +78,11 @@ def check(
 
     # Find large time gaps
     if "ts_tehran" in df.columns and len(df) > 1:
-        times = df["ts_tehran"].values
-        # numpy datetime diff in nanoseconds → seconds
-        diffs = (times[1:] - times[:-1]).astype("int64") / 1e9
-        gaps = [int(d) for d in diffs if d > 1800]  # > 30 minutes
+        # pandas Timedelta.total_seconds() is unit-agnostic — avoids
+        # assuming a fixed datetime64 resolution (ns vs us vs s), which
+        # differs between pandas versions.
+        diffs_sec = df["ts_tehran"].diff().dt.total_seconds().dropna()
+        gaps = [int(d) for d in diffs_sec if d > 1800]  # > 30 minutes
     else:
         gaps = []
 
