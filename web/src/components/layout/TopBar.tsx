@@ -33,7 +33,7 @@ export function TopBar({ instruments, search, onSearch, theme, onToggleTheme }: 
           <LogoMark size={24} />
         </div>
         <div className="leading-tight">
-          <div className="heading-display text-base">اختیار</div>
+          <div className="heading-brand text-base">اختیار</div>
           <div className="kicker">Options Terminal</div>
         </div>
       </motion.div>

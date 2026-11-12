@@ -18,23 +18,25 @@
   --text-3: #5f6d8e;
   --text-4: #333f5c;
 
-  --accent: #22e4bb;
-  --accent-rgb: 34, 228, 187;
+  --accent: #2bf0cd;
+  --accent-rgb: 43, 240, 205;
   --accent-dim: #119d7d;
-  --accent-soft: rgba(34, 228, 187, 0.12);
-  --accent-2: #f5ac3c;
-  --accent-2-rgb: 245, 172, 60;
-  --accent-2-soft: rgba(245, 172, 60, 0.14);
+  --accent-soft: rgba(43, 240, 205, 0.14);
+  --accent-2: #ffb547;
+  --accent-2-rgb: 255, 181, 71;
+  --accent-2-soft: rgba(255, 181, 71, 0.16);
 
-  --violet: #9b7cf7;
-  --violet-rgb: 155, 124, 247;
-  --violet-soft: rgba(155, 124, 247, 0.12);
+  --violet: #a876ff;
+  --violet-rgb: 168, 118, 255;
+  --violet-soft: rgba(168, 118, 255, 0.16);
 
-  --pos: #26d98a;
-  --pos-soft: rgba(38, 217, 138, 0.12);
-  --neg: #f0526f;
-  --neg-rgb: 240, 82, 111;
-  --neg-soft: rgba(240, 82, 111, 0.12);
+  --brand-gradient: linear-gradient(120deg, var(--accent) 0%, var(--violet) 100%);
+
+  --pos: #2fe496;
+  --pos-soft: rgba(47, 228, 150, 0.14);
+  --neg: #ff5577;
+  --neg-rgb: 255, 85, 119;
+  --neg-soft: rgba(255, 85, 119, 0.14);
 
   --call: var(--accent);
   --call-rgb: var(--accent-rgb);
@@ -165,22 +167,22 @@ body {
 .ambient-bg::after {
   content: "";
   position: absolute;
-  width: 60vw;
-  height: 60vw;
+  width: 64vw;
+  height: 64vw;
   border-radius: 50%;
-  filter: blur(90px);
-  opacity: 0.16;
+  filter: blur(100px);
 }
 .ambient-bg::before {
-  top: -20vw;
-  left: -10vw;
-  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  top: -24vw;
+  left: -12vw;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 68%);
+  opacity: 0.26;
 }
 .ambient-bg::after {
-  bottom: -25vw;
-  right: -15vw;
-  background: radial-gradient(circle, var(--violet) 0%, transparent 70%);
-  opacity: 0.12;
+  bottom: -28vw;
+  right: -16vw;
+  background: radial-gradient(circle, var(--violet) 0%, transparent 68%);
+  opacity: 0.22;
 }
 .grid-field {
   position: absolute;
@@ -231,6 +233,20 @@ body {
   box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.3), var(--shadow-glow-accent);
 }
 
+.glass-top-accent {
+  position: relative;
+}
+.glass-top-accent::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: var(--brand-gradient);
+  opacity: 0.8;
+  border-radius: 999px 999px 0 0;
+}
+
 .kicker {
   font-size: 10.5px;
   letter-spacing: 0.14em;
@@ -242,7 +258,13 @@ body {
 .heading-display {
   font-weight: 800;
   letter-spacing: -0.01em;
-  background: linear-gradient(135deg, var(--text-1), var(--text-2));
+  color: var(--text-1);
+}
+
+.heading-brand {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  background: var(--brand-gradient);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

@@ -30,7 +30,7 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
       >
         <div>
           <span className="kicker mb-1.5 block">Market Map</span>
-          <h2 className="heading-display text-2xl">نقشه بازار اختیار</h2>
+          <h2 className="heading-brand text-2xl">نقشه بازار اختیار</h2>
           <p className="mt-1 max-w-md text-[12px] leading-relaxed text-[var(--text-3)]">
             اندازه هر کاشی برابر تعداد قرارداد است و رنگ آن، نسبت Call به Put را نشان می‌دهد.
           </p>
@@ -47,7 +47,7 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.08 }}
-        className="glass relative h-[440px] flex-shrink-0 overflow-hidden rounded-2xl p-2.5"
+        className="glass glass-top-accent relative h-[440px] flex-shrink-0 overflow-hidden rounded-2xl p-2.5"
       >
         <Heatmap data={stats} onSelect={onSelectUnderlying} />
       </motion.div>
@@ -98,7 +98,7 @@ function MiniStat({ label, value, color }: { label: string; value: number; color
 
 function Panel({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
   return (
-    <div className="glass rounded-2xl p-4">
+    <div className="glass glass-top-accent rounded-2xl p-4">
       <h3 className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-3)]">
         <span style={{ color: 'var(--accent)' }}>{icon}</span>
         {title}
