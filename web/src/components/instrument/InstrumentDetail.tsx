@@ -5,6 +5,7 @@ import { useCandles, useTickDates, useTicksForDate } from '../../hooks/useApi'
 import { CandleChart } from '../charts/CandleChart'
 import { TickChart } from '../charts/TickChart'
 import { OptionChain } from '../chain/OptionChain'
+import { DivergenceCard } from './DivergenceCard'
 import { Skeleton } from '../ui/Skeleton'
 import { faDate, faNum, timeOfDay } from '../../lib/format'
 
@@ -84,6 +85,8 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
       <div className="flex-1 overflow-y-auto">
         {tab === 'chart' && (
           <div className="flex flex-col gap-4 p-5">
+            <DivergenceCard insCode={inst.ins_code} />
+
             <div className="glass overflow-hidden rounded-2xl">
               <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
                 <span className="kicker">کندل OHLCV</span>

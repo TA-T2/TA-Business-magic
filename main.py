@@ -130,6 +130,30 @@ def run_all_fast(limit: int | None, concurrency: int, batch_size: int):
 
 
 @cli.command()
+@click.option("--concurrency", default=5, show_default=True)
+@click.option("--rate-limit", default=5.0, show_default=True)
+@click.option("--force", is_flag=True, help="Re-fetch price history even if already saved")
+def sync_underlyings(concurrency: int, rate_limit: float, force: bool):
+    """Resolve each option's underlying symbol to its insCode, then fetch
+    its full daily price history. Powers the option-vs-underlying divergence
+    insight. Cheap — one request per underlying for the whole price history.
+    """
+    from src.discovery.underlying_resolver import resolve_all
+    from src.crawl.underlying_crawler import sync_all
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    settings.ensure_dirs()
+
+    resolved = asyncio.run(resolve_all(concurrency=concurrency, rate_limit=rate_limit))
+    click.echo(f"Resolved {len(resolved)} underlyings to insCodes.")
+
+    counts = asyncio.run(sync_all(concurrency=concurrency, rate_limit=rate_limit, force=force))
+    click.echo(f"Price history: fetched={counts['fetched']} failed={counts['failed']}.")
+
+
+@cli.command()
 @click.option("--host", default="0.0.0.0", show_default=True)
 @click.option("--port", default=8000, show_default=True)
 @click.option("--reload", is_flag=True, help="Enable auto-reload (dev)")

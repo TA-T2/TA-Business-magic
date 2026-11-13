@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from src.api.routers import candles, instruments, quality, ticks
+from src.api.routers import candles, instruments, insight, quality, ticks, underlying
 
 app = FastAPI(
     title="TSETMC Options Tick Data API",
@@ -27,6 +27,8 @@ app.include_router(instruments.router, prefix="/api")
 app.include_router(ticks.router, prefix="/api")
 app.include_router(candles.router, prefix="/api")
 app.include_router(quality.router, prefix="/api")
+app.include_router(underlying.router, prefix="/api")
+app.include_router(insight.router, prefix="/api")
 
 _ROOT = Path(__file__).parent.parent.parent
 _DIST = _ROOT / "frontend" / "dist"  # built React app (npm run build in web/)

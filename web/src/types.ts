@@ -40,3 +40,17 @@ export interface QualitySummary {
   ins_code: string
   [key: string]: unknown
 }
+
+export type DivergenceFlag = 'normal' | 'lagging' | 'inverse' | 'insufficient_data'
+
+export interface DivergenceInsight {
+  ins_code: string
+  underlying: string
+  contract_type: string
+  has_data: boolean
+  underlying_pct: number
+  option_pct: number
+  days_compared: number
+  flag: DivergenceFlag
+  message: string
+}

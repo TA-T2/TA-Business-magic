@@ -1,4 +1,4 @@
-import type { Candle, Instrument, Tick, TickDatesInfo } from '../types'
+import type { Candle, DivergenceInsight, Instrument, Tick, TickDatesInfo } from '../types'
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path)
@@ -13,4 +13,5 @@ export const api = {
     get<Tick[]>(`/api/ticks/${insCode}/${dateInt}`),
   candles: (insCode: string, resolution: string) =>
     get<Candle[]>(`/api/candles/${insCode}?resolution=${resolution}`),
+  divergence: (insCode: string) => get<DivergenceInsight>(`/api/insight/divergence/${insCode}`),
 }

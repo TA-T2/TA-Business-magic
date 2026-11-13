@@ -18,6 +18,7 @@ env/
 # Data (large files — track only fixtures)
 data/raw/
 data/clean/
+data/underlying/
 data/registry.db
 !data/fixtures/
 

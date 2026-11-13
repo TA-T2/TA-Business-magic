@@ -25,3 +25,11 @@ export const useCandles = (insCode?: string, resolution = '1D') =>
     enabled: !!insCode,
     retry: false,
   })
+
+export const useDivergence = (insCode?: string) =>
+  useQuery({
+    queryKey: ['divergence', insCode],
+    queryFn: () => api.divergence(insCode!),
+    enabled: !!insCode,
+    retry: false,
+  })

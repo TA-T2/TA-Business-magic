@@ -39,6 +39,13 @@ CREATE TABLE IF NOT EXISTS instruments (
 CREATE INDEX IF NOT EXISTS idx_underlying ON instruments(underlying);
 CREATE INDEX IF NOT EXISTS idx_expiry     ON instruments(expiry_date);
 CREATE INDEX IF NOT EXISTS idx_active     ON instruments(is_active);
+
+CREATE TABLE IF NOT EXISTS underlyings (
+    symbol          TEXT PRIMARY KEY,  -- e.g. 'ارزش' (matches instruments.underlying)
+    ins_code        TEXT,              -- TSETMC insCode of the underlying equity/ETF
+    name            TEXT,              -- full display name
+    resolved_at     TEXT
+);
 """
 
 
@@ -141,6 +148,39 @@ class InstrumentRegistry:
                 (datetime.utcnow().isoformat(), ins_code),
             )
             await db.commit()
+
+    async def distinct_underlyings(self) -> list[str]:
+        """Return all distinct non-empty underlying symbols in use."""
+        async with self._connect() as db:
+            async with db.execute(
+                "SELECT DISTINCT underlying FROM instruments WHERE underlying != '' ORDER BY underlying"
+            ) as cursor:
+                rows = await cursor.fetchall()
+                return [r[0] for r in rows]
+
+    async def upsert_underlying(self, symbol: str, ins_code: str, name: str) -> None:
+        async with self._connect() as db:
+            await db.execute(
+                "INSERT INTO underlyings (symbol, ins_code, name, resolved_at) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(symbol) DO UPDATE SET ins_code=excluded.ins_code, name=excluded.name, resolved_at=excluded.resolved_at",
+                (symbol, ins_code, name, datetime.utcnow().isoformat()),
+            )
+            await db.commit()
+
+    async def get_underlying_ins_code(self, symbol: str) -> Optional[str]:
+        async with self._connect() as db:
+            async with db.execute(
+                "SELECT ins_code FROM underlyings WHERE symbol=?", (symbol,)
+            ) as cursor:
+                row = await cursor.fetchone()
+                return row[0] if row else None
+
+    async def list_underlyings(self) -> dict[str, str]:
+        """Return {symbol: ins_code} for all resolved underlyings."""
+        async with self._connect() as db:
+            async with db.execute("SELECT symbol, ins_code FROM underlyings") as cursor:
+                rows = await cursor.fetchall()
+                return {r[0]: r[1] for r in rows if r[1]}
 
     @staticmethod
     def _row_to_instrument(row: dict) -> Instrument:
