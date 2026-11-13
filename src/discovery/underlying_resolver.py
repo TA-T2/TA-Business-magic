@@ -104,6 +104,17 @@ async def resolve_all(
 
                     hits = await _search(client, full_name)
                     match = next((h for h in hits if h.get("lVal18AFC") == full_name), None)
+                    if not match:
+                        # lVal30 sometimes abbreviates multi-word fund names with a
+                        # trailing ".<letter>" (e.g. "جوانه.ك" for "جوانه كوچك").
+                        # Fall back to a prefix match on the main bourse market.
+                        base = full_name.split(".")[0].strip()
+                        if base and base != full_name:
+                            hits = await _search(client, base)
+                        match = next(
+                            (h for h in hits if h.get("lVal18AFC", "").startswith(base) and h.get("flow") == 1),
+                            None,
+                        )
                     if match:
                         await registry.upsert_underlying(symbol, match["insCode"], match.get("lVal30", full_name))
                         resolved += 1
