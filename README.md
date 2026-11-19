@@ -106,9 +106,42 @@ python main.py clean <insCode>
 # run the full pipeline for all instruments
 python main.py run-all
 
+# resolve each option's underlying symbol to its insCode + fetch its
+# full daily price history (powers the divergence insight)
+python main.py sync-underlyings
+
+# refresh the live option-market snapshot every N seconds (دیده‌بان) —
+# one request per market flow updates EVERY active contract's bid/ask,
+# last price, OI, and underlying price. Powers live chain, Greeks, and
+# portfolio mark-to-market. Ctrl+C to stop.
+python main.py live-update --interval-seconds 120
+
 # start the API server
 python main.py serve
 ```
+
+---
+
+## Live data, pricing, and portfolios
+
+Beyond the historical tick pipeline, the platform has a live layer:
+
+- **Live snapshot** (`python main.py live-update`) — scrapes TSETMC's option
+  MarketWatch endpoint, which returns every active contract's bid/ask, last
+  price, open interest, and its underlying's current price in one batch call
+  per market flow. Run this on a loop (or `--once` from cron) to keep prices
+  current; it's independent of the historical tick crawler.
+- **Black-Scholes pricing** (`src/pricing/black_scholes.py`) — theoretical
+  price, Greeks (delta/gamma/theta/vega/rho), and implied volatility (solved
+  by bisection from the live market price). Flat risk-free rate assumption
+  (`RISK_FREE_RATE` in `.env`) — there's no Iranian T-bill curve feed here.
+- **Accounts & portfolios** — email/password auth (PBKDF2-SHA256 hashing,
+  HMAC-signed session tokens — no external auth dependency, so the Docker
+  build stays wheel-only). Users can log positions (long/short, quantity,
+  entry price) and see live mark-to-market P&L, allocation, and payoff
+  diagrams in the UI.
+- **Set `SECRET_KEY` in `.env` before any real deployment** — the default in
+  `.env.example` is for local dev only and signs every session token.
 
 ---
 
@@ -123,8 +156,18 @@ python main.py serve
 | `GET /api/candles/{insCode}?resolution=5T` | OHLCV candles |
 | `GET /api/quality/{insCode}` | quality summary |
 | `GET /api/quality/{insCode}/{date}` | quality report for one day |
+| `GET /api/underlying/{symbol}/candles` | underlying's daily OHLCV history |
+| `GET /api/underlying/{symbol}/live-chain` | live call/put chain for a symbol |
+| `GET /api/insight/divergence/{insCode}` | option-vs-underlying divergence heuristic |
+| `GET /api/live/status` | live snapshot freshness |
+| `GET /api/live/quotes/{insCode}` | one contract's live quote |
+| `GET /api/pricing/{insCode}` | Black-Scholes price + Greeks + IV |
+| `GET /api/pricing/chain/{symbol}` | Greeks/IV for a whole chain (IV smile) |
+| `POST /api/auth/register` / `/login` | account creation / session token |
+| `GET /api/auth/me` | current user (requires `Authorization: Bearer`) |
+| `GET/POST /api/portfolio`, `DELETE /api/portfolio/{id}` | portfolio CRUD + live P&L |
 
-Supported resolutions: `1T`, `5T`, `15T`, `30T`, `1H`, `1D`
+Supported candle resolutions: `1T`, `5T`, `15T`, `30T`, `1H`, `1D`, `1W`, `1M`
 
 ---
 

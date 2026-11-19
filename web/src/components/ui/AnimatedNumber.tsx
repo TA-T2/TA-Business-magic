@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { faNum } from '../../lib/format'
 
 export function AnimatedNumber({ value, digits = 0 }: { value: number; digits?: number }) {
-  const [display, setDisplay] = useState(0)
-  const prev = useRef(0)
+  // Start at the real value, not 0 — avoids a "stuck at zero" first paint
+  // if the animation's rAF loop gets throttled (e.g. a backgrounded tab).
+  const [display, setDisplay] = useState(value)
+  const prev = useRef(value)
 
   useEffect(() => {
     const from = prev.current
     const to = value
+    if (from === to) return
+
     const duration = 600
     const start = performance.now()
 
@@ -20,7 +24,18 @@ export function AnimatedNumber({ value, digits = 0 }: { value: number; digits?: 
       else prev.current = to
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+
+    // Safety net: guarantee the final value lands even if rAF is throttled
+    // (backgrounded/inactive tabs commonly pause or slow requestAnimationFrame).
+    const settle = window.setTimeout(() => {
+      setDisplay(to)
+      prev.current = to
+    }, duration + 100)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(settle)
+    }
   }, [value])
 
   return <span className="tabular">{faNum(display, digits)}</span>

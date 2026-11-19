@@ -4,14 +4,21 @@ import { TopBar, Ticker } from './components/layout/TopBar'
 import { NavPanel } from './components/layout/NavPanel'
 import { Dashboard } from './components/dashboard/Dashboard'
 import { InstrumentDetail } from './components/instrument/InstrumentDetail'
+import { PortfolioPage } from './components/portfolio/PortfolioPage'
+import { AuthModal } from './components/auth/AuthModal'
+import { AuthProvider } from './context/AuthContext'
 import { useInstruments } from './hooks/useApi'
 import type { Instrument } from './types'
 
-export default function App() {
+type View = 'terminal' | 'portfolio'
+
+function AppInner() {
   const { data: instruments, isLoading, isError } = useInstruments()
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Instrument | null>(null)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const [view, setView] = useState<View>('terminal')
+  const [authOpen, setAuthOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -21,7 +28,15 @@ export default function App() {
 
   function handleSelectUnderlying(u: string) {
     const first = list.find((i) => i.underlying === u)
-    if (first) setSelected(first)
+    if (first) {
+      setSelected(first)
+      setView('terminal')
+    }
+  }
+
+  function handleSelect(i: Instrument) {
+    setSelected(i)
+    setView('terminal')
   }
 
   return (
@@ -34,6 +49,9 @@ export default function App() {
           onSearch={setSearch}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          view={view}
+          onViewChange={setView}
+          onAuthOpen={() => setAuthOpen(true)}
         />
         <Ticker instruments={list} />
 
@@ -43,6 +61,10 @@ export default function App() {
               <CenterMessage text="در حال بارگذاری بازار..." spin />
             ) : isError ? (
               <CenterMessage text="خطا در اتصال به سرور" />
+            ) : view === 'portfolio' ? (
+              <motion.div key="portfolio" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
+                <PortfolioPage instruments={list} onSelect={handleSelect} />
+              </motion.div>
             ) : selected ? (
               <motion.div key={selected.ins_code} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
                 <InstrumentDetail inst={selected} instruments={list} onSelect={setSelected} />
@@ -54,10 +76,20 @@ export default function App() {
             )}
           </main>
 
-          <NavPanel instruments={list} search={search} selected={selected} onSelect={setSelected} />
+          {view === 'terminal' && <NavPanel instruments={list} search={search} selected={selected} onSelect={setSelected} />}
         </div>
       </div>
+
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
     </div>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppInner />
+    </AuthProvider>
   )
 }
 

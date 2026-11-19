@@ -1,17 +1,89 @@
-import type { Candle, DivergenceInsight, Instrument, Tick, TickDatesInfo } from '../types'
+import type {
+  AuthUser,
+  Candle,
+  ChainPricing,
+  DivergenceInsight,
+  Instrument,
+  LiveQuote,
+  PortfolioPosition,
+  PortfolioResponse,
+  Pricing,
+  Tick,
+  TickDatesInfo,
+} from '../types'
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(path)
-  if (!res.ok) throw new Error(`${res.status} ${path}`)
+const TOKEN_KEY = 'ekhtiar_token'
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY)
+}
+export function setToken(token: string | null) {
+  if (token) localStorage.setItem(TOKEN_KEY, token)
+  else localStorage.removeItem(TOKEN_KEY)
+}
+
+class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getToken()
+  const headers: Record<string, string> = {
+    ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(init?.headers as Record<string, string> | undefined),
+  }
+  const res = await fetch(path, { ...init, headers })
+  if (!res.ok) {
+    let detail = `${res.status}`
+    try {
+      const body = await res.json()
+      detail = body.detail || detail
+    } catch {
+      /* ignore */
+    }
+    throw new ApiError(res.status, detail)
+  }
   return res.json() as Promise<T>
 }
+
+const get = <T>(path: string) => request<T>(path)
+const post = <T>(path: string, body?: unknown) =>
+  request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined })
+const del = <T>(path: string) => request<T>(path, { method: 'DELETE' })
 
 export const api = {
   instruments: () => get<Instrument[]>('/api/instruments'),
   tickDates: (insCode: string) => get<TickDatesInfo>(`/api/ticks/${insCode}`),
-  ticksForDate: (insCode: string, dateInt: number) =>
-    get<Tick[]>(`/api/ticks/${insCode}/${dateInt}`),
-  candles: (insCode: string, resolution: string) =>
-    get<Candle[]>(`/api/candles/${insCode}?resolution=${resolution}`),
+  ticksForDate: (insCode: string, dateInt: number) => get<Tick[]>(`/api/ticks/${insCode}/${dateInt}`),
+  candles: (insCode: string, resolution: string) => get<Candle[]>(`/api/candles/${insCode}?resolution=${resolution}`),
   divergence: (insCode: string) => get<DivergenceInsight>(`/api/insight/divergence/${insCode}`),
+
+  liveQuote: (insCode: string) => get<LiveQuote>(`/api/live/quotes/${insCode}`),
+  liveChain: (symbol: string) => get<LiveQuote[]>(`/api/underlying/${symbol}/live-chain`),
+  pricing: (insCode: string) => get<Pricing>(`/api/pricing/${insCode}`),
+  chainPricing: (symbol: string) => get<ChainPricing>(`/api/pricing/chain/${symbol}`),
+
+  register: (email: string, password: string, display_name: string) =>
+    post<{ token: string; user: AuthUser }>('/api/auth/register', { email, password, display_name }),
+  login: (email: string, password: string) =>
+    post<{ token: string; user: AuthUser }>('/api/auth/login', { email, password }),
+  me: () => get<AuthUser>('/api/auth/me'),
+
+  portfolio: () => get<PortfolioResponse>('/api/portfolio'),
+  addPosition: (body: {
+    ins_code: string
+    side: 'long' | 'short'
+    quantity: number
+    entry_price: number
+    entry_date?: string
+    notes?: string
+  }) => post<PortfolioPosition>('/api/portfolio', body),
+  deletePosition: (id: number) => del<{ deleted: boolean }>(`/api/portfolio/${id}`),
 }
+
+export { ApiError }

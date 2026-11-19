@@ -1,8 +1,11 @@
 import { motion } from 'framer-motion'
 import { LogoMark } from './Logo'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
+import { useAuth } from '../../context/AuthContext'
 import type { Instrument } from '../../types'
 import { useMemo, useState } from 'react'
+
+type View = 'terminal' | 'portfolio'
 
 interface Props {
   instruments: Instrument[]
@@ -10,9 +13,13 @@ interface Props {
   onSearch: (v: string) => void
   theme: 'dark' | 'light'
   onToggleTheme: () => void
+  view: View
+  onViewChange: (v: View) => void
+  onAuthOpen: () => void
 }
 
-export function TopBar({ instruments, search, onSearch, theme, onToggleTheme }: Props) {
+export function TopBar({ instruments, search, onSearch, theme, onToggleTheme, view, onViewChange, onAuthOpen }: Props) {
+  const { user, logout } = useAuth()
   const stats = useMemo(() => {
     const calls = instruments.filter((i) => i.contract_type === 'call').length
     const puts = instruments.filter((i) => i.contract_type === 'put').length
@@ -40,7 +47,23 @@ export function TopBar({ instruments, search, onSearch, theme, onToggleTheme }: 
 
       <div className="relative z-10 h-8 w-px flex-shrink-0 bg-gradient-to-b from-transparent via-[var(--border-strong)] to-transparent" />
 
-      <div className="relative z-10 hidden flex-1 items-center gap-7 overflow-hidden md:flex">
+      <nav className="relative z-10 flex flex-shrink-0 gap-1">
+        {(['terminal', 'portfolio'] as View[]).map((v) => (
+          <button
+            key={v}
+            onClick={() => onViewChange(v)}
+            className="rounded-lg px-3 py-1.5 text-[11px] font-medium transition-all"
+            style={{
+              background: view === v ? 'var(--surface-3)' : 'transparent',
+              color: view === v ? 'var(--accent)' : 'var(--text-3)',
+            }}
+          >
+            {v === 'terminal' ? 'ترمینال' : 'پورتفولیو'}
+          </button>
+        ))}
+      </nav>
+
+      <div className="relative z-10 hidden flex-1 items-center gap-7 overflow-hidden lg:flex">
         <StatItem label="قرارداد" value={stats.total} accent />
         <StatItem label="دارایی پایه" value={stats.underlyings} />
         <StatItem label="Call" value={stats.calls} color="var(--call)" dot />
@@ -48,7 +71,7 @@ export function TopBar({ instruments, search, onSearch, theme, onToggleTheme }: 
       </div>
 
       <div className="relative z-10 mr-auto flex items-center gap-2.5">
-        <div className="relative">
+        <div className="relative hidden sm:block">
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-[var(--text-4)]">⌕</span>
           <input
             value={search}
@@ -64,6 +87,32 @@ export function TopBar({ instruments, search, onSearch, theme, onToggleTheme }: 
         >
           {theme === 'dark' ? '☀' : '☾'}
         </button>
+
+        {user ? (
+          <div className="flex items-center gap-2">
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-bold"
+              style={{ background: 'var(--brand-gradient)', color: 'var(--bg)' }}
+              title={user.email}
+            >
+              {user.display_name.slice(0, 1).toUpperCase()}
+            </div>
+            <button
+              onClick={logout}
+              className="hidden text-[11px] text-[var(--text-3)] transition-colors hover:text-[var(--neg)] sm:block"
+            >
+              خروج
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={onAuthOpen}
+            className="flex-shrink-0 rounded-lg px-4 py-2 text-[11px] font-bold text-[var(--bg)]"
+            style={{ background: 'var(--brand-gradient)' }}
+          >
+            ورود
+          </button>
+        )}
       </div>
     </header>
   )

@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import type { Instrument } from '../../types'
+import type { Instrument, LiveQuote } from '../../types'
 import { faDate, faNum } from '../../lib/format'
+import { useLiveChain } from '../../hooks/useApi'
 
 interface Props {
   instruments: Instrument[]
@@ -11,6 +12,15 @@ interface Props {
 
 export function OptionChain({ instruments, underlying, onSelect }: Props) {
   const underlyingInsts = useMemo(() => instruments.filter((i) => i.underlying === underlying), [instruments, underlying])
+  const { data: liveQuotes } = useLiveChain(underlying)
+
+  const liveByInsCode = useMemo(() => {
+    const m = new Map<string, LiveQuote>()
+    for (const q of liveQuotes ?? []) m.set(q.ins_code, q)
+    return m
+  }, [liveQuotes])
+
+  const livePrice = liveQuotes?.[0]?.underlying_price
 
   const expiries = useMemo(
     () => [...new Set(underlyingInsts.map((i) => i.expiry_date).filter(Boolean))].sort((a, b) => a - b),
@@ -21,6 +31,9 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
   const activeExpiry = expiry ?? expiries[0]
 
   const [spot, setSpot] = useState('')
+  useEffect(() => {
+    if (livePrice && !spot) setSpot(String(livePrice))
+  }, [livePrice]) // eslint-disable-line react-hooks/exhaustive-deps
   const spotNum = parseFloat(spot) || 0
 
   const rows = useMemo(() => {
@@ -42,6 +55,13 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
             placeholder="مثلاً ۱۵۰۰۰"
             className="w-28 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 font-mono text-xs text-[var(--text-1)] outline-none focus:border-[var(--border-strong)]"
           />
+          {livePrice ? (
+            <span className="rounded px-1.5 py-0.5 text-[10px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+              زنده
+            </span>
+          ) : (
+            <span className="text-[10px] text-[var(--text-4)]">بدون داده زنده</span>
+          )}
         </div>
         <select
           value={activeExpiry}
@@ -57,22 +77,38 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
       </div>
 
       <div className="flex-1 overflow-auto">
-        <table className="w-full border-collapse font-mono text-xs">
+        <table className="w-full border-collapse font-mono text-[11px]">
           <thead className="sticky top-0 z-10 bg-[var(--surface-2)]">
             <tr>
-              <th colSpan={2} className="border-b border-[var(--border)] py-2 text-right text-[10px] font-semibold tracking-wide" style={{ color: 'var(--call)' }}>
+              <th colSpan={liveQuotes ? 4 : 2} className="border-b border-[var(--border)] py-2 text-right text-[10px] font-semibold tracking-wide" style={{ color: 'var(--call)' }}>
                 Call — اختیار خرید
               </th>
               <th className="border-b border-[var(--border)] py-2 text-center text-[10px] font-semibold text-[var(--text-2)]">Strike</th>
-              <th colSpan={2} className="border-b border-[var(--border)] py-2 text-left text-[10px] font-semibold tracking-wide" style={{ color: 'var(--put)' }}>
+              <th colSpan={liveQuotes ? 4 : 2} className="border-b border-[var(--border)] py-2 text-left text-[10px] font-semibold tracking-wide" style={{ color: 'var(--put)' }}>
                 Put — اختیار فروش
               </th>
             </tr>
+            {liveQuotes && (
+              <tr className="text-[9px] text-[var(--text-4)]">
+                <th className="border-b border-[var(--border)] py-1 text-right">نماد</th>
+                <th className="border-b border-[var(--border)] py-1">آخرین</th>
+                <th className="border-b border-[var(--border)] py-1">تقاضا</th>
+                <th className="border-b border-[var(--border)] py-1">عرضه</th>
+                <th className="border-b border-[var(--border)] py-1"></th>
+                <th className="border-b border-[var(--border)] py-1">عرضه</th>
+                <th className="border-b border-[var(--border)] py-1">تقاضا</th>
+                <th className="border-b border-[var(--border)] py-1">آخرین</th>
+                <th className="border-b border-[var(--border)] py-1 text-left">نماد</th>
+              </tr>
+            )}
           </thead>
           <tbody>
             {rows.map((r, idx) => {
               const itmCall = spotNum > 0 && r.strike < spotNum
               const itmPut = spotNum > 0 && r.strike > spotNum
+              const callLive = r.call ? liveByInsCode.get(r.call.ins_code) : undefined
+              const putLive = r.put ? liveByInsCode.get(r.put.ins_code) : undefined
+
               return (
                 <motion.tr
                   key={r.strike}
@@ -94,18 +130,38 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                       <span className="text-[var(--text-4)]">—</span>
                     )}
                   </td>
-                  <td className="border-b border-[var(--border)] py-1.5 text-right text-[var(--text-3)]">
-                    {r.call ? faDate(r.call.expiry_date) : ''}
-                  </td>
+                  {liveQuotes && (
+                    <>
+                      <td className="border-b border-[var(--border)] py-1.5 text-center text-[var(--text-2)]">
+                        {callLive ? faNum(callLive.last_price) : ''}
+                      </td>
+                      <td className="border-b border-[var(--border)] py-1.5 text-center" style={{ color: callLive ? 'var(--pos)' : undefined }}>
+                        {callLive ? faNum(callLive.bid_price) : ''}
+                      </td>
+                      <td className="border-b border-[var(--border)] py-1.5 text-center" style={{ color: callLive ? 'var(--neg)' : undefined }}>
+                        {callLive ? faNum(callLive.ask_price) : ''}
+                      </td>
+                    </>
+                  )}
                   <td
                     className="border-b border-[var(--border)] py-1.5 text-center font-semibold"
                     style={{ background: 'var(--accent-2-soft)', color: 'var(--accent-2)' }}
                   >
                     {faNum(r.strike)}
                   </td>
-                  <td className="border-b border-[var(--border)] py-1.5 text-left text-[var(--text-3)]">
-                    {r.put ? faDate(r.put.expiry_date) : ''}
-                  </td>
+                  {liveQuotes && (
+                    <>
+                      <td className="border-b border-[var(--border)] py-1.5 text-center" style={{ color: putLive ? 'var(--neg)' : undefined }}>
+                        {putLive ? faNum(putLive.ask_price) : ''}
+                      </td>
+                      <td className="border-b border-[var(--border)] py-1.5 text-center" style={{ color: putLive ? 'var(--pos)' : undefined }}>
+                        {putLive ? faNum(putLive.bid_price) : ''}
+                      </td>
+                      <td className="border-b border-[var(--border)] py-1.5 text-center text-[var(--text-2)]">
+                        {putLive ? faNum(putLive.last_price) : ''}
+                      </td>
+                    </>
+                  )}
                   <td className="border-b border-[var(--border)] py-1.5 pl-3 text-left">
                     {r.put ? (
                       <span
@@ -124,7 +180,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
             })}
             {!rows.length && (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-[var(--text-4)]">
+                <td colSpan={liveQuotes ? 9 : 5} className="py-10 text-center text-[var(--text-4)]">
                   قراردادی برای این سررسید یافت نشد
                 </td>
               </tr>

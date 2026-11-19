@@ -6,10 +6,11 @@ import { CandleChart } from '../charts/CandleChart'
 import { TickChart } from '../charts/TickChart'
 import { OptionChain } from '../chain/OptionChain'
 import { DivergenceCard } from './DivergenceCard'
+import { GreeksPanel } from './GreeksPanel'
 import { Skeleton } from '../ui/Skeleton'
 import { faDate, faNum, timeOfDay } from '../../lib/format'
 
-type Tab = 'chart' | 'chain' | 'quality'
+type Tab = 'chart' | 'chain' | 'greeks' | 'quality'
 type Resolution = '1D' | '1W' | '1M'
 
 export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instrument; instruments: Instrument[]; onSelect: (i: Instrument) => void }) {
@@ -67,14 +68,14 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
       </motion.div>
 
       <div className="flex flex-shrink-0 gap-1 border-b border-[var(--border)] px-6" style={{ background: 'var(--bg-elevated)' }}>
-        {(['chart', 'chain', 'quality'] as Tab[]).map((t) => (
+        {(['chart', 'chain', 'greeks', 'quality'] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className="relative px-3.5 py-3 text-xs font-medium transition-colors"
             style={{ color: tab === t ? 'var(--accent)' : 'var(--text-3)' }}
           >
-            {t === 'chart' ? 'نمودار' : t === 'chain' ? 'زنجیره اختیار' : 'کیفیت داده'}
+            {t === 'chart' ? 'نمودار' : t === 'chain' ? 'زنجیره اختیار' : t === 'greeks' ? 'گرین‌ها و پرایسینگ' : 'کیفیت داده'}
             {tab === t && (
               <motion.div layoutId="tab-underline" className="absolute inset-x-0 bottom-0 h-0.5 rounded-full" style={{ background: 'var(--accent)', boxShadow: '0 0 10px var(--accent)' }} />
             )}
@@ -180,6 +181,12 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
         )}
 
         {tab === 'chain' && <OptionChain instruments={instruments} underlying={inst.underlying} onSelect={onSelect} />}
+
+        {tab === 'greeks' && (
+          <div className="p-5">
+            <GreeksPanel inst={inst} />
+          </div>
+        )}
 
         {tab === 'quality' && <QualityPanel inst={inst} raw={dates?.raw_count ?? 0} clean={dates?.clean_count ?? 0} />}
       </div>

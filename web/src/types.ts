@@ -54,3 +54,94 @@ export interface DivergenceInsight {
   flag: DivergenceFlag
   message: string
 }
+
+export interface LiveQuote {
+  ins_code: string
+  contract_type: 'call' | 'put'
+  pair_ins_code: string
+  underlying_ins_code: string
+  underlying_name: string
+  underlying_price: number
+  strike: number
+  expiry_date: number
+  remained_days: number
+  last_price: number
+  close_price: number
+  prev_close: number
+  open_interest: number
+  bid_price: number
+  bid_vol: number
+  ask_price: number
+  ask_vol: number
+  volume: number
+  trades: number
+  updated_at: string
+}
+
+export interface Pricing {
+  ins_code: string
+  spot: number
+  strike: number
+  market_price: number
+  days_to_expiry: number
+  risk_free_rate: number
+  implied_vol: number | null
+  theoretical_price?: number
+  delta?: number
+  gamma?: number
+  theta?: number
+  vega?: number
+  rho?: number
+  note?: string
+}
+
+export interface ChainPricingRow {
+  ins_code: string
+  contract_type: 'call' | 'put'
+  strike: number
+  expiry_date: number
+  market_price: number
+  implied_vol: number | null
+  delta: number
+  gamma: number
+  theta: number
+  vega: number
+}
+
+export interface ChainPricing {
+  spot: number
+  contracts: ChainPricingRow[]
+}
+
+export interface AuthUser {
+  id: number
+  email: string
+  display_name: string
+}
+
+export interface PortfolioPosition {
+  id: number
+  ins_code: string
+  name: string
+  contract_type: string
+  underlying: string
+  strike: number
+  expiry_date: number
+  side: 'long' | 'short'
+  quantity: number
+  entry_price: number
+  entry_date: string
+  notes: string
+  current_price: number | null
+  pnl: number | null
+  pnl_pct: number | null
+}
+
+export interface PortfolioResponse {
+  positions: PortfolioPosition[]
+  summary: {
+    total_positions: number
+    total_pnl: number
+    total_cost_basis: number
+  }
+}

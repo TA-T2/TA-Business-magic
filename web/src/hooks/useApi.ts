@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 
 export const useInstruments = () =>
   useQuery({ queryKey: ['instruments'], queryFn: api.instruments, staleTime: 5 * 60_000 })
@@ -33,3 +34,62 @@ export const useDivergence = (insCode?: string) =>
     enabled: !!insCode,
     retry: false,
   })
+
+export const useLiveQuote = (insCode?: string) =>
+  useQuery({
+    queryKey: ['liveQuote', insCode],
+    queryFn: () => api.liveQuote(insCode!),
+    enabled: !!insCode,
+    retry: false,
+    refetchInterval: 60_000,
+  })
+
+export const useLiveChain = (symbol?: string) =>
+  useQuery({
+    queryKey: ['liveChain', symbol],
+    queryFn: () => api.liveChain(symbol!),
+    enabled: !!symbol,
+    retry: false,
+  })
+
+export const usePricing = (insCode?: string) =>
+  useQuery({
+    queryKey: ['pricing', insCode],
+    queryFn: () => api.pricing(insCode!),
+    enabled: !!insCode,
+    retry: false,
+  })
+
+export const useChainPricing = (symbol?: string) =>
+  useQuery({
+    queryKey: ['chainPricing', symbol],
+    queryFn: () => api.chainPricing(symbol!),
+    enabled: !!symbol,
+    retry: false,
+  })
+
+export const usePortfolio = () => {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['portfolio'],
+    queryFn: api.portfolio,
+    enabled: !!user,
+    retry: false,
+  })
+}
+
+export const useAddPosition = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.addPosition,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['portfolio'] }),
+  })
+}
+
+export const useDeletePosition = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.deletePosition,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['portfolio'] }),
+  })
+}
