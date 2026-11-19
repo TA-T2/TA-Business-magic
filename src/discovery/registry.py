@@ -46,6 +46,58 @@ CREATE TABLE IF NOT EXISTS underlyings (
     name            TEXT,              -- full display name
     resolved_at     TEXT
 );
+
+-- Live snapshot from GetInstrumentOptionMarketWatch — refreshed every
+-- few minutes by `python main.py live-update`. One row per *active*
+-- option contract; carries its own underlying price/insCode inline,
+-- so it doubles as the underlying resolver for active contracts.
+CREATE TABLE IF NOT EXISTS live_quotes (
+    ins_code            TEXT PRIMARY KEY,
+    contract_type       TEXT,
+    pair_ins_code       TEXT,
+    underlying_ins_code TEXT,
+    underlying_name     TEXT,
+    underlying_price    REAL,
+    strike              REAL,
+    expiry_date         INTEGER,
+    remained_days       INTEGER,
+    last_price          REAL,
+    close_price         REAL,
+    prev_close          REAL,
+    open_interest        REAL,
+    bid_price            REAL,
+    bid_vol               REAL,
+    ask_price             REAL,
+    ask_vol                REAL,
+    volume                  REAL,
+    trades                    REAL,
+    updated_at                 TEXT
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    email           TEXT UNIQUE NOT NULL,
+    password_hash   TEXT NOT NULL,
+    password_salt   TEXT NOT NULL,
+    display_name    TEXT,
+    created_at      TEXT
+);
+
+CREATE TABLE IF NOT EXISTS portfolio_positions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL,
+    ins_code        TEXT NOT NULL,
+    side            TEXT NOT NULL,     -- 'long' | 'short'
+    quantity        REAL NOT NULL,     -- number of contracts
+    entry_price     REAL NOT NULL,     -- premium paid/received per unit
+    entry_date      TEXT,
+    notes           TEXT,
+    created_at      TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_positions_user ON portfolio_positions(user_id);
+CREATE INDEX IF NOT EXISTS idx_live_underlying ON live_quotes(underlying_ins_code);
 """
 
 

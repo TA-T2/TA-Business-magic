@@ -154,6 +154,43 @@ def sync_underlyings(concurrency: int, rate_limit: float, force: bool):
 
 
 @cli.command()
+@click.option("--interval-seconds", default=None, type=int, help="Seconds between refreshes (default: settings.live_update_interval_seconds)")
+@click.option("--once", is_flag=True, help="Refresh once and exit, instead of looping")
+def live_update(interval_seconds: int | None, once: bool):
+    """Refresh the live option-market snapshot (دیده‌بان) on a loop.
+
+    One request per market flow re-fetches EVERY active option's bid/ask,
+    last price, open interest, and underlying price in one shot — this is
+    the fast live-data path (minutes, not hours), separate from the
+    historical tick crawler. Powers the live chain, portfolio P&L, and
+    Black-Scholes pricing. Ctrl+C to stop.
+    """
+    from src.crawl.marketwatch_scraper import refresh
+    from src.discovery.registry import InstrumentRegistry
+    from src.utils.logger import configure_logging, get_logger
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    settings.ensure_dirs()
+    logger = get_logger("live_update")
+    interval = interval_seconds or settings.live_update_interval_seconds
+
+    async def loop() -> None:
+        await InstrumentRegistry().initialize()
+        while True:
+            try:
+                n = await refresh()
+                click.echo(f"[live-update] refreshed {n} quotes")
+            except Exception as exc:
+                logger.warning("live_update.error", error=str(exc))
+            if once:
+                return
+            await asyncio.sleep(interval)
+
+    asyncio.run(loop())
+
+
+@cli.command()
 @click.option("--host", default="0.0.0.0", show_default=True)
 @click.option("--port", default=8000, show_default=True)
 @click.option("--reload", is_flag=True, help="Enable auto-reload (dev)")

@@ -35,6 +35,16 @@ class Settings(BaseSettings):
     # Set to false to route TSETMC requests through system proxy
     bypass_proxy: bool = Field(default=True, description="Bypass system proxy for TSETMC requests")
 
+    # Auth — override via .env in any real deployment
+    secret_key: str = Field(default="dev-secret-change-me", description="HMAC signing key for auth tokens")
+    token_ttl_hours: int = Field(default=24 * 7)
+
+    # Pricing
+    risk_free_rate: float = Field(default=0.30, description="Annualized risk-free rate used in Black-Scholes")
+
+    # Live quote refresh loop
+    live_update_interval_seconds: int = Field(default=120)
+
     def ensure_dirs(self) -> None:
         """Create all data directories if they don't exist."""
         for d in (self.data_dir, self.raw_dir, self.clean_dir):
