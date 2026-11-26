@@ -12,11 +12,45 @@ services:
       - DATA_DIR=/app/data
       - RAW_DIR=/app/data/raw
       - CLEAN_DIR=/app/data/clean
+      - LIVE_DIR=/app/data/live
       - DB_PATH=/app/data/registry.db
       - LOG_LEVEL=INFO
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/data"]
       interval: 30s
       timeout: 5s
       retries: 3
+
+  live:
+    build:
+      context: .
+    command: ["python", "main.py", "live-update", "--interval-seconds", "120"]
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      - DATA_DIR=/app/data
+      - RAW_DIR=/app/data/raw
+      - CLEAN_DIR=/app/data/clean
+      - LIVE_DIR=/app/data/live
+      - DB_PATH=/app/data/registry.db
+    restart: unless-stopped
+
+  backfill:
+    build:
+      context: .
+    command: ["python", "main.py", "run-all", "--concurrency", "12"]
+    profiles: ["backfill"]
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      - DATA_DIR=/app/data
+      - RAW_DIR=/app/data/raw
+      - CLEAN_DIR=/app/data/clean
+      - LIVE_DIR=/app/data/live
+      - DB_PATH=/app/data/registry.db
+    restart: on-failure

@@ -20,7 +20,7 @@ COPY . .
 COPY --from=frontend /frontend/dist /app/frontend/dist
 
 # Create data directories
-RUN mkdir -p data/raw data/clean data/fixtures
+RUN mkdir -p data/raw data/clean data/live data/underlying data/fixtures
 
 EXPOSE 8000
 
