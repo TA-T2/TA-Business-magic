@@ -86,6 +86,45 @@ def clean(ins_code: str, force: bool):
     click.echo(f"Cleaned {cleaned} days for {ins_code}.")
 
 
+@cli.command("compact-raw")
+@click.option("--dry-run", is_flag=True, help="Count verified empty files without removing them")
+def compact_raw(dry_run: bool):
+    """Compact legacy empty-day files into one resume manifest per instrument."""
+    from src.storage.compact_raw import compact
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    result = compact(dry_run=dry_run)
+    click.echo(
+        f"Instruments: {result.instruments}. Empty files: {result.empty_files}. "
+        f"Real files kept: {result.kept_files}. Invalid: {result.invalid_files}."
+    )
+
+
+@cli.command("data-status")
+def data_status():
+    """Print historical, underlying and live-data coverage as JSON."""
+    import json
+    from src.ops.data_status import collect
+
+    click.echo(json.dumps(collect().to_dict(), ensure_ascii=False, indent=2))
+
+
+@cli.command("backfill-metadata")
+@click.option("--concurrency", default=5, show_default=True)
+@click.option("--rate-limit", default=5.0, show_default=True, help="Global requests per second")
+def backfill_metadata(concurrency: int, rate_limit: float):
+    """Fill strike/full-name/expiry metadata for incomplete instruments."""
+    from src.discovery.metadata_backfill import run
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    result = asyncio.run(run(concurrency=concurrency, rate_limit=rate_limit))
+    click.echo(f"Updated: {result.updated}. Failed: {result.failed}.")
+
+
 @cli.command()
 @click.option("--limit", default=None, type=int, help="Max instruments to process")
 @click.option("--concurrency", default=10, show_default=True, help="Parallel instruments")

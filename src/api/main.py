@@ -69,3 +69,12 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/health/data")
+async def data_health():
+    from src.ops.data_status import collect
+
+    status = collect()
+    live_ok = status.live_age_seconds is not None and status.live_age_seconds < 300
+    return {"status": "ok" if live_ok else "degraded", **status.to_dict()}

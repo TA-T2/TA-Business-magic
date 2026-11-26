@@ -17,6 +17,7 @@ import httpx
 
 from src.discovery.inscode_finder import HEADERS
 from src.discovery.live_quotes_store import LiveQuote, LiveQuotesStore
+from src.storage.live_snapshot_store import save_if_changed
 from src.utils.logger import get_logger
 from src.utils.settings import settings
 
@@ -85,6 +86,7 @@ async def refresh(store: LiveQuotesStore | None = None) -> int:
     """Fetch both flows and upsert into live_quotes. Returns quote count."""
     store = store or LiveQuotesStore()
     quotes: list[LiveQuote] = []
+    successful_flows = 0
 
     async with httpx.AsyncClient(
         headers=HEADERS,
@@ -97,10 +99,18 @@ async def refresh(store: LiveQuotesStore | None = None) -> int:
                 rows = await _fetch_flow(client, flow)
                 for row in rows:
                     quotes.extend(_row_to_quotes(row))
+                successful_flows += 1
                 logger.info("marketwatch.flow_fetched", flow=flow, pairs=len(rows))
             except Exception as exc:
                 logger.warning("marketwatch.flow_error", flow=flow, error=str(exc))
 
-    await store.upsert_many(quotes)
-    logger.info("marketwatch.refreshed", quotes=len(quotes))
+    complete = successful_flows == len(OPTION_FLOWS)
+    await store.upsert_many(quotes, replace=complete)
+    snapshot = save_if_changed(quotes, complete=complete)
+    logger.info(
+        "marketwatch.refreshed",
+        quotes=len(quotes),
+        complete=complete,
+        snapshot=str(snapshot) if snapshot else None,
+    )
     return len(quotes)

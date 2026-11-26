@@ -47,7 +47,7 @@ class LiveQuotesStore:
     def _connect(self):
         return aiosqlite.connect(str(self.db_path))
 
-    async def upsert_many(self, quotes: list[LiveQuote]) -> None:
+    async def upsert_many(self, quotes: list[LiveQuote], replace: bool = False) -> None:
         if not quotes:
             return
         now = datetime.utcnow().isoformat()
@@ -65,6 +65,21 @@ class LiveQuotesStore:
         )
         async with self._connect() as db:
             await db.executemany(sql, rows)
+            if replace:
+                # A complete MarketWatch refresh is authoritative: contracts
+                # that disappeared are expired/inactive and must not remain in
+                # the live chain or portfolio mark-to-market snapshot.
+                await db.execute("DELETE FROM live_quotes WHERE updated_at != ?", (now,))
+                # A contract is active only when it is present in the latest
+                # complete MarketWatch snapshot. Expiry alone is insufficient:
+                # some future contracts are discovered before trading starts.
+                await db.execute("UPDATE instruments SET is_active=0")
+                await db.execute(
+                    """
+                    UPDATE instruments SET is_active=1
+                    WHERE ins_code IN (SELECT ins_code FROM live_quotes)
+                    """
+                )
             await db.commit()
 
     async def get(self, ins_code: str) -> Optional[LiveQuote]:

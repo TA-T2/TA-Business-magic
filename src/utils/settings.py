@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default=Path("./data"))
     raw_dir: Path = Field(default=Path("./data/raw"))
     clean_dir: Path = Field(default=Path("./data/clean"))
+    live_dir: Path = Field(default=Path("./data/live"))
     db_path: Path = Field(default=Path("./data/registry.db"))
 
     # Crawl
@@ -47,7 +48,7 @@ class Settings(BaseSettings):
 
     def ensure_dirs(self) -> None:
         """Create all data directories if they don't exist."""
-        for d in (self.data_dir, self.raw_dir, self.clean_dir):
+        for d in (self.data_dir, self.raw_dir, self.clean_dir, self.live_dir):
             d.mkdir(parents=True, exist_ok=True)
 
 

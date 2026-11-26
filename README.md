@@ -120,6 +120,21 @@ python main.py live-update --interval-seconds 120
 python main.py serve
 ```
 
+### Persistent data services
+
+Install the API, two-minute live refresh, resumable historical backfill,
+underlying-price refresh, discovery, and metadata completion as user services:
+
+```bash
+python scripts/install_user_services.py
+python main.py data-status
+```
+
+The services survive terminal closure and resume after login. Historical
+no-data responses are stored in compact per-instrument manifests, so reruns do
+not download completed dates again. Existing legacy empty files can be safely
+compacted with `python main.py compact-raw`.
+
 ---
 
 ## Live data, pricing, and portfolios
