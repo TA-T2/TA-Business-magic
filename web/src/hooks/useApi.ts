@@ -3,7 +3,29 @@ import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
 export const useInstruments = () =>
-  useQuery({ queryKey: ['instruments'], queryFn: api.instruments, staleTime: 5 * 60_000 })
+  useQuery({ queryKey: ['instruments'], queryFn: api.instruments, staleTime: 60_000, refetchInterval: 2 * 60_000 })
+
+export const useMarketQuotes = () =>
+  useQuery({ queryKey: ['marketQuotes'], queryFn: api.marketQuotes, staleTime: 60_000, refetchInterval: 2 * 60_000 })
+
+export const useRefreshMarket = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.refreshMarket,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['marketQuotes'] }),
+  })
+}
+
+export const useRefreshInstrument = (insCode?: string) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.refreshInstrument(insCode!),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tickDates', insCode] })
+      qc.invalidateQueries({ queryKey: ['candles', insCode] })
+    },
+  })
+}
 
 export const useTickDates = (insCode?: string) =>
   useQuery({
@@ -25,6 +47,7 @@ export const useCandles = (insCode?: string, resolution = '1D') =>
     queryFn: () => api.candles(insCode!, resolution),
     enabled: !!insCode,
     retry: false,
+    refetchInterval: 30_000,
   })
 
 export const useDivergence = (insCode?: string) =>

@@ -7,6 +7,38 @@ export interface Instrument {
   strike: number
   expiry_date: number
   lot_size: number
+  is_active: boolean
+}
+
+export interface MarketQuote {
+  ins_code: string
+  symbol: string
+  name: string
+  last_price: number
+  close_price: number
+  yesterday_price: number
+  first_price: number
+  high_price: number
+  low_price: number
+  volume: number
+  trades: number
+  value: number
+  eps: number
+  pe: number | null
+  bid_price: number
+  bid_volume: number
+  ask_price: number
+  ask_volume: number
+  updated_at: string
+}
+
+export interface RefreshStatus {
+  status: 'idle' | 'queued' | 'running' | 'completed' | 'failed'
+  crawled?: number
+  skipped?: number
+  failed?: number
+  cleaned?: number
+  detail?: string
 }
 
 export interface Candle {

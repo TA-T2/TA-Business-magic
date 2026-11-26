@@ -8,21 +8,34 @@ import { PortfolioPage } from './components/portfolio/PortfolioPage'
 import { AuthModal } from './components/auth/AuthModal'
 import { AuthProvider } from './context/AuthContext'
 import { useInstruments } from './hooks/useApi'
+import { HomePage } from './components/home/HomePage'
+import { SearchPalette } from './components/search/SearchPalette'
 import type { Instrument } from './types'
 
-type View = 'terminal' | 'portfolio'
+type View = 'home' | 'terminal' | 'portfolio'
 
 function AppInner() {
   const { data: instruments, isLoading, isError } = useInstruments()
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Instrument | null>(null)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
-  const [view, setView] = useState<View>('terminal')
+  const [view, setView] = useState<View>('home')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault(); setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
 
   const list = useMemo(() => instruments ?? [], [instruments])
 
@@ -52,6 +65,7 @@ function AppInner() {
           view={view}
           onViewChange={setView}
           onAuthOpen={() => setAuthOpen(true)}
+          onSearchOpen={() => setSearchOpen(true)}
         />
         <Ticker instruments={list} />
 
@@ -61,6 +75,8 @@ function AppInner() {
               <CenterMessage text="در حال بارگذاری بازار..." spin />
             ) : isError ? (
               <CenterMessage text="خطا در اتصال به سرور" />
+            ) : view === 'home' ? (
+              <HomePage instruments={list} onExplore={() => setView('terminal')} onSearch={() => setSearchOpen(true)} />
             ) : view === 'portfolio' ? (
               <motion.div key="portfolio" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
                 <PortfolioPage instruments={list} onSelect={handleSelect} />
@@ -76,11 +92,12 @@ function AppInner() {
             )}
           </main>
 
-          {view === 'terminal' && <NavPanel instruments={list} search={search} selected={selected} onSelect={setSelected} />}
+          {view === 'terminal' && <NavPanel instruments={list} search={search} selected={selected} onSelect={handleSelect} />}
         </div>
       </div>
 
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      <SearchPalette open={searchOpen} instruments={list} initialQuery={search} onClose={() => { setSearchOpen(false); setSearch('') }} onSelect={handleSelect} />
     </div>
   )
 }

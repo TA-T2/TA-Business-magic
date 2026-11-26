@@ -269,3 +269,31 @@ body {
   background-clip: text;
   color: transparent;
 }
+
+.search-shell,
+.market-console {
+  background: linear-gradient(145deg, rgba(var(--surface-1-rgb), .98), rgba(var(--surface-1-rgb), .86));
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 32px 90px -32px rgba(0, 0, 0, .9), inset 0 1px rgba(255,255,255,.04);
+  backdrop-filter: blur(28px);
+}
+.market-console { border-radius: 26px; overflow: hidden; transform: perspective(1100px) rotateY(2deg); }
+.market-orbit { position:absolute; border:1px solid rgba(var(--accent-rgb),.16); border-radius:50%; pointer-events:none; }
+.market-orbit::after { content:""; position:absolute; width:9px; height:9px; border-radius:50%; background:var(--accent); box-shadow:0 0 22px var(--accent); animation: orbit 8s linear infinite; }
+.market-orbit-a { width:500px; height:500px; left:-190px; top:-230px; }
+.market-orbit-b { width:320px; height:320px; right:32%; bottom:-210px; border-color:rgba(var(--violet-rgb),.18); }
+@keyframes orbit { from { transform:translate(-4px,245px) rotate(0deg) translateX(250px); } to { transform:translate(-4px,245px) rotate(360deg) translateX(250px); } }
+.live-pulse { width:7px; height:7px; border-radius:50%; background:var(--pos); box-shadow:0 0 0 0 rgba(47,228,150,.55); animation:pulse 1.8s infinite; }
+@keyframes pulse { 65% { box-shadow:0 0 0 7px rgba(47,228,150,0); } }
+.hero-cta { border-radius:12px; color:#06110e; background:linear-gradient(110deg,var(--accent),#8af7e5); box-shadow:0 14px 34px -14px rgba(var(--accent-rgb),.7); transition:.2s ease; }
+.hero-cta:hover { transform:translateY(-2px); box-shadow:0 18px 40px -12px rgba(var(--accent-rgb),.85); }
+.refresh-button { border:1px solid var(--border); border-radius:9px; padding:7px 10px; color:var(--accent); background:var(--accent-soft); font-size:10px; }
+.feature-rail { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--border); border-radius:20px; overflow:hidden; background:var(--surface-1); }
+.feature-cell { padding:24px; border-left:1px solid var(--border); }
+.feature-cell:last-child { border-left:0; }
+
+@media (max-width: 768px) {
+  .feature-rail { grid-template-columns:1fr; }
+  .feature-cell { border-left:0; border-bottom:1px solid var(--border); }
+  .market-console { transform:none; }
+}

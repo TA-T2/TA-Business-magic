@@ -5,11 +5,13 @@ import type {
   DivergenceInsight,
   Instrument,
   LiveQuote,
+  MarketQuote,
   PortfolioPosition,
   PortfolioResponse,
   Pricing,
   Tick,
   TickDatesInfo,
+  RefreshStatus,
 } from '../types'
 
 const TOKEN_KEY = 'ekhtiar_token'
@@ -62,6 +64,10 @@ export const api = {
   ticksForDate: (insCode: string, dateInt: number) => get<Tick[]>(`/api/ticks/${insCode}/${dateInt}`),
   candles: (insCode: string, resolution: string) => get<Candle[]>(`/api/candles/${insCode}?resolution=${resolution}`),
   divergence: (insCode: string) => get<DivergenceInsight>(`/api/insight/divergence/${insCode}`),
+  refreshInstrument: (insCode: string) => post<RefreshStatus>(`/api/instruments/${insCode}/refresh`),
+  refreshStatus: (insCode: string) => get<RefreshStatus>(`/api/instruments/${insCode}/refresh`),
+  marketQuotes: () => get<MarketQuote[]>('/api/market/quotes'),
+  refreshMarket: () => post<{ status: string; quotes: number }>('/api/market/refresh'),
 
   liveQuote: (insCode: string) => get<LiveQuote>(`/api/live/quotes/${insCode}`),
   liveChain: (symbol: string) => get<LiveQuote[]>(`/api/underlying/${symbol}/live-chain`),
