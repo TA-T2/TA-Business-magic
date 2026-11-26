@@ -7,7 +7,10 @@ import { faNum } from '../../lib/format'
 export function HomePage({ instruments, onExplore, onSearch }: { instruments: Instrument[]; onExplore: () => void; onSearch: () => void }) {
   const { data: quotes = [] } = useMarketQuotes()
   const refresh = useRefreshMarket()
-  const liquid = useMemo(() => quotes.filter((q) => q.pe != null && q.yesterday_price > 0 && q.volume > 0).slice(0, 8), [quotes])
+  const liquid = useMemo(() => quotes.filter((q) => {
+    const pct = q.yesterday_price > 0 ? (q.last_price / q.yesterday_price - 1) * 100 : 999
+    return q.pe != null && q.volume > 0 && pct > -15 && pct < 15
+  }).slice(0, 8), [quotes])
   const gainers = useMemo(() => [...quotes].filter((q) => {
     const pct = q.yesterday_price > 0 ? (q.last_price / q.yesterday_price - 1) * 100 : 999
     return q.pe != null && pct > -15 && pct < 15
