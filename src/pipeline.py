@@ -10,9 +10,11 @@ from dataclasses import dataclass
 from datetime import date as _date, timedelta
 
 import jdatetime
+import httpx
 
 from src.clean import cleaner, quality
 from src.crawl.crawler import Crawler, trading_days_since
+from src.crawl.crawler import HEADERS
 from src.discovery.registry import InstrumentRegistry
 from src.storage import clean_store, raw_store
 from src.utils.logger import get_logger
@@ -73,7 +75,7 @@ async def run_instrument(
 ) -> PipelineResult:
     """Run the full pipeline for one instrument."""
     crawler = Crawler()
-    dates = _date_range_for_instrument(expiry_date)
+    dates = await _traded_dates(ins_code, expiry_date)
 
     logger.info("pipeline.start", ins_code=ins_code, total_dates=len(dates))
 
@@ -113,6 +115,36 @@ async def run_instrument(
         cleaned=cleaned,
         quality_issues=quality_issues,
     )
+
+
+async def _traded_dates(ins_code: str, expiry_date: int = 0) -> list[int]:
+    """Use TSETMC's daily index to request only days that contain trades.
+
+    This replaces hundreds of speculative per-day requests with one index
+    request. If the index itself is unavailable, the conservative calendar
+    range remains the fallback so coverage never depends on this optimization.
+    """
+    url = f"{settings.tsetmc_base}/api/ClosingPrice/GetClosingPriceDailyList/{ins_code}/0"
+    try:
+        async with httpx.AsyncClient(
+            headers=HEADERS,
+            timeout=max(settings.crawl_timeout, 30),
+            follow_redirects=True,
+            trust_env=not settings.bypass_proxy,
+        ) as client:
+            response = await client.get(url)
+            response.raise_for_status()
+            rows = response.json().get("closingPriceDaily") or []
+        dates = sorted({
+            int(row.get("dEven") or 0)
+            for row in rows
+            if int(row.get("dEven") or 0) > 0 and float(row.get("zTotTran") or 0) > 0
+        })
+        logger.info("pipeline.daily_index", ins_code=ins_code, traded_dates=len(dates), indexed_dates=len(rows))
+        return dates
+    except Exception as exc:
+        logger.warning("pipeline.daily_index_failed", ins_code=ins_code, error=str(exc))
+        return _date_range_for_instrument(expiry_date)
 
 
 async def run_all(
