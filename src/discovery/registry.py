@@ -99,6 +99,29 @@ CREATE TABLE IF NOT EXISTS portfolio_positions (
 
 CREATE INDEX IF NOT EXISTS idx_positions_user ON portfolio_positions(user_id);
 CREATE INDEX IF NOT EXISTS idx_live_underlying ON live_quotes(underlying_ins_code);
+
+CREATE TABLE IF NOT EXISTS market_quotes (
+    ins_code        TEXT PRIMARY KEY,
+    symbol          TEXT,
+    name            TEXT,
+    last_price      REAL,
+    close_price     REAL,
+    yesterday_price REAL,
+    first_price     REAL,
+    high_price      REAL,
+    low_price       REAL,
+    volume          REAL,
+    trades          REAL,
+    value           REAL,
+    eps             REAL,
+    pe              REAL,
+    bid_price       REAL,
+    bid_volume      REAL,
+    ask_price       REAL,
+    ask_volume      REAL,
+    updated_at      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_market_symbol ON market_quotes(symbol);
 """
 
 

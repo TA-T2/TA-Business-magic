@@ -204,7 +204,8 @@ def live_update(interval_seconds: int | None, once: bool):
     historical tick crawler. Powers the live chain, portfolio P&L, and
     Black-Scholes pricing. Ctrl+C to stop.
     """
-    from src.crawl.marketwatch_scraper import refresh
+    from src.crawl.marketwatch_scraper import refresh as refresh_options
+    from src.crawl.whole_market_scraper import refresh as refresh_market
     from src.discovery.registry import InstrumentRegistry
     from src.utils.logger import configure_logging, get_logger
     from src.utils.settings import settings
@@ -218,8 +219,8 @@ def live_update(interval_seconds: int | None, once: bool):
         await InstrumentRegistry().initialize()
         while True:
             try:
-                n = await refresh()
-                click.echo(f"[live-update] refreshed {n} quotes")
+                options, market = await asyncio.gather(refresh_options(), refresh_market())
+                click.echo(f"[live-update] refreshed {options} options and {market} market quotes")
             except Exception as exc:
                 logger.warning("live_update.error", error=str(exc))
             if once:

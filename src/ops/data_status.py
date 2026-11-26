@@ -21,6 +21,7 @@ class DataStatus:
     resolved_underlyings: int
     underlying_price_files: int
     live_quotes: int
+    market_quotes: int
     live_last_updated: str | None
     live_age_seconds: int | None
     live_snapshots: int
@@ -44,6 +45,10 @@ def collect() -> DataStatus:
         live_updated = conn.execute("SELECT MAX(updated_at) FROM live_quotes").fetchone()[0]
     except sqlite3.OperationalError:
         live_quotes, live_updated = 0, None
+    try:
+        market_quotes = conn.execute("SELECT COUNT(*) FROM market_quotes").fetchone()[0]
+    except sqlite3.OperationalError:
+        market_quotes = 0
     conn.close()
 
     live_age = None
@@ -72,6 +77,7 @@ def collect() -> DataStatus:
         resolved_underlyings=resolved,
         underlying_price_files=underlying_files,
         live_quotes=live_quotes,
+        market_quotes=market_quotes,
         live_last_updated=live_updated,
         live_age_seconds=live_age,
         live_snapshots=snapshot_count(),

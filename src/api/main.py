@@ -14,6 +14,7 @@ from src.api.routers import (
     insight,
     instruments,
     live,
+    market,
     portfolio,
     pricing,
     quality,
@@ -41,6 +42,7 @@ app.include_router(quality.router, prefix="/api")
 app.include_router(underlying.router, prefix="/api")
 app.include_router(insight.router, prefix="/api")
 app.include_router(live.router, prefix="/api")
+app.include_router(market.router, prefix="/api")
 app.include_router(pricing.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(portfolio.router, prefix="/api")
