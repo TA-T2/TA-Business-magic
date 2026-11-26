@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS instruments (
     ins_code        TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
     name_en         TEXT,
+    full_name       TEXT,
     underlying      TEXT,          -- underlying asset code (e.g. IKCO)
     contract_type   TEXT,          -- 'call' | 'put'
     strike          REAL,
@@ -106,6 +107,7 @@ class Instrument:
     ins_code: str
     name: str
     name_en: str = ""
+    full_name: str = ""
     underlying: str = ""
     contract_type: str = ""  # 'call' | 'put'
     strike: float = 0.0
@@ -139,6 +141,12 @@ class InstrumentRegistry:
         async with self._connect() as db:
             db.row_factory = aiosqlite.Row
             await db.executescript(CREATE_TABLE_SQL)
+            columns = {
+                row[1]
+                for row in await (await db.execute("PRAGMA table_info(instruments)")).fetchall()
+            }
+            if "full_name" not in columns:
+                await db.execute("ALTER TABLE instruments ADD COLUMN full_name TEXT DEFAULT ''")
             await db.commit()
         logger.info("registry.initialized", db=str(self.db_path))
 

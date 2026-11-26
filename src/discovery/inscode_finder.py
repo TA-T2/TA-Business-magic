@@ -59,6 +59,19 @@ def _parse_expiry_from_lval18(lval18: str) -> int:
     return 0
 
 
+def _parse_strike_from_lval30(lval30: str) -> float:
+    """Extract strike from names such as اختيارخ خودرو-900-1405/09/04."""
+    import re
+
+    match = re.search(r"-(\d+(?:\.\d+)?)-\d{2,4}/\d{1,2}/\d{1,2}$", lval30.strip())
+    if not match:
+        return 0.0
+    try:
+        return float(match.group(1))
+    except ValueError:
+        return 0.0
+
+
 def _parse_contract_type(name: str) -> str:
     if name.startswith("ض"):
         return "call"
@@ -284,11 +297,16 @@ class InsCodeFinder:
     def _build_instrument(ins_code: str, detail: dict) -> Instrument:
         name = detail.get("lVal18AFC") or detail.get("lVal18") or ins_code
         name_en = detail.get("lVal18") or detail.get("lVal30") or ""
+        full_name = detail.get("lVal30") or ""
         underlying = detail.get("baseSymbol") or detail.get("lVal18AFCBase") or ""
         lot_size = int(detail.get("contractSize") or detail.get("zTitad") or 1000)
 
         try:
-            strike = float(detail.get("strikePrice") or detail.get("priceStrike") or 0)
+            strike = float(
+                detail.get("strikePrice")
+                or detail.get("priceStrike")
+                or _parse_strike_from_lval30(full_name)
+            )
         except (TypeError, ValueError):
             strike = 0.0
 
@@ -299,6 +317,7 @@ class InsCodeFinder:
             ins_code=ins_code,
             name=name,
             name_en=name_en,
+            full_name=full_name,
             underlying=underlying,
             contract_type=_parse_contract_type(name),
             strike=strike,
