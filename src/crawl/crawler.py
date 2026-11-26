@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 
+from src.storage import raw_store
 from src.utils.logger import get_logger
 from src.utils.settings import settings
 
@@ -74,7 +75,9 @@ class Crawler:
 
         Returns a dict with counts: fetched, skipped, failed.
         """
-        counts = {"fetched": 0, "skipped": 0, "failed": 0}
+        counts = {"fetched": 0, "skipped": 0, "failed": 0, "empty": 0}
+        empty_dates = raw_store.load_empty_dates(ins_code)
+        manifest_dirty = 0
 
         async with httpx.AsyncClient(
             headers=HEADERS,
@@ -85,18 +88,27 @@ class Crawler:
             for date_int in dates:
                 path = raw_path(ins_code, date_int)
 
-                if skip_existing and path.exists():
+                if skip_existing and (path.exists() or date_int in empty_dates):
                     counts["skipped"] += 1
                     continue
 
-                ok = await self._fetch_and_save(client, ins_code, date_int, path)
-                if ok:
+                status = await self._fetch_and_save(client, ins_code, date_int, path)
+                if status == "saved":
                     counts["fetched"] += 1
+                elif status == "empty":
+                    empty_dates.add(date_int)
+                    counts["empty"] += 1
+                    manifest_dirty += 1
+                    if manifest_dirty >= 50:
+                        raw_store.save_empty_dates(ins_code, empty_dates)
+                        manifest_dirty = 0
                 else:
                     counts["failed"] += 1
 
                 await asyncio.sleep(self._interval)
 
+        if manifest_dirty:
+            raw_store.save_empty_dates(ins_code, empty_dates)
         return counts
 
     async def crawl_many(
@@ -108,7 +120,8 @@ class Crawler:
 
         More flexible than crawl_instrument for mixed batches.
         """
-        counts = {"fetched": 0, "skipped": 0, "failed": 0}
+        counts = {"fetched": 0, "skipped": 0, "failed": 0, "empty": 0}
+        empty_by_instrument: dict[str, set[int]] = {}
 
         async with httpx.AsyncClient(
             headers=HEADERS,
@@ -119,18 +132,26 @@ class Crawler:
             for ins_code, date_int in jobs:
                 path = raw_path(ins_code, date_int)
 
-                if skip_existing and path.exists():
+                empty_dates = empty_by_instrument.setdefault(
+                    ins_code, raw_store.load_empty_dates(ins_code)
+                )
+                if skip_existing and (path.exists() or date_int in empty_dates):
                     counts["skipped"] += 1
                     continue
 
-                ok = await self._fetch_and_save(client, ins_code, date_int, path)
-                if ok:
+                status = await self._fetch_and_save(client, ins_code, date_int, path)
+                if status == "saved":
                     counts["fetched"] += 1
+                elif status == "empty":
+                    empty_dates.add(date_int)
+                    counts["empty"] += 1
                 else:
                     counts["failed"] += 1
 
                 await asyncio.sleep(self._interval)
 
+        for code, empty_dates in empty_by_instrument.items():
+            raw_store.save_empty_dates(code, empty_dates)
         return counts
 
     async def _fetch_and_save(
@@ -139,8 +160,8 @@ class Crawler:
         ins_code: str,
         date_int: int,
         path: Path,
-    ) -> bool:
-        """Fetch one (insCode, date) and save as gzipped JSON. Returns success."""
+    ) -> str:
+        """Fetch one date and return ``saved``, ``empty`` or ``failed``."""
         url = (
             f"{settings.tsetmc_base}/api/Trade/GetTradeHistory"
             f"/{ins_code}/{date_int}/false"
@@ -151,12 +172,12 @@ class Crawler:
                 resp = await client.get(url)
 
                 if resp.status_code == 404:
-                    # No data for this date — save empty marker so we don't retry
-                    self._save_raw(path, {"tradeHistory": [], "_status": 404})
-                    return True
+                    return "empty"
 
                 resp.raise_for_status()
                 data = resp.json()
+                if not (data.get("tradeHistory") or []):
+                    return "empty"
                 self._save_raw(path, data)
                 logger.debug(
                     "crawl.saved",
@@ -164,10 +185,10 @@ class Crawler:
                     date=date_int,
                     trades=len(data.get("tradeHistory") or []),
                 )
-                return True
+                return "saved"
 
             except httpx.HTTPStatusError as exc:
-                if exc.response.status_code in (429, 503):
+                if exc.response.status_code in (429, 500, 502, 503, 504):
                     wait = self._retry_backoff * (2 ** (attempt - 1))
                     logger.warning(
                         "crawl.rate_limited",
@@ -209,7 +230,7 @@ class Crawler:
                 break
 
         logger.warning("crawl.failed", ins_code=ins_code, date=date_int)
-        return False
+        return "failed"
 
     @staticmethod
     def _save_raw(path: Path, data: dict) -> None:

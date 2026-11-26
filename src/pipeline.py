@@ -16,19 +16,21 @@ from src.crawl.crawler import Crawler, trading_days_since
 from src.discovery.registry import InstrumentRegistry
 from src.storage import clean_store, raw_store
 from src.utils.logger import get_logger
+from src.utils.settings import settings
 
 logger = get_logger(__name__)
 
 # Start from 1402/01/01 (Jalali) = 2023/03/21
 _START_DATE = jdatetime.date(1402, 1, 1).togregorian()
-_ALL_DAYS: list[int] | None = None
+_ALL_DAYS: tuple[_date, list[int]] | None = None
 
 
 def _all_trading_days() -> list[int]:
     global _ALL_DAYS
-    if _ALL_DAYS is None:
-        _ALL_DAYS = trading_days_since(_START_DATE)
-    return _ALL_DAYS
+    today = _date.today()
+    if _ALL_DAYS is None or _ALL_DAYS[0] != today:
+        _ALL_DAYS = (today, trading_days_since(_START_DATE))
+    return _ALL_DAYS[1]
 
 
 def _date_range_for_instrument(expiry_date: int) -> list[int]:
@@ -121,6 +123,11 @@ async def run_all(
     registry = InstrumentRegistry()
     await registry.initialize()
     instruments = await registry.list_all()
+
+    # Finish never-started instruments first. Resume manifests make already
+    # processed instruments cheap, but putting them last removes thousands of
+    # directory scans before useful work begins after a restart.
+    instruments.sort(key=lambda inst: (settings.raw_dir / inst.ins_code).exists())
 
     if limit:
         instruments = instruments[:limit]

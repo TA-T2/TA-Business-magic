@@ -18,6 +18,7 @@ from pathlib import Path
 import httpx
 
 from src.crawl.crawler import HEADERS, raw_path
+from src.storage import raw_store
 from src.utils.logger import get_logger
 from src.utils.settings import settings
 
@@ -42,6 +43,7 @@ async def _fetch_one(
     date_int: int,
     path: Path,
     counters: dict,
+    empty_dates: set[int],
 ) -> None:
     async with sem:
         url = (
@@ -53,18 +55,23 @@ async def _fetch_one(
                 resp = await client.get(url)
 
                 if resp.status_code == 404:
-                    _save(path, {"tradeHistory": [], "_status": 404})
+                    empty_dates.add(date_int)
                     counters["fetched"] += 1
                     return
 
-                if resp.status_code in (429, 503):
+                if resp.status_code in (429, 500, 502, 503, 504):
                     wait = _RETRY_BACKOFF * (2 ** (attempt - 1))
                     logger.warning("fast.rate_limited", ins_code=ins_code, date=date_int, wait=wait)
                     await asyncio.sleep(wait)
                     continue
 
                 resp.raise_for_status()
-                _save(path, resp.json())
+                data = resp.json()
+                if not (data.get("tradeHistory") or []):
+                    empty_dates.add(date_int)
+                    counters["fetched"] += 1
+                    return
+                _save(path, data)
                 counters["fetched"] += 1
                 return
 
@@ -132,20 +139,37 @@ async def run_all_fast(
         for batch_start in range(0, len(instruments), batch_size):
             batch = instruments[batch_start : batch_start + batch_size]
             tasks = []
+            empty_by_instrument = {
+                inst.ins_code: raw_store.load_empty_dates(inst.ins_code)
+                for inst in batch
+            }
 
             for inst in batch:
                 dates = _date_range_for_instrument(inst.expiry_date)
                 for d in dates:
                     path = raw_path(inst.ins_code, d)
-                    if path.exists():
+                    empty_dates = empty_by_instrument[inst.ins_code]
+                    if path.exists() or d in empty_dates:
                         counters["skipped"] += 1
                         continue
                     tasks.append(
-                        _fetch_one(client, sem, inst.ins_code, d, path, counters)
+                        _fetch_one(
+                            client,
+                            sem,
+                            inst.ins_code,
+                            d,
+                            path,
+                            counters,
+                            empty_dates,
+                        )
                     )
 
             if tasks:
                 await asyncio.gather(*tasks)
+
+            for code, empty_dates in empty_by_instrument.items():
+                if empty_dates:
+                    raw_store.save_empty_dates(code, empty_dates)
 
             done_instruments[0] += len(batch)
             logger.info(
