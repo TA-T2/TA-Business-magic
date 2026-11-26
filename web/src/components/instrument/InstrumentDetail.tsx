@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Instrument } from '../../types'
-import { useCandles, useTickDates, useTicksForDate } from '../../hooks/useApi'
+import { useCandles, useLiveQuote, useRefreshInstrument, useTickDates, useTicksForDate } from '../../hooks/useApi'
 import { CandleChart } from '../charts/CandleChart'
 import { TickChart } from '../charts/TickChart'
 import { OptionChain } from '../chain/OptionChain'
@@ -19,6 +19,8 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
   const [dateInt, setDateInt] = useState<number | undefined>(undefined)
 
   const { data: candles, isLoading: candlesLoading } = useCandles(inst.ins_code, resolution)
+  const { data: live } = useLiveQuote(inst.ins_code)
+  const refresh = useRefreshInstrument(inst.ins_code)
   const { data: dates } = useTickDates(inst.ins_code)
   const activeDate = dateInt ?? dates?.clean_dates?.[dates.clean_dates.length - 1] ?? dates?.raw_dates?.[dates.raw_dates.length - 1]
   const { data: ticks, isLoading: ticksLoading } = useTicksForDate(inst.ins_code, activeDate)
@@ -56,8 +58,12 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
           </div>
         </div>
 
+        <button onClick={() => refresh.mutate()} disabled={refresh.isPending} className="mr-auto rounded-xl border border-[var(--border-strong)] bg-[var(--accent-soft)] px-4 py-2 text-[11px] font-semibold text-[var(--accent)] transition hover:border-[var(--accent)] disabled:opacity-60">
+          {refresh.isPending ? 'در صف دریافت…' : '↻ به‌روزرسانی قرارداد'}
+        </button>
+
         {lastCandle && (
-          <div className="mr-auto flex gap-6">
+          <div className="flex gap-6">
             <Stat label="باز" value={faNum(lastCandle.open)} />
             <Stat label="بالا" value={faNum(lastCandle.high)} color="var(--pos)" />
             <Stat label="پایین" value={faNum(lastCandle.low)} color="var(--neg)" />
@@ -65,6 +71,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
             <Stat label="تغییر" value={`${chg >= 0 ? '+' : ''}${pct.toFixed(2)}٪`} color={chg >= 0 ? 'var(--pos)' : 'var(--neg)'} />
           </div>
         )}
+        {!lastCandle && live && <div className="flex gap-5"><Stat label="قیمت زنده" value={faNum(live.last_price || live.close_price)} color="var(--accent)" /><Stat label="دارایی پایه" value={faNum(live.underlying_price)} /><Stat label="حجم" value={faNum(live.volume)} /></div>}
       </motion.div>
 
       <div className="flex flex-shrink-0 gap-1 border-b border-[var(--border)] px-6" style={{ background: 'var(--bg-elevated)' }}>
@@ -114,7 +121,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
                 ) : candles?.length ? (
                   <CandleChart data={candles} />
                 ) : (
-                  <EmptyChart icon="◈" title="داده کندل موجود نیست" subtitle="این قرارداد هنوز در صف خزش کامل نشده یا در این بازه معامله نداشته" />
+                  <EmptyChart icon="◈" title="داده کندل موجود نیست" subtitle="تاریخچه این قرارداد را همین حالا در اولویت دریافت قرار بده." actionLabel={refresh.isPending ? 'در حال ثبت درخواست…' : 'دریافت تاریخچه قرارداد'} onAction={() => refresh.mutate()} />
                 )}
               </div>
             </div>
@@ -205,7 +212,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   )
 }
 
-function EmptyChart({ icon, title, subtitle }: { icon: string; title: string; subtitle?: string }) {
+function EmptyChart({ icon, title, subtitle, actionLabel, onAction }: { icon: string; title: string; subtitle?: string; actionLabel?: string; onAction?: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
       <span className="text-2xl opacity-30" style={{ color: 'var(--accent)' }}>
@@ -213,6 +220,7 @@ function EmptyChart({ icon, title, subtitle }: { icon: string; title: string; su
       </span>
       <span className="text-xs text-[var(--text-3)]">{title}</span>
       {subtitle && <span className="max-w-xs text-[10.5px] leading-relaxed text-[var(--text-4)]">{subtitle}</span>}
+      {actionLabel && <button onClick={onAction} className="mt-2 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2 text-[10px] font-bold text-[var(--accent)]">{actionLabel}</button>}
     </div>
   )
 }

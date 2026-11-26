@@ -5,9 +5,19 @@ import { aggregateByUnderlying } from '../../lib/aggregate'
 import { Heatmap } from '../heatmap/Heatmap'
 import { faDate, faNum } from '../../lib/format'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
+import { useMarketQuotes, useRefreshMarket } from '../../hooks/useApi'
 
 export function Dashboard({ instruments, onSelectUnderlying }: { instruments: Instrument[]; onSelectUnderlying: (u: string) => void }) {
   const stats = useMemo(() => aggregateByUnderlying(instruments), [instruments])
+  const { data: market = [] } = useMarketQuotes()
+  const refresh = useRefreshMarket()
+  const breadth = useMemo(() => market.filter((q) => q.pe != null && q.yesterday_price > 0).reduce((acc, q) => {
+    const pct = (q.last_price / q.yesterday_price - 1) * 100
+    if (pct > .05) acc.up++; else if (pct < -.05) acc.down++; else acc.flat++
+    acc.value += q.value
+    return acc
+  }, { up: 0, down: 0, flat: 0, value: 0 }), [market])
+  const breadthTotal = breadth.up + breadth.down + breadth.flat || 1
 
   const nearestExpiries = useMemo(
     () =>
@@ -36,12 +46,19 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
           </p>
         </div>
 
+        <button onClick={() => refresh.mutate()} disabled={refresh.isPending} className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] px-4 py-2 text-[10px] text-[var(--accent)]">{refresh.isPending ? 'در حال تازه‌سازی…' : '↻ تازه‌سازی بازار'}</button>
+
         <div className="flex gap-2.5">
           <MiniStat label="دارایی پایه" value={stats.length} color="var(--accent)" />
           <MiniStat label="Call" value={totalCalls} color="var(--call)" />
           <MiniStat label="Put" value={totalPuts} color="var(--put)" />
         </div>
       </motion.div>
+
+      <div className="glass grid gap-5 rounded-2xl p-5 lg:grid-cols-[1fr_1.6fr]">
+        <div><span className="kicker">Market breadth</span><h3 className="mt-2 text-base font-bold">تعادل عرضه و تقاضای بازار</h3><p className="mt-2 text-[10px] leading-6 text-[var(--text-3)]">نمای واقعی سهام دارای P/E از دیده‌بان؛ مستقل از تعداد قراردادهای اختیار.</p><div className="mt-4 font-mono text-xl font-bold">{faNum(Math.round(breadth.value / 1e9))}<small className="mr-1 text-[9px] font-normal text-[var(--text-3)]">میلیارد ریال ارزش</small></div></div>
+        <div className="flex flex-col justify-center"><div className="flex h-12 overflow-hidden rounded-xl border border-[var(--border)]"><BreadthSegment value={breadth.up} total={breadthTotal} color="var(--pos)" label="مثبت"/><BreadthSegment value={breadth.flat} total={breadthTotal} color="var(--accent-2)" label="خنثی"/><BreadthSegment value={breadth.down} total={breadthTotal} color="var(--neg)" label="منفی"/></div><div className="mt-3 grid grid-cols-3 text-center font-mono text-[10px]"><span className="text-[var(--pos)]">{faNum(breadth.up)} مثبت</span><span className="text-[var(--accent-2)]">{faNum(breadth.flat)} خنثی</span><span className="text-[var(--neg)]">{faNum(breadth.down)} منفی</span></div></div>
+      </div>
 
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
@@ -84,6 +101,8 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
     </div>
   )
 }
+
+function BreadthSegment({value,total,color,label}:{value:number;total:number;color:string;label:string}) { return <div className="flex items-center justify-center overflow-hidden text-[9px] font-bold text-[#07100e] transition-all" style={{width:`${Math.max(4,value/total*100)}%`,background:color}} title={`${label}: ${value}`}>{value/total>.12?label:''}</div> }
 
 function MiniStat({ label, value, color }: { label: string; value: number; color: string }) {
   return (
