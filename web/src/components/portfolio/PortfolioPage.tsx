@@ -87,7 +87,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto px-3 py-4 sm:gap-5 sm:p-6">
+    <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-4 overflow-y-auto px-3 py-4 sm:gap-5 sm:p-6 [&>*]:shrink-0">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <span className="kicker mb-1.5 block">اتاق کنترل سرمایه</span>
         <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">هر موقعیت را با قیمت زنده بسنجید؛ وزن هدف را تنظیم کنید و قبل از معامله بعدی، تمرکز ریسک را ببینید.</p></div><span className="live-pill"><i className="live-pulse" /> قیمت‌ها زنده‌اند</span></div>
@@ -105,7 +105,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
       </div>
 
       {positions.length > 0 && (
-        <div className="glass relative overflow-hidden rounded-2xl p-4">
+        <div className="glass relative min-h-[152px] overflow-hidden rounded-2xl p-4 sm:p-5">
           <div className="pointer-events-none absolute inset-y-0 right-0 w-1 bg-[var(--brand-gradient)]" />
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -130,14 +130,14 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
       )}
 
       {positions.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="glass glass-top-accent h-64 rounded-2xl p-3">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className="glass glass-top-accent h-72 rounded-2xl p-3 sm:h-80 sm:p-4">
             <span className="kicker mb-2 block px-1">سود و زیان هر موقعیت</span>
             <div className="h-[calc(100%-24px)]">
               <PnlBarChart positions={positions} />
             </div>
           </div>
-          <div className="glass glass-top-accent h-64 rounded-2xl p-3">
+          <div className="glass glass-top-accent h-72 rounded-2xl p-3 sm:h-80 sm:p-4">
             <span className="kicker mb-2 block px-1">تخصیص بر اساس دارایی پایه</span>
             <div className="h-[calc(100%-24px)]">
               <AllocationDonut positions={positions} />
@@ -341,9 +341,9 @@ function RiskMetric({ label, value, detail, tone }: { label: string; value: stri
 
 function SummaryCard({ label, value, color, suffix = '' }: { label: string; value: number | null; color?: string; suffix?: string }) {
   return (
-    <div className="glass rounded-2xl p-4">
+    <div className="glass min-w-0 overflow-hidden rounded-2xl p-4">
       <div className="mb-1.5 text-[11px] text-[var(--text-3)]">{label}</div>
-      <div className="font-mono text-xl font-bold" style={{ color: color ?? 'var(--text-1)' }}>
+      <div className="truncate font-mono text-[clamp(1rem,1.8vw,1.35rem)] font-bold" style={{ color: color ?? 'var(--text-1)' }} title={value == null ? undefined : String(value)}>
         {value == null ? '—' : <><AnimatedNumber value={value} />{suffix}</>}
       </div>
     </div>

@@ -30,7 +30,7 @@ export function PnlBarChart({ positions }: { positions: PortfolioPosition[] }) {
     if (!data.length) return
 
     const maxAbs = Math.max(...data.map((d) => Math.abs(d.pnl)), 1)
-    const PAD = { t: 10, b: 24, l: 8, r: 8 }
+    const PAD = { t: 24, b: 30, l: 12, r: 12 }
     const CW = W - PAD.l - PAD.r
     const CH = H - PAD.t - PAD.b
     const midY = PAD.t + CH / 2
@@ -50,6 +50,12 @@ export function PnlBarChart({ positions }: { positions: PortfolioPosition[] }) {
       const y = d.pnl >= 0 ? midY - h : midY
       ctx.fillStyle = d.pnl >= 0 ? pos : neg
       ctx.fillRect(x, y, barW, h)
+
+      ctx.fillStyle = d.pnl >= 0 ? pos : neg
+      ctx.font = '700 9px JetBrains Mono, monospace'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = d.pnl >= 0 ? 'bottom' : 'top'
+      ctx.fillText(new Intl.NumberFormat('fa-IR', { notation: 'compact', maximumFractionDigits: 1 }).format(d.pnl), x + barW / 2, d.pnl >= 0 ? y - 5 : y + h + 5)
 
       ctx.fillStyle = textC
       ctx.font = '9px Vazirmatn, sans-serif'

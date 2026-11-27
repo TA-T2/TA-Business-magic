@@ -25,30 +25,30 @@ export function AllocationDonut({ positions }: { positions: PortfolioPosition[] 
 
   if (!slices.length) return null
 
-  const R = 40
+  const R = 50
   const C = 2 * Math.PI * R
-  const SIZE = 110
+  const SIZE = 136
 
   return (
-    <div className="flex h-full items-center gap-4">
-      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="flex-shrink-0">
+    <div className="flex h-full flex-col items-center justify-center gap-4 sm:flex-row sm:gap-8">
+      <div className="relative flex-shrink-0"><svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
         <g transform={`translate(${SIZE / 2}, ${SIZE / 2}) rotate(-90)`}>
-          <circle r={R} fill="none" stroke="var(--surface-3)" strokeWidth="14" />
+          <circle r={R} fill="none" stroke="var(--surface-3)" strokeWidth="18" />
           {slices.map((s) => (
             <circle
               key={s.name}
               r={R}
               fill="none"
               stroke={s.color}
-              strokeWidth="14"
+              strokeWidth="18"
               strokeDasharray={`${s.fraction * C} ${C}`}
               strokeDashoffset={-s.start * C}
               strokeLinecap="butt"
             />
           ))}
         </g>
-      </svg>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+      </svg><div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><b className="font-mono text-lg text-[var(--text-1)]">{faNum(slices.length)}</b><span className="text-[9px] text-[var(--text-4)]">دارایی پایه</span></div></div>
+      <div className="flex max-h-36 w-full min-w-0 max-w-xs flex-col gap-2 overflow-y-auto sm:flex-1">
         {slices.map((s) => (
           <div key={s.name} className="flex items-center gap-2 text-[11px]">
             <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ background: s.color }} />
