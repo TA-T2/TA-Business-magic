@@ -78,7 +78,7 @@ def main() -> None:
     units = {
         "ta-api.service": service("API", "serve --host 0.0.0.0 --port 8002"),
         "ta-live.service": service("live MarketWatch refresh", "live-update --interval-seconds 120"),
-        "ta-backfill.service": oneshot("historical crawl and clean", "run-all --concurrency 12"),
+        "ta-backfill.service": oneshot("historical crawl and clean", "sync-full --concurrency 12 --rate-limit 2"),
         "ta-backfill.timer": timer("Run TA historical backfill", "3min", "6h"),
         "ta-underlyings.service": oneshot("underlying price sync", "sync-underlyings --concurrency 5 --rate-limit 5 --force"),
         "ta-underlyings.timer": timer("Refresh TA underlying histories", "2min", "12h"),

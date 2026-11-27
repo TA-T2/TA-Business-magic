@@ -43,7 +43,7 @@ services:
   backfill:
     build:
       context: .
-    command: ["python", "main.py", "sync-full", "--concurrency", "20", "--rate-limit", "5"]
+    command: ["python", "main.py", "sync-full", "--concurrency", "12", "--rate-limit", "2"]
     profiles: ["backfill"]
     volumes:
       - ./data:/app/data
