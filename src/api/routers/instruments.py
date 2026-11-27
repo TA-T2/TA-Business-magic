@@ -59,15 +59,18 @@ async def _refresh_instrument(ins_code: str, expiry_date: int) -> None:
 
 @router.post("/{ins_code}/refresh")
 async def refresh_instrument(ins_code: str):
-    """Queue a resumable historical refresh for one selected contract."""
+    """Refresh the selected contract's chart immediately, then queue ticks."""
     await _registry.initialize()
     inst = await _registry.get(ins_code)
     if inst is None:
         raise HTTPException(status_code=404, detail="instrument not found")
+    from src.pipeline import _traded_dates
+
+    traded_dates = await _traded_dates(ins_code, inst.expiry_date)
     if ins_code not in _refresh_tasks:
         task = asyncio.create_task(_refresh_instrument(ins_code, inst.expiry_date))
         _refresh_tasks[ins_code] = task
-    return _refresh_results.get(ins_code, {"status": "queued"})
+    return {"status": "queued", "daily_candles": len(traded_dates)}
 
 
 @router.get("/{ins_code}/refresh")
