@@ -39,7 +39,8 @@ class DataStatus:
 
 def collect() -> DataStatus:
     conn = sqlite3.connect(settings.db_path)
-    instruments = conn.execute("SELECT COUNT(*) FROM instruments").fetchone()[0]
+    instrument_codes = [row[0] for row in conn.execute("SELECT ins_code FROM instruments")]
+    instruments = len(instrument_codes)
     try:
         resolved = conn.execute(
             "SELECT COUNT(*) FROM underlyings WHERE ins_code IS NOT NULL AND ins_code != ''"
@@ -69,7 +70,17 @@ def collect() -> DataStatus:
     real_raw_days = sum(1 for p in settings.raw_dir.glob("*/*.json.gz") if not p.name.startswith("_"))
     manifests = sum(1 for _ in settings.raw_dir.glob("*/_empty_dates.json.gz"))
     clean_days = sum(1 for _ in settings.clean_dir.glob("*/*.parquet"))
-    baseline = option_daily_store.coverage()
+    baseline_statuses = [option_daily_store.inspect(code) for code in instrument_codes]
+    baseline_files = sum(status.audited for status in baseline_statuses)
+    baseline_corrupt = sum(status.corrupt for status in baseline_statuses)
+    baseline_with_trades = sum(
+        status.audited and not status.corrupt and status.traded_days > 0
+        for status in baseline_statuses
+    )
+    baseline_empty = sum(
+        status.audited and not status.corrupt and status.traded_days == 0
+        for status in baseline_statuses
+    )
     underlying_dir = settings.data_dir / "underlying"
     underlying_files = sum(1 for _ in underlying_dir.glob("*.parquet")) if underlying_dir.exists() else 0
     disk = shutil.disk_usage(settings.data_dir)
@@ -80,11 +91,11 @@ def collect() -> DataStatus:
         instruments_with_clean_data=len(clean_folders),
         real_raw_days=real_raw_days,
         clean_days=clean_days,
-        option_daily_files=baseline.files,
-        option_daily_with_trades=baseline.with_trades,
-        option_daily_empty=baseline.empty,
-        option_daily_corrupt=baseline.corrupt,
-        option_daily_coverage_pct=round(100 * baseline.files / instruments, 2) if instruments else 0,
+        option_daily_files=baseline_files,
+        option_daily_with_trades=baseline_with_trades,
+        option_daily_empty=baseline_empty,
+        option_daily_corrupt=baseline_corrupt,
+        option_daily_coverage_pct=round(100 * baseline_files / instruments, 2) if instruments else 0,
         empty_day_manifests=manifests,
         resolved_underlyings=resolved,
         underlying_price_files=underlying_files,
