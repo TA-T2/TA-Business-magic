@@ -25,3 +25,7 @@ def test_coverage_distinguishes_traded_empty_and_corrupt(tmp_path, monkeypatch):
     assert result.with_trades == 1
     assert result.empty == 1
     assert result.corrupt == 1
+    assert option_daily_store.inspect("traded").traded_days == 1
+    assert option_daily_store.inspect("empty").audited is True
+    assert option_daily_store.inspect("broken").corrupt is True
+    assert option_daily_store.inspect("missing").audited is False

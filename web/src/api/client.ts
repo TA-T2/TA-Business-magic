@@ -14,6 +14,7 @@ import type {
   UnderlyingCandle,
   RefreshStatus,
   DataCoverage,
+  QualitySummary,
 } from '../types'
 
 const TOKEN_KEY = 'ekhtiar_token'
@@ -72,6 +73,7 @@ export const api = {
   marketQuotes: () => get<MarketQuote[]>('/api/market/quotes'),
   refreshMarket: () => post<{ status: string; quotes: number }>('/api/market/refresh'),
   dataCoverage: () => get<DataCoverage>('/api/quality/coverage/all'),
+  quality: (insCode: string) => get<QualitySummary>(`/api/quality/${insCode}`),
 
   liveQuote: (insCode: string) => get<LiveQuote>(`/api/live/quotes/${insCode}`),
   liveChain: (symbol: string) => get<LiveQuote[]>(`/api/underlying/${symbol}/live-chain`),

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Instrument } from '../../types'
-import { useCandles, useLiveQuote, useRefreshInstrument, useTickDates, useTicksForDate } from '../../hooks/useApi'
+import { useCandles, useLiveQuote, useQuality, useRefreshInstrument, useTickDates, useTicksForDate } from '../../hooks/useApi'
 import { CandleChart } from '../charts/CandleChart'
 import { RelativePerformanceChart } from '../charts/RelativePerformanceChart'
 import { TickChart } from '../charts/TickChart'
@@ -22,6 +22,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
   const { data: candles, isLoading: candlesLoading } = useCandles(inst.ins_code, resolution)
   const { data: live } = useLiveQuote(inst.ins_code)
   const refresh = useRefreshInstrument(inst.ins_code)
+  const { data: quality } = useQuality(inst.ins_code)
   const { data: dates } = useTickDates(inst.ins_code)
   const activeDate = dateInt ?? dates?.clean_dates?.[dates.clean_dates.length - 1] ?? dates?.raw_dates?.[dates.raw_dates.length - 1]
   const { data: ticks, isLoading: ticksLoading } = useTicksForDate(inst.ins_code, activeDate)
@@ -123,7 +124,13 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
                 ) : candles?.length ? (
                   <CandleChart data={candles} />
                 ) : (
-                  <EmptyChart icon="◈" title="داده کندل موجود نیست" subtitle="تاریخچه این قرارداد را همین حالا در اولویت دریافت قرار بده." actionLabel={refresh.isPending ? 'در حال ثبت درخواست…' : 'دریافت تاریخچه قرارداد'} onAction={() => refresh.mutate()} />
+                  <EmptyChart
+                    icon="◈"
+                    title={quality?.daily_status === 'no_reported_trades' ? 'برای این قرارداد معامله‌ای ثبت نشده' : quality?.daily_status === 'corrupt' ? 'فایل تاریخچه نیازمند بازسازی است' : 'تاریخچه هنوز دریافت نشده'}
+                    subtitle={quality?.daily_status === 'no_reported_trades' ? 'این وضعیت از پاسخ رسمی TSETMC تأیید شده و به‌معنای خرابی نمودار نیست.' : 'با دریافت مجدد، تاریخچه رسمی این قرارداد بررسی و ذخیره می‌شود.'}
+                    actionLabel={refresh.isPending ? 'در حال ثبت درخواست…' : 'بررسی دوباره در TSETMC'}
+                    onAction={() => refresh.mutate()}
+                  />
                 )}
               </div>
             </div>
@@ -197,7 +204,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
           </div>
         )}
 
-        {tab === 'quality' && <QualityPanel inst={inst} raw={dates?.raw_count ?? 0} clean={dates?.clean_count ?? 0} />}
+        {tab === 'quality' && <QualityPanel inst={inst} raw={dates?.raw_count ?? 0} clean={dates?.clean_count ?? 0} dailyDays={quality?.daily_traded_days ?? 0} dailyStatus={quality?.daily_status} />}
       </div>
     </div>
   )
@@ -227,14 +234,15 @@ function EmptyChart({ icon, title, subtitle, actionLabel, onAction }: { icon: st
   )
 }
 
-function QualityPanel({ inst, raw, clean }: { inst: Instrument; raw: number; clean: number }) {
+function QualityPanel({ inst, raw, clean, dailyDays, dailyStatus }: { inst: Instrument; raw: number; clean: number; dailyDays: number; dailyStatus?: string }) {
   const rate = raw ? Math.round((clean / raw) * 100) : 0
   return (
     <div className="p-6">
-      <div className="mb-5 grid grid-cols-3 gap-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <QCard label="روزهای raw" value={faNum(raw)} color="var(--accent-2)" />
         <QCard label="روزهای clean" value={faNum(clean)} color="var(--accent)" />
         <QCard label="نرخ موفقیت" value={`${rate}٪`} />
+        <QCard label="کندل رسمی روزانه" value={faNum(dailyDays)} color={dailyStatus === 'corrupt' ? 'var(--neg)' : 'var(--pos)'} />
       </div>
       <pre className="glass whitespace-pre-wrap rounded-2xl p-5 font-mono text-xs leading-7 text-[var(--text-2)]">
         {`ins_code:       ${inst.ins_code}

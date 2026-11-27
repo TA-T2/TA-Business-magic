@@ -37,6 +37,9 @@ export const useTickDates = (insCode?: string) =>
     enabled: !!insCode,
   })
 
+export const useQuality = (insCode?: string) =>
+  useQuery({ queryKey: ['quality', insCode], queryFn: () => api.quality(insCode!), enabled: !!insCode, retry: false })
+
 export const useTicksForDate = (insCode?: string, dateInt?: number) =>
   useQuery({
     queryKey: ['ticks', insCode, dateInt],

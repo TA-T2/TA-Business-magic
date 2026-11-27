@@ -79,6 +79,16 @@ export interface TickDatesInfo {
 
 export interface QualitySummary {
   ins_code: string
+  raw_days: number
+  clean_days: number
+  days_with_data: number
+  coverage_pct: number
+  total_ticks: number
+  daily_audited: boolean
+  daily_traded_days: number
+  daily_indexed_days: number
+  daily_corrupt: boolean
+  daily_status: 'has_trades' | 'no_reported_trades' | 'not_audited' | 'corrupt'
   [key: string]: unknown
 }
 

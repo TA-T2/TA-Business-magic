@@ -47,8 +47,7 @@ async def get_quality_summary(ins_code: str):
     raw_dates = raw_store.list_dates(ins_code)
     clean_dates = clean_store.list_dates(ins_code)
 
-    if not raw_dates:
-        raise HTTPException(status_code=404, detail="no data for this instrument")
+    baseline = option_daily_store.inspect(ins_code)
 
     total_ticks = 0
     total_dropped = 0
@@ -69,4 +68,14 @@ async def get_quality_summary(ins_code: str):
         "days_with_data": days_with_data,
         "coverage_pct": coverage_pct,
         "total_ticks": total_ticks,
+        "daily_audited": baseline.audited,
+        "daily_traded_days": baseline.traded_days,
+        "daily_indexed_days": baseline.indexed_days,
+        "daily_corrupt": baseline.corrupt,
+        "daily_status": (
+            "corrupt" if baseline.corrupt else
+            "has_trades" if baseline.traded_days else
+            "no_reported_trades" if baseline.audited else
+            "not_audited"
+        ),
     }

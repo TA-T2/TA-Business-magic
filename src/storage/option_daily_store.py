@@ -46,23 +46,42 @@ class Coverage:
     corrupt: int
 
 
+@dataclass(frozen=True)
+class InstrumentCoverage:
+    audited: bool
+    traded_days: int
+    indexed_days: int
+    corrupt: bool
+
+
+def inspect(ins_code: str) -> InstrumentCoverage:
+    path = settings.option_daily_dir / f"{ins_code}.json.gz"
+    if not path.exists():
+        return InstrumentCoverage(False, 0, 0, False)
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            rows = json.load(handle)
+        if not isinstance(rows, list):
+            return InstrumentCoverage(True, 0, 0, True)
+        traded = sum(1 for row in rows if float(row.get("zTotTran") or 0) > 0)
+        return InstrumentCoverage(True, traded, len(rows), False)
+    except (OSError, EOFError, json.JSONDecodeError, TypeError, ValueError):
+        return InstrumentCoverage(True, 0, 0, True)
+
+
 def coverage() -> Coverage:
     files = with_trades = empty = corrupt = 0
     if not settings.option_daily_dir.exists():
         return Coverage(0, 0, 0, 0)
     for path in settings.option_daily_dir.glob("*.json.gz"):
         files += 1
-        try:
-            with gzip.open(path, "rt", encoding="utf-8") as handle:
-                rows = json.load(handle)
-            if not isinstance(rows, list):
-                corrupt += 1
-            elif any(float(row.get("zTotTran") or 0) > 0 for row in rows):
-                with_trades += 1
-            else:
-                empty += 1
-        except (OSError, EOFError, json.JSONDecodeError, TypeError, ValueError):
+        status = inspect(path.name.removesuffix(".json.gz"))
+        if status.corrupt:
             corrupt += 1
+        elif status.traded_days:
+            with_trades += 1
+        else:
+            empty += 1
     return Coverage(files, with_trades, empty, corrupt)
 
 
