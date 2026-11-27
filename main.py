@@ -222,6 +222,47 @@ def run_all_fast(limit: int | None, concurrency: int, batch_size: int, rate_limi
     )
 
 
+@cli.command("sync-full")
+@click.option("--concurrency", default=20, show_default=True)
+@click.option("--rate-limit", default=5.0, show_default=True)
+@click.option("--batch-size", default=100, show_default=True)
+@click.option("--max-passes", default=10, show_default=True)
+def sync_full(concurrency: int, rate_limit: float, batch_size: int, max_passes: int):
+    """Resume tick history until complete, then build all clean files."""
+    from src.clean.backfill import run as clean_all
+    from src.crawl.fast_crawler import run_all_fast as crawl_all
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    settings.ensure_dirs()
+
+    async def execute() -> None:
+        result = None
+        for pass_number in range(1, max_passes + 1):
+            click.echo(f"Crawl pass {pass_number}/{max_passes}")
+            result = await crawl_all(
+                concurrency=concurrency,
+                batch_size=batch_size,
+                rate_limit=rate_limit,
+            )
+            if result.failed == 0:
+                break
+            click.echo(f"Retrying {result.failed} transient failures in 60 seconds")
+            await asyncio.sleep(60)
+        if result is None or result.failed:
+            raise click.ClickException(
+                f"crawl still has {result.failed if result else 'unknown'} failures after {max_passes} passes"
+            )
+        cleaned = await clean_all(concurrency=12)
+        click.echo(
+            f"Complete. Raw fetched: {result.fetched}. "
+            f"Cleaned: {cleaned.cleaned}. Failed: {cleaned.failed}."
+        )
+
+    asyncio.run(execute())
+
+
 @cli.command()
 @click.option("--concurrency", default=5, show_default=True)
 @click.option("--rate-limit", default=5.0, show_default=True)
