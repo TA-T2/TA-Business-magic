@@ -2,6 +2,7 @@ export interface Instrument {
   ins_code: string
   name: string
   name_en: string
+  full_name?: string
   underlying: string
   contract_type: 'call' | 'put' | 'unknown'
   strike: number

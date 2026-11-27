@@ -21,14 +21,20 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
   }, [liveQuotes])
 
   const livePrice = liveQuotes?.[0]?.underlying_price
+  const hasLive = (liveQuotes?.length ?? 0) > 0
 
   const expiries = useMemo(
     () => [...new Set(underlyingInsts.map((i) => i.expiry_date).filter(Boolean))].sort((a, b) => a - b),
     [underlyingInsts],
   )
 
-  const [expiry, setExpiry] = useState<number | undefined>(expiries[0])
-  const activeExpiry = expiry ?? expiries[0]
+  const preferredExpiry = useMemo(() => {
+    const liveExpiries = new Set((liveQuotes ?? []).map((q) => q.expiry_date))
+    const today = Number(new Date().toISOString().slice(0, 10).replaceAll('-', ''))
+    return expiries.find((e) => liveExpiries.has(e) && e >= today) ?? expiries.find((e) => e >= today) ?? expiries.at(-1)
+  }, [expiries, liveQuotes])
+  const [expiry, setExpiry] = useState<number | undefined>()
+  const activeExpiry = expiry && expiries.includes(expiry) ? expiry : preferredExpiry
 
   const [spot, setSpot] = useState('')
   useEffect(() => {
@@ -46,7 +52,11 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] bg-[linear-gradient(120deg,var(--surface-2),var(--surface-1))] px-4 py-3">
+        <div className="ml-3">
+          <div className="kicker">ماتریس اختیار {underlying}</div>
+          <div className="mt-1 text-[9px] text-[var(--text-4)]">ردیف‌های رنگی داخل پول هستند</div>
+        </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] text-[var(--text-3)]">قیمت لحظه‌ای دارایی پایه</span>
           <input
@@ -64,7 +74,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
           )}
         </div>
         <select
-          value={activeExpiry}
+          value={activeExpiry ?? ''}
           onChange={(e) => setExpiry(Number(e.target.value))}
           className="mr-auto rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-xs text-[var(--text-1)] outline-none"
         >
@@ -77,18 +87,18 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
       </div>
 
       <div className="flex-1 overflow-auto">
-        <table className="w-full border-collapse font-mono text-[11px]">
+        <table className="w-full min-w-[880px] table-fixed border-collapse font-mono text-[11px]">
           <thead className="sticky top-0 z-10 bg-[var(--surface-2)]">
             <tr>
-              <th colSpan={liveQuotes ? 4 : 2} className="border-b border-[var(--border)] py-2 text-right text-[10px] font-semibold tracking-wide" style={{ color: 'var(--call)' }}>
+              <th colSpan={hasLive ? 4 : 2} className="border-b border-[var(--border)] py-2 text-right text-[10px] font-semibold tracking-wide" style={{ color: 'var(--call)' }}>
                 Call — اختیار خرید
               </th>
               <th className="border-b border-[var(--border)] py-2 text-center text-[10px] font-semibold text-[var(--text-2)]">Strike</th>
-              <th colSpan={liveQuotes ? 4 : 2} className="border-b border-[var(--border)] py-2 text-left text-[10px] font-semibold tracking-wide" style={{ color: 'var(--put)' }}>
+              <th colSpan={hasLive ? 4 : 2} className="border-b border-[var(--border)] py-2 text-left text-[10px] font-semibold tracking-wide" style={{ color: 'var(--put)' }}>
                 Put — اختیار فروش
               </th>
             </tr>
-            {liveQuotes && (
+            {hasLive && (
               <tr className="text-[9px] text-[var(--text-4)]">
                 <th className="border-b border-[var(--border)] py-1 text-right">نماد</th>
                 <th className="border-b border-[var(--border)] py-1">آخرین</th>
@@ -117,11 +127,12 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                   transition={{ delay: Math.min(idx * 0.01, 0.2) }}
                   className="group hover:bg-[var(--surface-2)]"
                 >
-                  <td className="border-b border-[var(--border)] py-1.5 pr-3 text-right">
+                  <td className="overflow-hidden border-b border-[var(--border)] py-1.5 pr-3 text-right">
                     {r.call ? (
                       <span
                         onClick={() => onSelect(r.call!)}
-                        className="cursor-pointer transition-colors hover:text-[var(--accent)]"
+                        className="block cursor-pointer truncate transition-colors hover:text-[var(--accent)]"
+                        title={r.call.full_name || r.call.name}
                         style={{ color: itmCall ? 'var(--call)' : 'var(--text-2)' }}
                       >
                         {r.call.name}
@@ -130,7 +141,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                       <span className="text-[var(--text-4)]">—</span>
                     )}
                   </td>
-                  {liveQuotes && (
+                  {hasLive && (
                     <>
                       <td className="border-b border-[var(--border)] py-1.5 text-center text-[var(--text-2)]">
                         {callLive ? faNum(callLive.last_price) : ''}
@@ -149,7 +160,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                   >
                     {faNum(r.strike)}
                   </td>
-                  {liveQuotes && (
+                  {hasLive && (
                     <>
                       <td className="border-b border-[var(--border)] py-1.5 text-center" style={{ color: putLive ? 'var(--neg)' : undefined }}>
                         {putLive ? faNum(putLive.ask_price) : ''}
@@ -162,11 +173,12 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                       </td>
                     </>
                   )}
-                  <td className="border-b border-[var(--border)] py-1.5 pl-3 text-left">
+                  <td className="overflow-hidden border-b border-[var(--border)] py-1.5 pl-3 text-left">
                     {r.put ? (
                       <span
                         onClick={() => onSelect(r.put!)}
-                        className="cursor-pointer transition-colors hover:text-[var(--accent)]"
+                        className="block cursor-pointer truncate transition-colors hover:text-[var(--accent)]"
+                        title={r.put.full_name || r.put.name}
                         style={{ color: itmPut ? 'var(--put)' : 'var(--text-2)' }}
                       >
                         {r.put.name}
@@ -180,7 +192,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
             })}
             {!rows.length && (
               <tr>
-                <td colSpan={liveQuotes ? 9 : 5} className="py-10 text-center text-[var(--text-4)]">
+                <td colSpan={hasLive ? 9 : 5} className="py-10 text-center text-[var(--text-4)]">
                   قراردادی برای این سررسید یافت نشد
                 </td>
               </tr>
