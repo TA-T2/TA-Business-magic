@@ -1,0 +1,12 @@
+.git
+.github
+.claude
+graphify-out
+data
+web/node_modules
+frontend/dist
+__pycache__
+*.pyc
+*.log
+.env
+.pytest_cache
