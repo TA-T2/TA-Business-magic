@@ -16,6 +16,9 @@ export const useRefreshMarket = () => {
   })
 }
 
+export const useDataCoverage = () =>
+  useQuery({ queryKey: ['dataCoverage'], queryFn: api.dataCoverage, staleTime: 30_000, refetchInterval: 30_000 })
+
 export const useRefreshInstrument = (insCode?: string) => {
   const qc = useQueryClient()
   return useMutation({
@@ -48,6 +51,15 @@ export const useCandles = (insCode?: string, resolution = '1D') =>
     enabled: !!insCode,
     retry: false,
     refetchInterval: 30_000,
+  })
+
+export const useUnderlyingCandles = (symbol?: string) =>
+  useQuery({
+    queryKey: ['underlyingCandles', symbol],
+    queryFn: () => api.underlyingCandles(symbol!),
+    enabled: !!symbol,
+    staleTime: 10 * 60_000,
+    retry: false,
   })
 
 export const useDivergence = (insCode?: string) =>

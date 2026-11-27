@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import type { Instrument } from '../../types'
 import { useCandles, useLiveQuote, useRefreshInstrument, useTickDates, useTicksForDate } from '../../hooks/useApi'
 import { CandleChart } from '../charts/CandleChart'
+import { RelativePerformanceChart } from '../charts/RelativePerformanceChart'
 import { TickChart } from '../charts/TickChart'
 import { OptionChain } from '../chain/OptionChain'
 import { DivergenceCard } from './DivergenceCard'
@@ -94,6 +95,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
         {tab === 'chart' && (
           <div className="flex flex-col gap-4 p-5">
             <DivergenceCard insCode={inst.ins_code} />
+            {inst.underlying && <RelativePerformanceChart insCode={inst.ins_code} underlying={inst.underlying} />}
 
             <div className="glass overflow-hidden rounded-2xl">
               <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">

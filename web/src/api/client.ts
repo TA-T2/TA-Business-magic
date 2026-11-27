@@ -11,7 +11,9 @@ import type {
   Pricing,
   Tick,
   TickDatesInfo,
+  UnderlyingCandle,
   RefreshStatus,
+  DataCoverage,
 } from '../types'
 
 const TOKEN_KEY = 'ekhtiar_token'
@@ -63,11 +65,13 @@ export const api = {
   tickDates: (insCode: string) => get<TickDatesInfo>(`/api/ticks/${insCode}`),
   ticksForDate: (insCode: string, dateInt: number) => get<Tick[]>(`/api/ticks/${insCode}/${dateInt}`),
   candles: (insCode: string, resolution: string) => get<Candle[]>(`/api/candles/${insCode}?resolution=${resolution}`),
+  underlyingCandles: (symbol: string) => get<UnderlyingCandle[]>(`/api/underlying/${encodeURIComponent(symbol)}/candles`),
   divergence: (insCode: string) => get<DivergenceInsight>(`/api/insight/divergence/${insCode}`),
   refreshInstrument: (insCode: string) => post<RefreshStatus>(`/api/instruments/${insCode}/refresh`),
   refreshStatus: (insCode: string) => get<RefreshStatus>(`/api/instruments/${insCode}/refresh`),
   marketQuotes: () => get<MarketQuote[]>('/api/market/quotes'),
   refreshMarket: () => post<{ status: string; quotes: number }>('/api/market/refresh'),
+  dataCoverage: () => get<DataCoverage>('/api/quality/coverage/all'),
 
   liveQuote: (insCode: string) => get<LiveQuote>(`/api/live/quotes/${insCode}`),
   liveChain: (symbol: string) => get<LiveQuote[]>(`/api/underlying/${symbol}/live-chain`),

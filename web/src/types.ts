@@ -51,6 +51,15 @@ export interface Candle {
   trades: number
 }
 
+export interface UnderlyingCandle {
+  date: string
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+
 export interface Tick {
   trade_id?: number
   ts_tehran: string
@@ -71,6 +80,16 @@ export interface TickDatesInfo {
 export interface QualitySummary {
   ins_code: string
   [key: string]: unknown
+}
+
+export interface DataCoverage {
+  total_instruments: number
+  audited: number
+  with_trades: number
+  without_reported_trades: number
+  corrupt: number
+  missing: number
+  coverage_pct: number
 }
 
 export type DivergenceFlag = 'normal' | 'lagging' | 'inverse' | 'insufficient_data'
