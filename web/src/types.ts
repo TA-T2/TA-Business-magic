@@ -88,6 +88,10 @@ export interface QualitySummary {
   daily_traded_days: number
   daily_indexed_days: number
   daily_corrupt: boolean
+  tick_expected_days: number
+  tick_audited_days: number
+  tick_confirmed_empty_days: number
+  tick_coverage_pct: number
   daily_status: 'has_trades' | 'no_reported_trades' | 'not_audited' | 'corrupt'
   [key: string]: unknown
 }

@@ -186,7 +186,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
                 ) : ticks?.length ? (
                   <TickChart data={ticks} />
                 ) : (
-                  <EmptyChart icon="∿" title="داده تیک موجود نیست" />
+                  <EmptyChart icon="∿" title="جزئیات معاملات این روز در دسترس نیست" subtitle="کندل رسمی این روز موجود است، اما TSETMC ریز معامله‌ها را برنگردانده است. همگام‌سازی در پس‌زمینه دوباره بررسی می‌کند." />
                 )}
               </div>
               <div className="max-h-48 overflow-auto border-t border-[var(--border)]">
@@ -231,7 +231,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
           </div>
         )}
 
-        {tab === 'quality' && <QualityPanel inst={inst} raw={dates?.raw_count ?? 0} clean={dates?.clean_count ?? 0} dailyDays={quality?.daily_traded_days ?? 0} dailyStatus={quality?.daily_status} />}
+        {tab === 'quality' && <QualityPanel inst={inst} raw={dates?.raw_count ?? 0} clean={dates?.clean_count ?? 0} dailyDays={quality?.daily_traded_days ?? 0} dailyStatus={quality?.daily_status} tickExpected={quality?.tick_expected_days ?? 0} tickAudited={quality?.tick_audited_days ?? 0} tickCoverage={quality?.tick_coverage_pct ?? 0} />}
       </div>
     </div>
   )
@@ -265,7 +265,7 @@ function EmptyChart({ icon, title, subtitle, actionLabel, onAction }: { icon: st
   )
 }
 
-function QualityPanel({ inst, raw, clean, dailyDays, dailyStatus }: { inst: Instrument; raw: number; clean: number; dailyDays: number; dailyStatus?: string }) {
+function QualityPanel({ inst, raw, clean, dailyDays, dailyStatus, tickExpected, tickAudited, tickCoverage }: { inst: Instrument; raw: number; clean: number; dailyDays: number; dailyStatus?: string; tickExpected: number; tickAudited: number; tickCoverage: number }) {
   const rate = raw ? Math.round((clean / raw) * 100) : 0
   return (
     <div className="p-6">
@@ -274,6 +274,7 @@ function QualityPanel({ inst, raw, clean, dailyDays, dailyStatus }: { inst: Inst
         <QCard label="روزهای clean" value={faNum(clean)} color="var(--accent)" />
         <QCard label="نرخ موفقیت" value={`${rate}٪`} />
         <QCard label="کندل رسمی روزانه" value={faNum(dailyDays)} color={dailyStatus === 'corrupt' ? 'var(--neg)' : 'var(--pos)'} />
+        <QCard label="ممیزی ریزمعامله" value={`${faNum(tickCoverage, 0)}٪`} color={tickCoverage >= 100 ? 'var(--pos)' : 'var(--accent-2)'} />
       </div>
       <pre className="glass whitespace-pre-wrap rounded-2xl p-5 font-mono text-xs leading-7 text-[var(--text-2)]">
         {`ins_code:       ${inst.ins_code}
@@ -286,7 +287,10 @@ Strike:         ${inst.strike || '—'}
 
 روزهای raw:     ${raw}
 روزهای clean:   ${clean}
-نرخ تبدیل:      ${rate}٪`}
+نرخ تبدیل:      ${rate}٪
+روزهای مورد انتظار تیک: ${tickExpected}
+روزهای بررسی‌شده تیک:   ${tickAudited}
+پوشش ممیزی تیک:         ${tickCoverage}٪`}
       </pre>
     </div>
   )

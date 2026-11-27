@@ -55,6 +55,13 @@ async def get_quality_summary(ins_code: str):
     clean_dates = clean_store.list_dates(ins_code)
 
     baseline = option_daily_store.inspect(ins_code)
+    expected_tick_dates = {
+        int(row.get("dEven") or 0)
+        for row in option_daily_store.load(ins_code)
+        if int(row.get("dEven") or 0) > 0 and float(row.get("zTotTran") or 0) > 0
+    }
+    confirmed_empty = raw_store.load_empty_dates(ins_code)
+    audited_tick_dates = expected_tick_dates & (set(raw_dates) | confirmed_empty)
 
     total_ticks = 0
     total_dropped = 0
@@ -79,6 +86,10 @@ async def get_quality_summary(ins_code: str):
         "daily_traded_days": baseline.traded_days,
         "daily_indexed_days": baseline.indexed_days,
         "daily_corrupt": baseline.corrupt,
+        "tick_expected_days": len(expected_tick_dates),
+        "tick_audited_days": len(audited_tick_dates),
+        "tick_confirmed_empty_days": len(expected_tick_dates & confirmed_empty),
+        "tick_coverage_pct": round(100 * len(audited_tick_dates) / len(expected_tick_dates), 1) if expected_tick_dates else 100.0,
         "daily_status": (
             "corrupt" if baseline.corrupt else
             "has_trades" if baseline.traded_days else
