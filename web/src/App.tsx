@@ -52,6 +52,11 @@ function AppInner() {
     setView('terminal')
   }
 
+  function handleViewChange(next: View) {
+    if (next === 'terminal') setSelected(null)
+    setView(next)
+  }
+
   return (
     <div className="relative flex h-screen flex-col overflow-hidden">
       <div className="ambient-bg" />
@@ -63,7 +68,7 @@ function AppInner() {
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           view={view}
-          onViewChange={setView}
+          onViewChange={handleViewChange}
           onAuthOpen={() => setAuthOpen(true)}
           onSearchOpen={() => setSearchOpen(true)}
         />
