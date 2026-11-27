@@ -36,6 +36,7 @@ export function GreeksPanel({ inst }: { inst: Instrument }) {
 
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
             <Stat label="قیمت نظری" value={faNum(data.theoretical_price)} color="var(--accent)" />
+            <Stat label="درخت دوجمله‌ای" value={faNum(data.binomial_price)} color="var(--violet)" />
             <Stat label="قیمت بازار" value={faNum(data.market_price)} />
             <Stat label="IV" value={data.implied_vol ? `${(data.implied_vol * 100).toFixed(0)}٪` : '—'} color="var(--accent-2)" />
             <Stat label="Delta" value={faNum(data.delta, 3)} />
@@ -46,6 +47,22 @@ export function GreeksPanel({ inst }: { inst: Instrument }) {
         </div>
         {data.note && <p className="mt-3 rounded-lg bg-[var(--accent-2-soft)] px-3 py-2 text-[10px] text-[var(--text-3)]">{data.note}</p>}
       </motion.div>
+
+      {!!data.strategies?.length && (
+        <section className="glass rounded-2xl p-4">
+          <div className="mb-3"><span className="kicker">سناریوهای مناسب این قرارداد</span><p className="mt-1 text-[10px] leading-5 text-[var(--text-4)]">امتیازها از وضعیت فعلی قیمت اعمال، زمان باقی‌مانده و نوسان ضمنی ساخته شده‌اند؛ توصیه خرید یا فروش نیستند.</p></div>
+          <div className="grid gap-3 md:grid-cols-3">
+            {data.strategies.map((strategy, index) => (
+              <article key={strategy.key} className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+                <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-[var(--text-1)]">{strategy.title}</span><b className="font-mono text-sm text-[var(--accent)]">{faNum(strategy.score)}<small className="text-[9px] text-[var(--text-4)]">/۱۰۰</small></b></div>
+                <div className="my-2 h-1 overflow-hidden rounded-full bg-[var(--surface-3)]"><i className="block h-full rounded-full bg-[var(--accent)]" style={{ width: `${strategy.score}%` }} /></div>
+                <p className="text-[10px] leading-5 text-[var(--text-3)]">{strategy.reason}</p>
+                <div className="mt-2 flex justify-between text-[9px] text-[var(--text-4)]"><span>رتبه {faNum(index + 1)}</span><span>ریسک {strategy.risk}</span></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {data.spot > 0 && data.strike > 0 && (
         <PayoffDiagram

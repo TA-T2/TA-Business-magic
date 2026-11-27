@@ -153,6 +153,8 @@ export interface Pricing {
   risk_free_rate: number
   implied_vol: number | null
   theoretical_price?: number
+  binomial_price?: number
+  model_gap_pct?: number | null
   delta?: number
   gamma?: number
   theta?: number
@@ -161,6 +163,7 @@ export interface Pricing {
   note?: string
   valuation_date?: number | null
   data_source?: 'live' | 'historical_close'
+  strategies?: Array<{ key: string; title: string; score: number; reason: string; risk: string }>
 }
 
 export interface ChainPricingRow {

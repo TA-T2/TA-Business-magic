@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from src.discovery.live_quotes_store import LiveQuotesStore
 from src.discovery.registry import InstrumentRegistry
 from src.pricing.black_scholes import implied_volatility, price_and_greeks
+from src.pricing.binomial import binomial_price, strategy_rankings
 from src.utils.settings import settings
 from src.storage import option_daily_store, underlying_store
 
@@ -102,6 +103,8 @@ async def get_pricing(ins_code: str):
     vol_used = iv or (historical["fallback_vol"] if historical else None)
     if vol_used:
         greeks = price_and_greeks(spot, strike, t_years, settings.risk_free_rate, vol_used, is_call)
+        result["binomial_price"] = binomial_price(spot, strike, t_years, settings.risk_free_rate, vol_used, is_call)
+        result["model_gap_pct"] = round((result["binomial_price"] / greeks.price - 1) * 100, 2) if greeks.price else None
         result["theoretical_price"] = greeks.price
         result["delta"] = greeks.delta
         result["gamma"] = greeks.gamma
@@ -113,6 +116,7 @@ async def get_pricing(ins_code: str):
     else:
         result["note"] = "implied volatility could not be solved (price outside no-arbitrage bounds or missing data)"
 
+    result["strategies"] = strategy_rankings(is_call=is_call, spot=spot, strike=strike, days=round(t_years * 365), iv=iv)
     return result
 
 
