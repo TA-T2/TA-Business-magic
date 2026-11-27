@@ -198,7 +198,8 @@ def run_all(limit: int | None, concurrency: int):
 @click.option("--limit", default=None, type=int, help="Max instruments (for testing)")
 @click.option("--concurrency", default=200, show_default=True, help="Max parallel HTTP requests")
 @click.option("--batch-size", default=500, show_default=True, help="Instruments per gather round")
-def run_all_fast(limit: int | None, concurrency: int, batch_size: int):
+@click.option("--rate-limit", default=5.0, show_default=True, help="Global requests per second")
+def run_all_fast(limit: int | None, concurrency: int, batch_size: int, rate_limit: float):
     """Flat-queue crawl — faster than run-all (shared client + global semaphore).
 
     Baseline comparison: run-all uses 20 instruments × sequential dates.
@@ -212,7 +213,9 @@ def run_all_fast(limit: int | None, concurrency: int, batch_size: int):
     configure_logging(settings.log_level)
     settings.ensure_dirs()
 
-    result = asyncio.run(_run_all_fast(limit=limit, concurrency=concurrency, batch_size=batch_size))
+    result = asyncio.run(_run_all_fast(
+        limit=limit, concurrency=concurrency, batch_size=batch_size, rate_limit=rate_limit
+    ))
     click.echo(
         f"Done. {result.instruments} instruments. "
         f"Fetched: {result.fetched}. Skipped: {result.skipped}. Failed: {result.failed}."

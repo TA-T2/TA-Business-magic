@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import gzip
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,6 +27,21 @@ logger = get_logger(__name__)
 
 _RETRY_ATTEMPTS = 3
 _RETRY_BACKOFF = 2.0
+
+
+class _RateGate:
+    def __init__(self, requests_per_second: float) -> None:
+        self.interval = 1 / max(requests_per_second, 0.1)
+        self.lock = asyncio.Lock()
+        self.next_slot = 0.0
+
+    async def wait(self) -> None:
+        async with self.lock:
+            now = time.monotonic()
+            delay = max(0.0, self.next_slot - now)
+            if delay:
+                await asyncio.sleep(delay)
+            self.next_slot = max(now, self.next_slot) + self.interval
 
 
 @dataclass
@@ -49,6 +65,7 @@ def _indexed_trading_dates(ins_code: str) -> list[int]:
 async def _fetch_one(
     client: httpx.AsyncClient,
     sem: asyncio.Semaphore,
+    rate_gate: _RateGate,
     ins_code: str,
     date_int: int,
     path: Path,
@@ -62,6 +79,7 @@ async def _fetch_one(
         )
         for attempt in range(1, _RETRY_ATTEMPTS + 1):
             try:
+                await rate_gate.wait()
                 resp = await client.get(url)
 
                 if resp.status_code == 404:
@@ -112,6 +130,7 @@ async def run_all_fast(
     limit: int | None = None,
     concurrency: int = 200,
     batch_size: int = 500,
+    rate_limit: float = 5.0,
 ) -> FastResult:
     """Flat-queue pipeline for all instruments.
 
@@ -135,9 +154,10 @@ async def run_all_fast(
 
     counters = {"fetched": 0, "skipped": 0, "failed": 0}
     sem = asyncio.Semaphore(concurrency)
+    rate_gate = _RateGate(rate_limit)
     done_instruments = [0]
 
-    logger.info("fast.start", instruments=len(instruments), concurrency=concurrency)
+    logger.info("fast.start", instruments=len(instruments), concurrency=concurrency, rate_limit=rate_limit)
 
     async with httpx.AsyncClient(
         headers=HEADERS,
@@ -173,6 +193,7 @@ async def run_all_fast(
                         _fetch_one(
                             client,
                             sem,
+                            rate_gate,
                             inst.ins_code,
                             d,
                             path,
