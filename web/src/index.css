@@ -4,34 +4,34 @@
    Design tokens — dark-first, swapped under [data-theme="light"]
    ─────────────────────────────────────────────────────────── */
 :root {
-  --bg: #071012;
-  --bg-elevated: #0a1518;
-  --surface-1: #0d1a1e;
-  --surface-1-rgb: 13, 26, 30;
-  --surface-2: #122329;
-  --surface-3: #193139;
-  --border: #203940;
-  --border-strong: #31545d;
+  --bg: #080b13;
+  --bg-elevated: #0c101b;
+  --surface-1: #111725;
+  --surface-1-rgb: 17, 23, 37;
+  --surface-2: #171f30;
+  --surface-3: #202b40;
+  --border: #263148;
+  --border-strong: #394965;
 
   --text-1: #f0f7f5;
-  --text-2: #a7bfba;
-  --text-3: #6e918c;
-  --text-4: #3f625f;
+  --text-2: #b3bfd2;
+  --text-3: #7f8da6;
+  --text-4: #56637a;
 
-  --accent: #31d6b3;
-  --accent-rgb: 49, 214, 179;
-  --accent-dim: #168f78;
-  --accent-soft: rgba(49, 214, 179, 0.13);
-  --accent-2: #f3b75b;
-  --accent-2-rgb: 243, 183, 91;
-  --accent-2-soft: rgba(243, 183, 91, 0.15);
+  --accent: #46b8ff;
+  --accent-rgb: 70, 184, 255;
+  --accent-dim: #247fbd;
+  --accent-soft: rgba(70, 184, 255, 0.13);
+  --accent-2: #ffb257;
+  --accent-2-rgb: 255, 178, 87;
+  --accent-2-soft: rgba(255, 178, 87, 0.14);
   --warn: var(--accent-2);
 
-  --violet: #68a9ff;
-  --violet-rgb: 104, 169, 255;
-  --violet-soft: rgba(104, 169, 255, 0.14);
+  --violet: #a98bff;
+  --violet-rgb: 169, 139, 255;
+  --violet-soft: rgba(169, 139, 255, 0.14);
 
-  --brand-gradient: linear-gradient(115deg, var(--accent) 0%, #8de8d2 48%, var(--accent-2) 120%);
+  --brand-gradient: linear-gradient(115deg, var(--accent), #8fd6ff 52%, var(--accent-2));
 
   --pos: #2fe496;
   --pos-soft: rgba(47, 228, 150, 0.14);
@@ -124,7 +124,8 @@ body {
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
-  background-image: radial-gradient(circle at 20% -10%, rgba(var(--accent-rgb), .08), transparent 35%), radial-gradient(circle at 95% 80%, rgba(var(--accent-2-rgb), .05), transparent 30%);
+  background-image: linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 ::-webkit-scrollbar {
@@ -178,13 +179,13 @@ body {
   top: -24vw;
   left: -12vw;
   background: radial-gradient(circle, var(--accent) 0%, transparent 68%);
-  opacity: 0.26;
+  opacity: 0.08;
 }
 .ambient-bg::after {
   bottom: -28vw;
   right: -16vw;
   background: radial-gradient(circle, var(--violet) 0%, transparent 68%);
-  opacity: 0.22;
+  opacity: 0.06;
 }
 .grid-field {
   position: absolute;
@@ -224,9 +225,9 @@ body {
 
 /* ── Glass surface — primary card treatment ───────────────────── */
 .glass {
-  background: linear-gradient(165deg, rgba(var(--surface-1-rgb), 0.92), rgba(var(--surface-1-rgb), 0.72));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(var(--surface-1-rgb), 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
 }
