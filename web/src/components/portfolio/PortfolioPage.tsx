@@ -52,6 +52,27 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
     }
   }
 
+  const positions = data?.positions ?? []
+  const summary = data?.summary
+  const riskSnapshot = useMemo(() => {
+    const valued = positions.filter((p) => p.current_price != null)
+    const exposures = new Map<string, number>()
+    let grossExposure = 0
+    for (const position of positions) {
+      const exposure = Math.abs(position.quantity * (position.current_price ?? position.entry_price))
+      grossExposure += exposure
+      exposures.set(position.underlying || 'نامشخص', (exposures.get(position.underlying || 'نامشخص') ?? 0) + exposure)
+    }
+    const largest = [...exposures.entries()].sort((a, b) => b[1] - a[1])[0]
+    return {
+      winners: positions.filter((p) => (p.pnl ?? 0) > 0).length,
+      losers: positions.filter((p) => (p.pnl ?? 0) < 0).length,
+      liveCoverage: positions.length ? Math.round((valued.length / positions.length) * 100) : 0,
+      concentration: grossExposure && largest ? Math.round((largest[1] / grossExposure) * 100) : 0,
+      concentratedAsset: largest?.[0] ?? '—',
+    }
+  }, [positions])
+
   if (!user) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
@@ -61,9 +82,6 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
       </div>
     )
   }
-
-  const positions = data?.positions ?? []
-  const summary = data?.summary
 
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-6">
@@ -81,6 +99,31 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
         />
         <SummaryCard label="بهای تمام‌شده" value={summary?.total_cost_basis ?? null} />
       </div>
+
+      {positions.length > 0 && (
+        <div className="glass relative overflow-hidden rounded-2xl p-4">
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-1 bg-[var(--brand-gradient)]" />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="kicker block">Portfolio pulse</span>
+              <h3 className="mt-1 text-sm font-bold text-[var(--text-1)]">نبض ریسک پورتفولیو</h3>
+            </div>
+            <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-mono text-[10px] text-[var(--text-3)]">
+              پوشش قیمت زنده {faNum(riskSnapshot.liveCoverage)}٪
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <RiskMetric label="موقعیت‌های مثبت" value={riskSnapshot.winners} tone="var(--pos)" />
+            <RiskMetric label="موقعیت‌های منفی" value={riskSnapshot.losers} tone="var(--neg)" />
+            <RiskMetric label="تمرکز بیشینه" value={`${faNum(riskSnapshot.concentration)}٪`} detail={riskSnapshot.concentratedAsset} />
+            <RiskMetric
+              label="کیفیت پوشش"
+              value={riskSnapshot.liveCoverage >= 80 ? 'مناسب' : 'نیازمند داده'}
+              tone={riskSnapshot.liveCoverage >= 80 ? 'var(--pos)' : 'var(--warn)'}
+            />
+          </div>
+        </div>
+      )}
 
       {positions.length > 0 && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -256,6 +299,16 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
           </table>
         </div>
       </div>
+    </div>
+  )
+}
+
+function RiskMetric({ label, value, detail, tone }: { label: string; value: string | number; detail?: string; tone?: string }) {
+  return (
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 py-3">
+      <span className="block text-[10px] text-[var(--text-4)]">{label}</span>
+      <strong className="mt-1 block font-mono text-sm" style={{ color: tone ?? 'var(--text-1)' }}>{value}</strong>
+      {detail && <span className="mt-1 block truncate text-[9px] text-[var(--text-3)]">{detail}</span>}
     </div>
   )
 }
