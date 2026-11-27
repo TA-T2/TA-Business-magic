@@ -29,31 +29,31 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
   }, [instruments])
 
   return (
-    <header className="glass relative flex h-16 flex-shrink-0 items-center gap-5 border-b px-5">
+    <header className="glass relative flex h-16 flex-shrink-0 items-center gap-2 overflow-hidden border-b px-2 sm:gap-5 sm:px-5">
       <div className="scan-line absolute inset-0 opacity-40" />
 
       <motion.div
         initial={{ opacity: 0, x: -8 }}
         animate={{ opacity: 1, x: 0 }}
-        className="relative z-10 flex flex-shrink-0 items-center gap-3"
+        className="relative z-10 flex flex-shrink-0 items-center gap-2 sm:gap-3"
       >
-        <div className="relative flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: 'linear-gradient(135deg, var(--accent-soft), var(--violet-soft))' }}>
+        <div className="relative flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10" style={{ background: 'linear-gradient(135deg, var(--accent-soft), var(--violet-soft))' }}>
           <LogoMark size={24} />
         </div>
-        <div className="leading-tight">
+        <div className="hidden leading-tight sm:block">
           <div className="heading-brand text-base">اختیار</div>
           <div className="kicker">Options Terminal</div>
         </div>
       </motion.div>
 
-      <div className="relative z-10 h-8 w-px flex-shrink-0 bg-gradient-to-b from-transparent via-[var(--border-strong)] to-transparent" />
+      <div className="relative z-10 hidden h-8 w-px flex-shrink-0 bg-gradient-to-b from-transparent via-[var(--border-strong)] to-transparent sm:block" />
 
       <nav className="relative z-10 flex flex-shrink-0 gap-1">
         {(['home', 'terminal', 'portfolio'] as View[]).map((v) => (
           <button
             key={v}
             onClick={() => onViewChange(v)}
-            className="rounded-lg px-3 py-1.5 text-[11px] font-medium transition-all"
+            className="rounded-lg px-2 py-1.5 text-[10px] font-medium transition-all sm:px-3 sm:text-[11px]"
             style={{
               background: view === v ? 'var(--surface-3)' : 'transparent',
               color: view === v ? 'var(--accent)' : 'var(--text-3)',
@@ -71,11 +71,11 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
         <StatItem label="Put" value={stats.puts} color="var(--put)" dot />
       </div>
 
-      <div className="relative z-10 mr-auto flex items-center gap-2.5">
+      <div className="relative z-10 mr-auto flex items-center gap-1.5 sm:gap-2.5">
         <button onClick={() => { onSearch(''); onSearchOpen() }} className="hidden w-48 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-right text-[11px] text-[var(--text-3)] transition hover:border-[var(--accent)] sm:flex lg:w-64"><span className="text-[var(--accent)]">⌕</span><span className="flex-1">جست‌وجوی سریع نماد…</span><kbd className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[8px]">⌘K</kbd></button>
         <button
           onClick={onToggleTheme}
-          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-3)] transition-all hover:border-[var(--border-strong)] hover:text-[var(--accent)]"
+          className="hidden h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-3)] transition-all hover:border-[var(--border-strong)] hover:text-[var(--accent)] sm:flex"
           aria-label="toggle theme"
         >
           {theme === 'dark' ? '☀' : '☾'}
@@ -100,7 +100,7 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
         ) : (
           <button
             onClick={onAuthOpen}
-            className="flex-shrink-0 rounded-lg px-4 py-2 text-[11px] font-bold text-[var(--bg)]"
+            className="flex-shrink-0 rounded-lg px-2.5 py-2 text-[10px] font-bold text-[var(--bg)] sm:px-4 sm:text-[11px]"
             style={{ background: 'var(--brand-gradient)' }}
           >
             ورود
