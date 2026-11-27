@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { useAddPosition, useDeletePosition, usePortfolio } from '../../hooks/useApi'
+import { useAddPosition, useDeletePosition, usePortfolio, useUpdatePositionWeight } from '../../hooks/useApi'
 import { useAuth } from '../../context/AuthContext'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { Skeleton } from '../ui/Skeleton'
@@ -14,6 +14,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
   const { data, isLoading } = usePortfolio()
   const addPosition = useAddPosition()
   const deletePosition = useDeletePosition()
+  const updateWeight = useUpdatePositionWeight()
 
   const [search, setSearch] = useState('')
   const [picked, setPicked] = useState<Instrument | null>(null)
@@ -70,15 +71,17 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
       liveCoverage: positions.length ? Math.round((valued.length / positions.length) * 100) : 0,
       concentration: grossExposure && largest ? Math.round((largest[1] / grossExposure) * 100) : 0,
       concentratedAsset: largest?.[0] ?? '—',
+      grossExposure,
+      totalReturn: summary?.return_pct ?? 0,
     }
-  }, [positions])
+  }, [positions, summary])
 
   if (!user) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
         <span className="text-3xl opacity-30" style={{ color: 'var(--accent)' }}>◆</span>
-        <h2 className="heading-display text-base">برای مشاهده پورتفولیو وارد شوید</h2>
-        <p className="max-w-xs text-[11px] text-[var(--text-3)]">از دکمه ورود در نوار بالا استفاده کنید</p>
+        <h2 className="heading-display text-base">پورتفولیوی شما هنوز قفل است</h2>
+        <p className="max-w-sm text-[11px] leading-6 text-[var(--text-3)]">وارد حساب شوید تا قیمت روز موقعیت‌ها، سود و زیان، وزن هر دارایی و تمرکز ریسک را یک‌جا ببینید.</p>
       </div>
     )
   }
@@ -86,18 +89,19 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-6">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <span className="kicker mb-1.5 block">Portfolio</span>
-        <h2 className="heading-brand text-2xl">پورتفولیوی من</h2>
+        <span className="kicker mb-1.5 block">اتاق کنترل سرمایه</span>
+        <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">هر موقعیت را با قیمت زنده بسنجید؛ وزن هدف را تنظیم کنید و قبل از معامله بعدی، تمرکز ریسک را ببینید.</p></div><span className="live-pill"><i className="live-pulse" /> قیمت‌ها زنده‌اند</span></div>
       </motion.div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard label="تعداد موقعیت‌ها" value={summary?.total_positions ?? null} />
         <SummaryCard
           label="سود/زیان کل"
           value={summary?.total_pnl ?? null}
           color={summary && summary.total_pnl >= 0 ? 'var(--pos)' : 'var(--neg)'}
         />
-        <SummaryCard label="بهای تمام‌شده" value={summary?.total_cost_basis ?? null} />
+        <SummaryCard label="ارزش روز" value={summary?.total_market_value ?? null} />
+        <SummaryCard label="بازده کل" value={positions.length ? riskSnapshot.totalReturn : null} suffix="٪" color={riskSnapshot.totalReturn >= 0 ? 'var(--pos)' : 'var(--neg)'} />
       </div>
 
       {positions.length > 0 && (
@@ -143,7 +147,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
       )}
 
       <div className="glass glass-top-accent rounded-2xl p-4">
-        <span className="kicker mb-3 block">افزودن موقعیت جدید</span>
+        <div className="mb-4"><span className="kicker block">ثبت معامله</span><h3 className="mt-1 text-sm font-bold">موقعیت جدید را به دفتر معاملات اضافه کنید</h3><p className="mt-1 text-[10px] text-[var(--text-4)]">قیمت ورود مبنای محاسبه سود و زیان است؛ قیمت جاری به‌صورت خودکار از بازار خوانده می‌شود.</p></div>
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
           <div className="relative min-w-[220px] flex-1">
             <label className="mb-1 block text-[11px] text-[var(--text-3)]">نماد</label>
@@ -241,6 +245,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
                 <th className="px-3 py-2.5">قیمت فعلی</th>
                 <th className="px-3 py-2.5">سود/زیان</th>
                 <th className="px-3 py-2.5">درصد</th>
+                <th className="min-w-40 px-3 py-2.5">وزن هدف</th>
                 <th className="px-3 py-2.5">سررسید</th>
                 <th className="px-3 py-2.5"></th>
               </tr>
@@ -248,14 +253,14 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={9} className="p-4">
+                  <td colSpan={10} className="p-4">
                     <Skeleton className="h-20 w-full" />
                   </td>
                 </tr>
               ) : positions.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-[var(--text-4)]">
-                    هنوز موقعیتی اضافه نکرده‌اید
+                  <td colSpan={10} className="py-10 text-center text-[var(--text-4)]">
+                    هنوز معامله‌ای ثبت نکرده‌اید؛ از فرم بالا اولین موقعیت را اضافه کنید.
                   </td>
                 </tr>
               ) : (
@@ -281,6 +286,9 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
                     </td>
                     <td className="px-3 py-2" style={{ color: (p.pnl_pct ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)' }}>
                       {p.pnl_pct != null ? `${p.pnl_pct > 0 ? '+' : ''}${p.pnl_pct.toFixed(1)}٪` : '—'}
+                    </td>
+                    <td className="px-3 py-2">
+                      <WeightControl value={p.target_weight ?? 0} actual={riskSnapshot.grossExposure ? Math.abs(p.quantity * (p.current_price ?? p.entry_price)) / riskSnapshot.grossExposure * 100 : 0} onCommit={(value) => updateWeight.mutate({ id: p.id, targetWeight: value })} />
                     </td>
                     <td className="px-3 py-2 text-[var(--text-3)]">{faDate(p.expiry_date)}</td>
                     <td className="px-3 py-2">
@@ -313,13 +321,21 @@ function RiskMetric({ label, value, detail, tone }: { label: string; value: stri
   )
 }
 
-function SummaryCard({ label, value, color }: { label: string; value: number | null; color?: string }) {
+function SummaryCard({ label, value, color, suffix = '' }: { label: string; value: number | null; color?: string; suffix?: string }) {
   return (
     <div className="glass rounded-2xl p-4">
       <div className="mb-1.5 text-[11px] text-[var(--text-3)]">{label}</div>
       <div className="font-mono text-xl font-bold" style={{ color: color ?? 'var(--text-1)' }}>
-        {value == null ? '—' : <AnimatedNumber value={value} />}
+        {value == null ? '—' : <><AnimatedNumber value={value} />{suffix}</>}
       </div>
     </div>
   )
+}
+
+function WeightControl({ value, actual, onCommit }: { value: number; actual: number; onCommit: (value: number) => void }) {
+  const [draft, setDraft] = useState(value)
+  return <div className="min-w-36">
+    <div className="mb-1 flex justify-between text-[9px]"><span className="text-[var(--text-4)]">فعلی {faNum(actual, 0)}٪</span><b className="text-[var(--accent)]">هدف {faNum(draft, 0)}٪</b></div>
+    <input aria-label="وزن هدف" type="range" min="0" max="100" step="1" value={draft} onChange={(e) => setDraft(Number(e.target.value))} onPointerUp={() => onCommit(draft)} onKeyUp={() => onCommit(draft)} className="portfolio-range w-full" />
+  </div>
 }

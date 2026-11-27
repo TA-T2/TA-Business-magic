@@ -60,6 +60,8 @@ const get = <T>(path: string) => request<T>(path)
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined })
 const del = <T>(path: string) => request<T>(path, { method: 'DELETE' })
+const patch = <T>(path: string, body: unknown) =>
+  request<T>(path, { method: 'PATCH', body: JSON.stringify(body) })
 
 export const api = {
   instruments: () => get<Instrument[]>('/api/instruments'),
@@ -96,6 +98,8 @@ export const api = {
     notes?: string
   }) => post<PortfolioPosition>('/api/portfolio', body),
   deletePosition: (id: number) => del<{ deleted: boolean }>(`/api/portfolio/${id}`),
+  updatePositionWeight: (id: number, target_weight: number) =>
+    patch<{ updated: boolean; target_weight: number }>(`/api/portfolio/${id}/weight`, { target_weight }),
 }
 
 export { ApiError }

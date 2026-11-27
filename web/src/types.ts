@@ -190,12 +190,16 @@ export interface PortfolioPosition {
   expiry_date: number
   side: 'long' | 'short'
   quantity: number
+  lot_size: number
   entry_price: number
   entry_date: string
   notes: string
+  target_weight: number
   current_price: number | null
   pnl: number | null
   pnl_pct: number | null
+  cost_basis: number
+  market_value: number | null
 }
 
 export interface PortfolioResponse {
@@ -204,5 +208,8 @@ export interface PortfolioResponse {
     total_positions: number
     total_pnl: number
     total_cost_basis: number
+    total_market_value: number
+    return_pct: number
+    win_rate: number
   }
 }

@@ -131,3 +131,11 @@ export const useDeletePosition = () => {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['portfolio'] }),
   })
 }
+
+export const useUpdatePositionWeight = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, targetWeight }: { id: number; targetWeight: number }) => api.updatePositionWeight(id, targetWeight),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['portfolio'] }),
+  })
+}
