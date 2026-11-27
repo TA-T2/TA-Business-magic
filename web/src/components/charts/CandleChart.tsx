@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   createChart,
   CandlestickSeries,
@@ -20,6 +20,7 @@ export function CandleChart({ data }: { data: Candle[] }) {
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const maRef = useRef<ISeriesApi<'Line'> | null>(null)
+  const [hovered, setHovered] = useState<Candle | null>(null)
 
   useEffect(() => {
     const el = containerRef.current
@@ -79,12 +80,18 @@ export function CandleChart({ data }: { data: Candle[] }) {
     const resize = () => chart.applyOptions({ width: el.clientWidth, height: el.clientHeight })
     const obs = new ResizeObserver(resize)
     obs.observe(el)
+    chart.subscribeCrosshairMove((param) => {
+      if (!param.time) { setHovered(null); return }
+      const timestamp = typeof param.time === 'number' ? param.time : 0
+      const match = data.find((row) => Math.floor(new Date(row.ts).getTime() / 1000) === timestamp)
+      setHovered(match ?? null)
+    })
 
     return () => {
       obs.disconnect()
       chart.remove()
     }
-  }, [])
+  }, [data])
 
   useEffect(() => {
     if (!candleRef.current || !volRef.current || !maRef.current) return
@@ -113,5 +120,12 @@ export function CandleChart({ data }: { data: Candle[] }) {
     chartRef.current?.timeScale().fitContent()
   }, [data])
 
-  return <div className="relative h-full w-full"><div className="pointer-events-none absolute right-3 top-2 z-10 flex gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-1)]/80 px-2.5 py-1 text-[9px] backdrop-blur"><span className="text-[var(--text-3)]">OHLC</span><span className="text-[var(--accent-2)]">MA10</span><span className="text-[var(--accent)]">حجم</span></div><div ref={containerRef} className="h-full w-full" /></div>
+  const latest = hovered ?? data[data.length - 1]
+  return <div className="relative h-full w-full">
+    <div className="pointer-events-none absolute inset-x-3 top-2 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface-1)]/88 px-2.5 py-1.5 font-mono text-[9px] backdrop-blur">
+      <span className="text-[var(--accent-2)]">MA10</span><span className="text-[var(--accent)]">VOL</span>
+      {latest && <><span className="mr-auto text-[var(--text-4)]">{latest.ts.slice(0,10)}</span><span className="text-[var(--text-3)]">O <b className="text-[var(--text-1)]">{latest.open.toLocaleString('fa-IR')}</b></span><span className="text-[var(--pos)]">H {latest.high.toLocaleString('fa-IR')}</span><span className="text-[var(--neg)]">L {latest.low.toLocaleString('fa-IR')}</span><span className="text-[var(--text-2)]">C {latest.close.toLocaleString('fa-IR')}</span><span className="text-[var(--text-3)]">V {latest.volume.toLocaleString('fa-IR')}</span></>}
+    </div>
+    <div ref={containerRef} className="h-full w-full" />
+  </div>
 }

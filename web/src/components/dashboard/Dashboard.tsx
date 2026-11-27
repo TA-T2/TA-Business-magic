@@ -5,12 +5,13 @@ import { aggregateByUnderlying } from '../../lib/aggregate'
 import { Heatmap } from '../heatmap/Heatmap'
 import { faDate, faNum } from '../../lib/format'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
-import { useMarketQuotes, useRefreshMarket } from '../../hooks/useApi'
+import { useDataCoverage, useMarketQuotes, useRefreshMarket } from '../../hooks/useApi'
 
 export function Dashboard({ instruments, onSelectUnderlying }: { instruments: Instrument[]; onSelectUnderlying: (u: string) => void }) {
   const stats = useMemo(() => aggregateByUnderlying(instruments), [instruments])
   const { data: market = [] } = useMarketQuotes()
   const refresh = useRefreshMarket()
+  const { data: coverage } = useDataCoverage()
   const breadth = useMemo(() => market.filter((q) => q.pe != null && q.yesterday_price > 0).reduce((acc, q) => {
     const pct = (q.last_price / q.yesterday_price - 1) * 100
     if (pct > .05) acc.up++; else if (pct < -.05) acc.down++; else acc.flat++
@@ -60,6 +61,15 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
         <div className="flex flex-col justify-center"><div className="flex h-12 overflow-hidden rounded-xl border border-[var(--border)]"><BreadthSegment value={breadth.up} total={breadthTotal} color="var(--pos)" label="مثبت"/><BreadthSegment value={breadth.flat} total={breadthTotal} color="var(--accent-2)" label="خنثی"/><BreadthSegment value={breadth.down} total={breadthTotal} color="var(--neg)" label="منفی"/></div><div className="mt-3 grid grid-cols-3 text-center font-mono text-[10px]"><span className="text-[var(--pos)]">{faNum(breadth.up)} مثبت</span><span className="text-[var(--accent-2)]">{faNum(breadth.flat)} خنثی</span><span className="text-[var(--neg)]">{faNum(breadth.down)} منفی</span></div></div>
       </div>
 
+      {coverage && <div className="coverage-rail">
+        <div><span className="kicker">Data coverage</span><b className="mt-1 block text-sm">وضعیت صحت آرشیو قراردادها</b></div>
+        <CoverageCell label="بررسی‌شده" value={`${coverage.coverage_pct.toFixed(1)}٪`} color="var(--accent)" />
+        <CoverageCell label="دارای معامله" value={faNum(coverage.with_trades)} color="var(--pos)" />
+        <CoverageCell label="بدون معامله ثبت‌شده" value={faNum(coverage.without_reported_trades)} color="var(--accent-2)" />
+        <CoverageCell label="فایل خراب" value={faNum(coverage.corrupt)} color={coverage.corrupt ? 'var(--neg)' : 'var(--pos)'} />
+        <div className="col-span-full h-1.5 overflow-hidden rounded-full bg-[var(--surface-3)] lg:col-span-5"><div className="h-full rounded-full bg-[var(--brand-gradient)] transition-all duration-700" style={{width:`${coverage.coverage_pct}%`}} /></div>
+      </div>}
+
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -101,6 +111,8 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
     </div>
   )
 }
+
+function CoverageCell({label,value,color}:{label:string;value:string;color:string}) { return <div className="border-r border-[var(--border)] pr-4"><small className="block text-[9px] text-[var(--text-4)]">{label}</small><b className="mt-1 block font-mono text-sm" style={{color}}>{value}</b></div> }
 
 function BreadthSegment({value,total,color,label}:{value:number;total:number;color:string;label:string}) { return <div className="flex items-center justify-center overflow-hidden text-[9px] font-bold text-[#07100e] transition-all" style={{width:`${Math.max(4,value/total*100)}%`,background:color}} title={`${label}: ${value}`}>{value/total>.12?label:''}</div> }
 
