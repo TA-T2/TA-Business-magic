@@ -24,7 +24,10 @@ def _years_to_expiry(expiry_date: int) -> float:
 
 
 def _historical_inputs(inst):
-    rows = [r for r in option_daily_store.load(inst.ins_code) if float(r.get("zTotTran") or 0) > 0]
+    rows = [
+        r for r in option_daily_store.load(inst.ins_code)
+        if float(r.get("zTotTran") or 0) > 0 and int(r.get("dEven") or 0) < int(inst.expiry_date or 0)
+    ]
     if not rows or not inst.underlying:
         return None
     row = max(rows, key=lambda r: int(r.get("dEven") or 0))

@@ -55,12 +55,13 @@ function HeatTile({
   onSelect: (u: string) => void
 }) {
   const ratio = stat.callRatio
-  const hue = ratio * 2 - 1 // -1 (all puts) .. 1 (all calls)
+  const hue = (ratio - 0.5) * 2 // -1 (all puts) .. 1 (all calls)
+  const strength = Math.min(72, 18 + Math.round(Math.abs(hue) * 70))
   const tint = hue >= 0 ? 'var(--call)' : 'var(--put)'
   const bg =
     hue >= 0
-      ? `linear-gradient(155deg, color-mix(in srgb, var(--call) ${Math.round(hue * 42)}%, var(--surface-2)), var(--surface-2))`
-      : `linear-gradient(155deg, color-mix(in srgb, var(--put) ${Math.round(-hue * 42)}%, var(--surface-2)), var(--surface-2))`
+      ? `linear-gradient(155deg, color-mix(in srgb, var(--call) ${strength}%, var(--surface-2)), var(--surface-2))`
+      : `linear-gradient(155deg, color-mix(in srgb, var(--put) ${strength}%, var(--surface-2)), var(--surface-2))`
 
   const area = tile.w * tile.h
   const showLabel = area > 1400
@@ -93,7 +94,7 @@ function HeatTile({
       )}
       {showCount && (
         <span className="relative z-10 font-mono text-[9px]" style={{ color: tint }}>
-          {faNum(stat.total)} قرارداد
+          {faNum(stat.total)} قرارداد · {faNum(ratio * 100, 0)}٪ خرید
         </span>
       )}
     </motion.div>
