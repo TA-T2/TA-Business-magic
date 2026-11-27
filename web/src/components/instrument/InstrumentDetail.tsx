@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Instrument } from '../../types'
 import { useCandles, useLiveQuote, useQuality, useRefreshInstrument, useTickDates, useTicksForDate } from '../../hooks/useApi'
@@ -32,6 +32,24 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
   const prevCandle = candles && candles.length > 1 ? candles[candles.length - 2] : undefined
   const chg = lastCandle && prevCandle ? lastCandle.close - prevCandle.close : 0
   const pct = lastCandle && prevCandle && prevCandle.close ? (chg / prevCandle.close) * 100 : 0
+  const chartPulse = useMemo(() => {
+    if (!candles?.length) return null
+    const window = candles.slice(-20)
+    const first = window[0]
+    const last = window[window.length - 1]
+    const periodReturn = first.close ? (last.close / first.close - 1) * 100 : 0
+    const average = window.reduce((sum, row) => sum + row.close, 0) / window.length
+    const averageVolume = window.reduce((sum, row) => sum + row.volume, 0) / window.length
+    const ranges = window.filter((row) => row.close > 0).map((row) => (row.high - row.low) / row.close * 100)
+    const averageRange = ranges.length ? ranges.reduce((a, b) => a + b, 0) / ranges.length : 0
+    return {
+      periodReturn,
+      distanceFromAverage: average ? (last.close / average - 1) * 100 : 0,
+      averageVolume,
+      averageRange,
+      sessions: window.length,
+    }
+  }, [candles])
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -97,6 +115,15 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
           <div className="flex flex-col gap-4 p-5">
             <DivergenceCard insCode={inst.ins_code} />
             {inst.underlying && <RelativePerformanceChart insCode={inst.ins_code} underlying={inst.underlying} />}
+
+            {chartPulse && (
+              <div className="chart-pulse-grid">
+                <PulseMetric label={`بازده ${faNum(chartPulse.sessions)} کندل اخیر`} value={`${chartPulse.periodReturn >= 0 ? '+' : ''}${faNum(chartPulse.periodReturn, 1)}٪`} tone={chartPulse.periodReturn >= 0 ? 'var(--pos)' : 'var(--neg)'} hint="حرکت قیمت در بازه انتخاب‌شده" />
+                <PulseMetric label="فاصله از میانگین" value={`${chartPulse.distanceFromAverage >= 0 ? '+' : ''}${faNum(chartPulse.distanceFromAverage, 1)}٪`} tone={Math.abs(chartPulse.distanceFromAverage) > 15 ? 'var(--warn)' : 'var(--accent)'} hint="فاصله قیمت از میانگین همین بازه" />
+                <PulseMetric label="دامنه نوسان معمول" value={`${faNum(chartPulse.averageRange, 1)}٪`} hint="میانگین فاصله سقف تا کف هر کندل" />
+                <PulseMetric label="میانگین حجم" value={faNum(chartPulse.averageVolume, 0)} hint="برای سنجش کیفیت نقدشوندگی" />
+              </div>
+            )}
 
             <div className="glass overflow-hidden rounded-2xl">
               <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
@@ -219,6 +246,10 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
       </div>
     </div>
   )
+}
+
+function PulseMetric({ label, value, hint, tone }: { label: string; value: string; hint: string; tone?: string }) {
+  return <div className="pulse-metric"><span>{label}</span><b style={{ color: tone ?? 'var(--text-1)' }}>{value}</b><small>{hint}</small></div>
 }
 
 function EmptyChart({ icon, title, subtitle, actionLabel, onAction }: { icon: string; title: string; subtitle?: string; actionLabel?: string; onAction?: () => void }) {
