@@ -4,27 +4,28 @@
    Design tokens — dark-first, swapped under [data-theme="light"]
    ─────────────────────────────────────────────────────────── */
 :root {
-  --bg: #080b13;
-  --bg-elevated: #0c101b;
-  --surface-1: #111725;
-  --surface-1-rgb: 17, 23, 37;
-  --surface-2: #171f30;
-  --surface-3: #202b40;
-  --border: #263148;
-  --border-strong: #394965;
+  --bg: #090d16;
+  --bg-elevated: #0e1420;
+  --surface-1: #141c2a;
+  --surface-1-rgb: 20, 28, 42;
+  --surface-2: #1a2536;
+  --surface-3: #243247;
+  --table-row-alt: rgba(108, 139, 178, 0.045);
+  --border: #2b3a50;
+  --border-strong: #435875;
 
-  --text-1: #f0f7f5;
-  --text-2: #b3bfd2;
-  --text-3: #7f8da6;
-  --text-4: #56637a;
+  --text-1: #f4f7fb;
+  --text-2: #c1cad9;
+  --text-3: #8c9bb2;
+  --text-4: #627189;
 
-  --accent: #46b8ff;
-  --accent-rgb: 70, 184, 255;
-  --accent-dim: #247fbd;
-  --accent-soft: rgba(70, 184, 255, 0.13);
-  --accent-2: #ffb257;
-  --accent-2-rgb: 255, 178, 87;
-  --accent-2-soft: rgba(255, 178, 87, 0.14);
+  --accent: #55c7f7;
+  --accent-rgb: 85, 199, 247;
+  --accent-dim: #2c8fba;
+  --accent-soft: rgba(85, 199, 247, 0.14);
+  --accent-2: #f3b860;
+  --accent-2-rgb: 243, 184, 96;
+  --accent-2-soft: rgba(243, 184, 96, 0.14);
   --warn: var(--accent-2);
 
   --violet: #a98bff;
@@ -33,11 +34,11 @@
 
   --brand-gradient: linear-gradient(115deg, var(--accent), #8fd6ff 52%, var(--accent-2));
 
-  --pos: #2fe496;
-  --pos-soft: rgba(47, 228, 150, 0.14);
-  --neg: #ff5577;
-  --neg-rgb: 255, 85, 119;
-  --neg-soft: rgba(255, 85, 119, 0.14);
+  --pos: #45d6a0;
+  --pos-soft: rgba(69, 214, 160, 0.14);
+  --neg: #ff6b82;
+  --neg-rgb: 255, 107, 130;
+  --neg-soft: rgba(255, 107, 130, 0.14);
 
   --call: var(--accent);
   --call-rgb: var(--accent-rgb);
@@ -65,6 +66,7 @@
   --surface-1-rgb: 255, 255, 255;
   --surface-2: #eef1f9;
   --surface-3: #e3e8f4;
+  --table-row-alt: rgba(44, 82, 130, 0.035);
   --border: #dde3f2;
   --border-strong: #c5cfe6;
 

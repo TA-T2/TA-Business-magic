@@ -99,16 +99,16 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
               </th>
             </tr>
             {hasLive && (
-              <tr className="text-[9px] text-[var(--text-4)]">
-                <th className="border-b border-[var(--border)] py-1 text-right">نماد</th>
-                <th className="border-b border-[var(--border)] py-1">آخرین</th>
-                <th className="border-b border-[var(--border)] py-1">تقاضا</th>
-                <th className="border-b border-[var(--border)] py-1">عرضه</th>
-                <th className="border-b border-[var(--border)] py-1"></th>
-                <th className="border-b border-[var(--border)] py-1">عرضه</th>
-                <th className="border-b border-[var(--border)] py-1">تقاضا</th>
-                <th className="border-b border-[var(--border)] py-1">آخرین</th>
-                <th className="border-b border-[var(--border)] py-1 text-left">نماد</th>
+              <tr className="text-center text-[9px] text-[var(--text-3)]">
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">نماد</th>
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">آخرین</th>
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">تقاضا</th>
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">عرضه</th>
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">اعمال</th>
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">عرضه</th>
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">تقاضا</th>
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">آخرین</th>
+                <th className="border-b border-[var(--border)] px-2 py-1.5 text-center">نماد</th>
               </tr>
             )}
           </thead>
@@ -125,9 +125,9 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: Math.min(idx * 0.01, 0.2) }}
-                  className="group hover:bg-[var(--surface-2)]"
+                  className="group odd:bg-[var(--table-row-alt)] hover:bg-[var(--surface-3)]"
                 >
-                  <td className="overflow-hidden border-b border-[var(--border)] py-1.5 pr-3 text-right">
+                  <td className="overflow-hidden border-b border-[var(--border)] px-2 py-1.5 text-center">
                     {r.call ? (
                       <span
                         onClick={() => onSelect(r.call!)}
@@ -173,7 +173,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                       </td>
                     </>
                   )}
-                  <td className="overflow-hidden border-b border-[var(--border)] py-1.5 pl-3 text-left">
+                  <td className="overflow-hidden border-b border-[var(--border)] px-2 py-1.5 text-center">
                     {r.put ? (
                       <span
                         onClick={() => onSelect(r.put!)}
