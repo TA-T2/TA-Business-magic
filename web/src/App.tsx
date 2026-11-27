@@ -10,9 +10,10 @@ import { AuthProvider } from './context/AuthContext'
 import { useInstruments } from './hooks/useApi'
 import { HomePage } from './components/home/HomePage'
 import { SearchPalette } from './components/search/SearchPalette'
+import { AccountPage } from './components/account/AccountPage'
 import type { Instrument } from './types'
 
-type View = 'home' | 'terminal' | 'portfolio'
+type View = 'home' | 'terminal' | 'portfolio' | 'account'
 
 function AppInner() {
   const { data: instruments, isLoading, isError } = useInstruments()
@@ -86,6 +87,8 @@ function AppInner() {
               <motion.div key="portfolio" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
                 <PortfolioPage instruments={list} onSelect={handleSelect} />
               </motion.div>
+            ) : view === 'account' ? (
+              <motion.div key="account" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><AccountPage onPortfolio={() => setView('portfolio')} onMarket={() => handleViewChange('terminal')} /></motion.div>
             ) : selected ? (
               <motion.div key={selected.ins_code} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
                 <InstrumentDetail inst={selected} instruments={list} onSelect={setSelected} />
