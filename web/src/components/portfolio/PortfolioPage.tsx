@@ -73,6 +73,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
       concentratedAsset: largest?.[0] ?? '—',
       grossExposure,
       totalReturn: summary?.return_pct ?? 0,
+      targetTotal: positions.reduce((sum, position) => sum + (position.target_weight || 0), 0),
     }
   }, [positions, summary])
 
@@ -126,6 +127,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
               tone={riskSnapshot.liveCoverage >= 80 ? 'var(--pos)' : 'var(--warn)'}
             />
           </div>
+          {riskSnapshot.targetTotal !== 100 && <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent-2)]/30 bg-[var(--accent-2-soft)] px-3 py-2 text-[10px]"><span className="text-[var(--text-2)]">برنامه تخصیص کامل نیست؛ مجموع وزن‌های هدف باید به ۱۰۰٪ برسد.</span><b className="font-mono text-[var(--accent-2)]">مجموع فعلی {faNum(riskSnapshot.targetTotal, 0)}٪</b></div>}
         </div>
       )}
 

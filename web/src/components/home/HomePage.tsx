@@ -58,6 +58,11 @@ export function HomePage({ instruments, onExplore, onSearch }: { instruments: In
 
     <section className="px-5 pb-10 md:px-10 lg:px-14"><div className="feature-rail"><Feature n="01" title="قیمت را در خلأ نبینید" text="قیمت بازار، بلک–شولز، نوسان ضمنی و یونانی‌ها کنار هم قرار می‌گیرند."/><Feature n="02" title="حرکت جا‌مانده را پیدا کنید" text="بازده سهم و اختیار روی یک محور مقایسه می‌شود تا واگرایی پنهان نماند."/><Feature n="03" title="ریسک را قبل از سود ببینید" text="وزن موقعیت‌ها، تمرکز دارایی و سود و زیان زنده در پورتفولیو دیده می‌شود."/></div></section>
 
+    <section className="px-5 pb-10 md:px-10 lg:px-14">
+      <div className="mb-4"><span className="kicker">میز کار تحلیل</span><h2 className="mt-2 text-xl font-black">از بازار تا تصمیم، بدون رفت‌وبرگشت بین چند ابزار</h2></div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><WorkspaceCard n="۰۱" title="کشف قرارداد" text="جست‌وجو بین نماد، دارایی پایه و سررسید"/><WorkspaceCard n="۰۲" title="سنجش ارزش" text="مقایسه بلک‌شولز، مدل دوجمله‌ای و قیمت بازار"/><WorkspaceCard n="۰۳" title="انتخاب سناریو" text="رتبه‌بندی استراتژی‌ها با توضیح ریسک"/><WorkspaceCard n="۰۴" title="کنترل سرمایه" text="وزن هدف، تمرکز و سررسیدهای نزدیک"/></div>
+    </section>
+
     <section className="px-5 pb-14 md:px-10 lg:px-14">
       <div className="insight-band">
         <div><span className="kicker">از داده تا تصمیم</span><h2 className="mt-2 text-2xl font-black">سه سؤال ساده، قبل از هر معامله</h2><p className="mt-3 max-w-lg text-xs leading-7 text-[var(--text-3)]">این ترمینال قرار نیست به‌جای شما تصمیم بگیرد. داده‌های پراکنده را جمع می‌کند تا پاسخ سه سؤال روشن باشد.</p></div>
@@ -73,3 +78,4 @@ function HeroMetric({label,value}:{label:string;value:number}) { return <div cla
 function PulseCard({symbol,price,yesterday}:{symbol:string;price:number;yesterday:number}) { const pct=yesterday?(price/yesterday-1)*100:0; return <div className="bg-[var(--surface-1)] p-3"><span className="text-[10px] text-[var(--text-3)]">{symbol}</span><b className="mt-2 block font-mono text-sm">{faNum(price)}</b><small className="font-mono" style={{color:pct>=0?'var(--pos)':'var(--neg)'}}>{pct>=0?'+':''}{pct.toFixed(1)}٪</small></div> }
 function Feature({n,title,text}:{n:string;title:string;text:string}) { return <div className="feature-cell"><span className="font-mono text-[10px] text-[var(--accent)]">{n}</span><b className="mt-4 block text-base">{title}</b><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">{text}</p></div> }
 function Decision({n,title,text}:{n:string;title:string;text:string}) { return <div className="decision-card"><span>{n}</span><div><b>{title}</b><p>{text}</p></div></div> }
+function WorkspaceCard({n,title,text}:{n:string;title:string;text:string}) { return <div className="glass rounded-2xl p-4"><span className="font-mono text-[10px] text-[var(--accent)]">{n}</span><b className="mt-5 block text-sm">{title}</b><p className="mt-2 text-[10px] leading-5 text-[var(--text-3)]">{text}</p></div> }
