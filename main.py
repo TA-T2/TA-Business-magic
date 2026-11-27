@@ -129,6 +129,18 @@ def data_status():
     click.echo(json.dumps(collect().to_dict(), ensure_ascii=False, indent=2))
 
 
+@cli.command("audit-daily")
+@click.option("--concurrency", default=8, show_default=True)
+def audit_daily(concurrency: int):
+    """Validate daily, weekly and monthly candles for every instrument."""
+    import json
+    from dataclasses import asdict
+    from src.ops.audit_daily import run
+
+    result = asyncio.run(run(concurrency=concurrency))
+    click.echo(json.dumps(asdict(result), ensure_ascii=False, indent=2))
+
+
 @cli.command("sync-daily")
 @click.option("--limit", default=None, type=int, help="Max instruments to process")
 @click.option("--concurrency", default=20, show_default=True)

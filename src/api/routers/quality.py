@@ -16,16 +16,23 @@ async def get_market_coverage():
     registry = InstrumentRegistry()
     await registry.initialize()
     instruments = await registry.list_all()
-    baseline = option_daily_store.coverage()
     total = len(instruments)
+    statuses = [option_daily_store.inspect(inst.ins_code) for inst in instruments]
+    audited = sum(status.audited for status in statuses)
+    corrupt = sum(status.corrupt for status in statuses)
+    with_trades = sum(status.audited and not status.corrupt and status.traded_days > 0 for status in statuses)
+    without_trades = sum(
+        status.audited and not status.corrupt and status.traded_days == 0
+        for status in statuses
+    )
     return {
         "total_instruments": total,
-        "audited": baseline.files,
-        "with_trades": baseline.with_trades,
-        "without_reported_trades": baseline.empty,
-        "corrupt": baseline.corrupt,
-        "missing": max(0, total - baseline.files),
-        "coverage_pct": round(100 * baseline.files / total, 2) if total else 0,
+        "audited": audited,
+        "with_trades": with_trades,
+        "without_reported_trades": without_trades,
+        "corrupt": corrupt,
+        "missing": total - audited,
+        "coverage_pct": round(100 * audited / total, 2) if total else 0,
     }
 
 

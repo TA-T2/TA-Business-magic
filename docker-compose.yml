@@ -91,3 +91,20 @@ services:
       - CLEAN_DIR=/app/data/clean
       - DB_PATH=/app/data/registry.db
     restart: on-failure
+
+  data-audit:
+    build:
+      context: .
+    command: ["python", "main.py", "audit-daily", "--concurrency", "8"]
+    profiles: ["audit"]
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      - DATA_DIR=/app/data
+      - RAW_DIR=/app/data/raw
+      - CLEAN_DIR=/app/data/clean
+      - OPTION_DAILY_DIR=/app/data/option_daily
+      - DB_PATH=/app/data/registry.db
+    restart: "no"
