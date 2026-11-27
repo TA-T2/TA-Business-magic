@@ -7,6 +7,8 @@ from src.chain import tick_chain
 from src.discovery.registry import InstrumentRegistry
 from src.insight.divergence import compute as compute_divergence
 from src.storage import clean_store, underlying_store
+from src.storage import option_daily_store
+import pandas as pd
 
 router = APIRouter(prefix="/insight", tags=["insight"])
 
@@ -27,14 +29,17 @@ async def get_divergence(ins_code: str):
     if not inst.underlying:
         raise HTTPException(status_code=404, detail="underlying unknown for this instrument")
 
-    dates = clean_store.list_dates(ins_code)
-    if not dates:
-        raise HTTPException(status_code=404, detail="no clean tick data for this instrument")
-
-    ticks = tick_chain.build(ins_code, dates[0], dates[-1])
-    if ticks.empty:
-        raise HTTPException(status_code=404, detail="no tick data in range")
-    option_candles = candle_builder.build_candles(ticks, "1D")
+    baseline = option_daily_store.candles(ins_code, "1D")
+    if baseline:
+        option_candles = pd.DataFrame(baseline)
+    else:
+        dates = clean_store.list_dates(ins_code)
+        if not dates:
+            raise HTTPException(status_code=404, detail="no option price history")
+        ticks = tick_chain.build(ins_code, dates[0], dates[-1])
+        if ticks.empty:
+            raise HTTPException(status_code=404, detail="no tick data in range")
+        option_candles = candle_builder.build_candles(ticks, "1D")
 
     underlying_daily = underlying_store.load(inst.underlying)
     if underlying_daily is None or underlying_daily.empty:

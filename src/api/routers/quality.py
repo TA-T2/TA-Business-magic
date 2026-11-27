@@ -4,8 +4,29 @@ from fastapi import APIRouter, HTTPException
 
 from src.clean import cleaner, quality as quality_checker
 from src.storage import clean_store, raw_store
+from src.storage import option_daily_store
+from src.discovery.registry import InstrumentRegistry
 
 router = APIRouter(prefix="/quality", tags=["quality"])
+
+
+@router.get("/coverage/all")
+async def get_market_coverage():
+    """Coverage audit for the complete option registry."""
+    registry = InstrumentRegistry()
+    await registry.initialize()
+    instruments = await registry.list_all()
+    baseline = option_daily_store.coverage()
+    total = len(instruments)
+    return {
+        "total_instruments": total,
+        "audited": baseline.files,
+        "with_trades": baseline.with_trades,
+        "without_reported_trades": baseline.empty,
+        "corrupt": baseline.corrupt,
+        "missing": max(0, total - baseline.files),
+        "coverage_pct": round(100 * baseline.files / total, 2) if total else 0,
+    }
 
 
 @router.get("/{ins_code}/{date_int}")

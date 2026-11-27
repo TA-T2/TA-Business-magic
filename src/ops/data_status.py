@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src.storage.live_snapshot_store import snapshot_count
+from src.storage import option_daily_store
 from src.utils.settings import settings
 
 
@@ -18,6 +19,10 @@ class DataStatus:
     real_raw_days: int
     clean_days: int
     option_daily_files: int
+    option_daily_with_trades: int
+    option_daily_empty: int
+    option_daily_corrupt: int
+    option_daily_coverage_pct: float
     empty_day_manifests: int
     resolved_underlyings: int
     underlying_price_files: int
@@ -64,7 +69,7 @@ def collect() -> DataStatus:
     real_raw_days = sum(1 for p in settings.raw_dir.glob("*/*.json.gz") if not p.name.startswith("_"))
     manifests = sum(1 for _ in settings.raw_dir.glob("*/_empty_dates.json.gz"))
     clean_days = sum(1 for _ in settings.clean_dir.glob("*/*.parquet"))
-    option_daily_files = sum(1 for _ in settings.option_daily_dir.glob("*.json.gz")) if settings.option_daily_dir.exists() else 0
+    baseline = option_daily_store.coverage()
     underlying_dir = settings.data_dir / "underlying"
     underlying_files = sum(1 for _ in underlying_dir.glob("*.parquet")) if underlying_dir.exists() else 0
     disk = shutil.disk_usage(settings.data_dir)
@@ -75,7 +80,11 @@ def collect() -> DataStatus:
         instruments_with_clean_data=len(clean_folders),
         real_raw_days=real_raw_days,
         clean_days=clean_days,
-        option_daily_files=option_daily_files,
+        option_daily_files=baseline.files,
+        option_daily_with_trades=baseline.with_trades,
+        option_daily_empty=baseline.empty,
+        option_daily_corrupt=baseline.corrupt,
+        option_daily_coverage_pct=round(100 * baseline.files / instruments, 2) if instruments else 0,
         empty_day_manifests=manifests,
         resolved_underlyings=resolved,
         underlying_price_files=underlying_files,
