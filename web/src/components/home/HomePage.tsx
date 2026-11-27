@@ -4,7 +4,7 @@ import { useMarketQuotes, useRefreshMarket } from '../../hooks/useApi'
 import type { Instrument } from '../../types'
 import { faNum } from '../../lib/format'
 
-export function HomePage({ instruments, onExplore, onSearch }: { instruments: Instrument[]; onExplore: () => void; onSearch: () => void }) {
+export function HomePage({ instruments, onExplore, onSearch }: { instruments: Instrument[]; onExplore: () => void; onSearch: (query?: string) => void }) {
   const { data: quotes = [] } = useMarketQuotes()
   const refresh = useRefreshMarket()
   const liquid = useMemo(() => quotes.filter((q) => {
@@ -16,6 +16,11 @@ export function HomePage({ instruments, onExplore, onSearch }: { instruments: In
     return q.pe != null && pct > -15 && pct < 15
   }).sort((a, b) => (b.last_price / b.yesterday_price) - (a.last_price / a.yesterday_price)).slice(0, 5), [quotes])
   const active = instruments.filter((i) => i.is_active).length
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const value = new FormData(event.currentTarget).get('symbol')?.toString() ?? ''
+    onSearch(value)
+  }
 
   return <div className="home-scroll h-full overflow-y-auto">
     <section className="relative min-h-[500px] overflow-hidden px-5 py-14 md:px-10 lg:px-14">
@@ -27,10 +32,12 @@ export function HomePage({ instruments, onExplore, onSearch }: { instruments: In
           </div>
           <h1 className="max-w-2xl text-4xl font-black leading-[1.35] md:text-6xl">بازار اختیار را<br/><span className="heading-brand">قبل از حرکتش ببین.</span></h1>
           <p className="mt-5 max-w-xl text-sm leading-8 text-[var(--text-2)]">ترمینال تحلیل اختیار معامله ایران؛ قیمت زنده، ارزش‌گذاری، یونانی‌ها، واگرایی با دارایی پایه و ساخت پورتفولیو—در یک نمای واحد.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button onClick={onSearch} className="hero-cta px-6 py-3 text-sm font-bold">⌕ جست‌وجوی هوشمند نماد</button>
-            <button onClick={onExplore} className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-1)] px-6 py-3 text-sm text-[var(--text-2)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">ورود به ترمینال</button>
-          </div>
+          <form onSubmit={submitSearch} className="hero-search mt-8 flex max-w-xl items-center gap-2 p-1.5">
+            <span className="mr-2 text-xl text-[var(--accent)]">⌕</span>
+            <input name="symbol" autoComplete="off" placeholder="نام قرارداد، دارایی پایه یا insCode را بنویسید…" className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm outline-none placeholder:text-[var(--text-4)]" />
+            <button className="hero-cta px-5 py-2.5 text-xs font-bold">پیدا کن</button>
+          </form>
+          <div className="mt-3 flex items-center gap-3"><button onClick={onExplore} className="text-[11px] text-[var(--text-3)] transition hover:text-[var(--accent)]">مشاهده نقشه کامل بازار ←</button><span className="text-[9px] text-[var(--text-4)]">میان‌بر جست‌وجو: Ctrl + K</span></div>
           <div className="mt-10 grid max-w-xl grid-cols-3 gap-2">
             <HeroMetric label="قرارداد فعال" value={active} /><HeroMetric label="کل بازار" value={quotes.length} /><HeroMetric label="کل آرشیو" value={instruments.length} />
           </div>

@@ -76,7 +76,7 @@ function AppInner() {
             ) : isError ? (
               <CenterMessage text="خطا در اتصال به سرور" />
             ) : view === 'home' ? (
-              <HomePage instruments={list} onExplore={() => setView('terminal')} onSearch={() => setSearchOpen(true)} />
+              <HomePage instruments={list} onExplore={() => setView('terminal')} onSearch={(query = '') => { setSearch(query); setSearchOpen(true) }} />
             ) : view === 'portfolio' ? (
               <motion.div key="portfolio" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
                 <PortfolioPage instruments={list} onSelect={handleSelect} />
