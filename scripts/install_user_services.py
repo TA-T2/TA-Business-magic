@@ -88,6 +88,8 @@ def main() -> None:
         "ta-metadata.timer": timer("Complete TA option metadata", "4min", "12h"),
         "ta-daily.service": oneshot("active option daily baseline", "sync-daily --active-only --force --concurrency 20 --rate-limit 20"),
         "ta-daily.timer": timer("Refresh active TA option daily candles", "90sec", "10min"),
+        "ta-clean.service": oneshot("incremental tick cleaning", "clean-all --concurrency 12"),
+        "ta-clean.timer": timer("Clean newly downloaded TA ticks", "2min", "15min"),
     }
     for name, content in units.items():
         (UNIT_DIR / name).write_text(content, encoding="utf-8")
@@ -106,6 +108,7 @@ def main() -> None:
             "ta-discovery.timer",
             "ta-metadata.timer",
             "ta-daily.timer",
+            "ta-clean.timer",
         ],
         check=True,
     )
@@ -124,6 +127,10 @@ def main() -> None:
     )
     subprocess.run(
         ["systemctl", "--user", "start", "--no-block", "ta-discovery.service"],
+        check=False,
+    )
+    subprocess.run(
+        ["systemctl", "--user", "start", "--no-block", "ta-clean.service"],
         check=False,
     )
     print(f"Installed {len(units)} units in {UNIT_DIR}")

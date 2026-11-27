@@ -92,6 +92,22 @@ services:
       - DB_PATH=/app/data/registry.db
     restart: on-failure
 
+  clean-live:
+    build:
+      context: .
+    command: ["/bin/sh", "-c", "while true; do python main.py clean-all --concurrency 12; sleep 900; done"]
+    profiles: ["backfill"]
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      - DATA_DIR=/app/data
+      - RAW_DIR=/app/data/raw
+      - CLEAN_DIR=/app/data/clean
+      - DB_PATH=/app/data/registry.db
+    restart: unless-stopped
+
   data-audit:
     build:
       context: .
