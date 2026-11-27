@@ -90,12 +90,12 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
         <table className="w-full min-w-[880px] table-fixed border-collapse font-mono text-[11px]">
           <thead className="sticky top-0 z-10 bg-[var(--surface-2)]">
             <tr>
-              <th colSpan={hasLive ? 4 : 2} className="border-b border-[var(--border)] py-2 text-right text-[10px] font-semibold tracking-wide" style={{ color: 'var(--call)' }}>
-                Call — اختیار خرید
+              <th colSpan={hasLive ? 4 : 2} className="overflow-hidden border-b border-[var(--border)] px-5 py-2 text-center text-[10px] font-semibold" style={{ color: 'var(--call)' }}>
+                <span className="inline-flex max-w-full items-center gap-2 whitespace-nowrap"><bdi>Call</bdi><span>اختیار خرید</span></span>
               </th>
               <th className="border-b border-[var(--border)] py-2 text-center text-[10px] font-semibold text-[var(--text-2)]">Strike</th>
-              <th colSpan={hasLive ? 4 : 2} className="border-b border-[var(--border)] py-2 text-left text-[10px] font-semibold tracking-wide" style={{ color: 'var(--put)' }}>
-                Put — اختیار فروش
+              <th colSpan={hasLive ? 4 : 2} className="overflow-hidden border-b border-[var(--border)] px-5 py-2 text-center text-[10px] font-semibold" style={{ color: 'var(--put)' }}>
+                <span className="inline-flex max-w-full items-center gap-2 whitespace-nowrap"><bdi>Put</bdi><span>اختیار فروش</span></span>
               </th>
             </tr>
             {hasLive && (
