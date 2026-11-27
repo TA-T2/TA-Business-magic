@@ -40,7 +40,7 @@ export function CandleChart({ data }: { data: Candle[] }) {
         horzLines: { color: readVar('--border'), style: 1 },
       },
       rightPriceScale: { borderColor: readVar('--border'), autoScale: true, entireTextOnly: true },
-      timeScale: { borderColor: readVar('--border'), timeVisible: true, rightOffset: 5, barSpacing: 9, minBarSpacing: 3 },
+      timeScale: { borderColor: readVar('--border'), timeVisible: true, rightOffset: 3, barSpacing: 5, minBarSpacing: 1.5 },
       crosshair: {
         vertLine: { color: readVar('--accent'), width: 1, labelBackgroundColor: readVar('--accent') },
         horzLine: { color: readVar('--accent'), width: 1, labelBackgroundColor: readVar('--accent') },

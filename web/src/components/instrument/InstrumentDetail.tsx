@@ -145,7 +145,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
                   ))}
                 </div>
               </div>
-              <div className="h-80 p-2">
+              <div className="h-[26rem] p-2">
                 {candlesLoading ? (
                   <Skeleton className="h-full w-full" />
                 ) : candles?.length ? (
@@ -180,7 +180,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
                     ))}
                 </select>
               </div>
-              <div className="h-36 p-2">
+              <div className="h-64 p-2">
                 {ticksLoading ? (
                   <Skeleton className="h-full w-full" />
                 ) : ticks?.length ? (
