@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 
 from src.crawl.crawler import HEADERS, raw_path
-from src.storage import raw_store
+from src.storage import option_daily_store, raw_store
 from src.utils.logger import get_logger
 from src.utils.settings import settings
 
@@ -34,6 +34,16 @@ class FastResult:
     skipped: int
     failed: int
     instruments: int
+
+
+def _indexed_trading_dates(ins_code: str) -> list[int]:
+    """Return exact traded dates from the complete daily baseline."""
+    return sorted({
+        int(row.get("dEven") or 0)
+        for row in option_daily_store.load(ins_code)
+        if int(row.get("dEven") or 0) > 0
+        and float(row.get("zTotTran") or 0) > 0
+    })
 
 
 async def _fetch_one(
@@ -145,7 +155,14 @@ async def run_all_fast(
             }
 
             for inst in batch:
-                dates = _date_range_for_instrument(inst.expiry_date)
+                # The compact daily baseline is authoritative and already
+                # covers every contract.  Request tick history only for days
+                # where TSETMC reports at least one trade.  Falling back keeps
+                # this command usable before the baseline sync has run.
+                indexed_status = option_daily_store.inspect(inst.ins_code)
+                dates = _indexed_trading_dates(inst.ins_code)
+                if not indexed_status.audited:
+                    dates = _date_range_for_instrument(inst.expiry_date)
                 for d in dates:
                     path = raw_path(inst.ins_code, d)
                     empty_dates = empty_by_instrument[inst.ins_code]
