@@ -19,6 +19,7 @@ env/
 data/raw/
 data/clean/
 data/live/
+data/option_daily/
 graphify-out/
 .claude/
 data/underlying/

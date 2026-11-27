@@ -17,6 +17,7 @@ class DataStatus:
     instruments_with_clean_data: int
     real_raw_days: int
     clean_days: int
+    option_daily_files: int
     empty_day_manifests: int
     resolved_underlyings: int
     underlying_price_files: int
@@ -63,6 +64,7 @@ def collect() -> DataStatus:
     real_raw_days = sum(1 for p in settings.raw_dir.glob("*/*.json.gz") if not p.name.startswith("_"))
     manifests = sum(1 for _ in settings.raw_dir.glob("*/_empty_dates.json.gz"))
     clean_days = sum(1 for _ in settings.clean_dir.glob("*/*.parquet"))
+    option_daily_files = sum(1 for _ in settings.option_daily_dir.glob("*.json.gz")) if settings.option_daily_dir.exists() else 0
     underlying_dir = settings.data_dir / "underlying"
     underlying_files = sum(1 for _ in underlying_dir.glob("*.parquet")) if underlying_dir.exists() else 0
     disk = shutil.disk_usage(settings.data_dir)
@@ -73,6 +75,7 @@ def collect() -> DataStatus:
         instruments_with_clean_data=len(clean_folders),
         real_raw_days=real_raw_days,
         clean_days=clean_days,
+        option_daily_files=option_daily_files,
         empty_day_manifests=manifests,
         resolved_underlyings=resolved,
         underlying_price_files=underlying_files,

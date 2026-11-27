@@ -13,6 +13,7 @@ services:
       - RAW_DIR=/app/data/raw
       - CLEAN_DIR=/app/data/clean
       - LIVE_DIR=/app/data/live
+      - OPTION_DAILY_DIR=/app/data/option_daily
       - DB_PATH=/app/data/registry.db
       - LOG_LEVEL=INFO
     restart: unless-stopped
@@ -35,6 +36,7 @@ services:
       - RAW_DIR=/app/data/raw
       - CLEAN_DIR=/app/data/clean
       - LIVE_DIR=/app/data/live
+      - OPTION_DAILY_DIR=/app/data/option_daily
       - DB_PATH=/app/data/registry.db
     restart: unless-stopped
 
@@ -52,5 +54,6 @@ services:
       - RAW_DIR=/app/data/raw
       - CLEAN_DIR=/app/data/clean
       - LIVE_DIR=/app/data/live
+      - OPTION_DAILY_DIR=/app/data/option_daily
       - DB_PATH=/app/data/registry.db
     restart: on-failure

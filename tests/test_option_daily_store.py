@@ -1,0 +1,14 @@
+from src.storage import option_daily_store
+from src.utils.settings import settings
+
+
+def test_daily_baseline_builds_candles(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "option_daily_dir", tmp_path)
+    option_daily_store.save("123", [
+        {"dEven": 20240101, "zTotTran": 2, "priceFirst": 90, "priceMax": 110, "priceMin": 85, "pClosing": 100, "qTotTran5J": 50},
+        {"dEven": 20240102, "zTotTran": 0, "pClosing": 100},
+    ])
+    candles = option_daily_store.candles("123", "1D")
+    assert len(candles) == 1
+    assert candles[0]["open"] == 90
+    assert candles[0]["close"] == 100

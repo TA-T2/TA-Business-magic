@@ -146,6 +146,12 @@ Beyond the historical tick pipeline, the platform has a live layer:
   price, open interest, and its underlying's current price in one batch call
   per market flow. Run this on a loop (or `--once` from cron) to keep prices
   current; it's independent of the historical tick crawler.
+- **Whole-market snapshot** — the same live worker fetches the complete TSETMC
+  MarketWatch feed in one request (prices, volume, order book, EPS and P/E).
+- **Daily option baseline** — each contract's official daily index is cached
+  first, so daily/weekly/monthly charts remain available even when TSETMC's
+  older per-trade endpoint temporarily returns 500/502. Tick detail is filled
+  independently and can be prioritized from the contract page.
 - **Black-Scholes pricing** (`src/pricing/black_scholes.py`) — theoretical
   price, Greeks (delta/gamma/theta/vega/rho), and implied volatility (solved
   by bisection from the live market price). Flat risk-free rate assumption

@@ -17,6 +17,7 @@ from src.crawl.crawler import Crawler, trading_days_since
 from src.crawl.crawler import HEADERS
 from src.discovery.registry import InstrumentRegistry
 from src.storage import clean_store, raw_store
+from src.storage import option_daily_store
 from src.utils.logger import get_logger
 from src.utils.settings import settings
 
@@ -135,6 +136,7 @@ async def _traded_dates(ins_code: str, expiry_date: int = 0) -> list[int]:
             response = await client.get(url)
             response.raise_for_status()
             rows = response.json().get("closingPriceDaily") or []
+        option_daily_store.save(ins_code, rows)
         dates = sorted({
             int(row.get("dEven") or 0)
             for row in rows

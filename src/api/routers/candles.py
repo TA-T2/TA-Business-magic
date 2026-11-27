@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from src.chain import candles as candle_builder
 from src.chain import tick_chain
 from src.storage import clean_store
+from src.storage import option_daily_store
 
 router = APIRouter(prefix="/candles", tags=["candles"])
 
@@ -18,6 +19,12 @@ async def get_candles(
 ):
     dates = clean_store.list_dates(ins_code)
     if not dates:
+        try:
+            baseline = option_daily_store.candles(ins_code, resolution)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        if baseline:
+            return baseline
         raise HTTPException(status_code=404, detail="no data for this instrument")
 
     s = start or dates[0]
