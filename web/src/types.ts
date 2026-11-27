@@ -159,6 +159,8 @@ export interface Pricing {
   vega?: number
   rho?: number
   note?: string
+  valuation_date?: number | null
+  data_source?: 'live' | 'historical_close'
 }
 
 export interface ChainPricingRow {
