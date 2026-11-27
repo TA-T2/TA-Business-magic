@@ -57,3 +57,21 @@ services:
       - OPTION_DAILY_DIR=/app/data/option_daily
       - DB_PATH=/app/data/registry.db
     restart: on-failure
+
+  daily-sync:
+    build:
+      context: .
+    command: ["python", "main.py", "sync-daily", "--concurrency", "20", "--rate-limit", "20"]
+    profiles: ["baseline"]
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      - DATA_DIR=/app/data
+      - RAW_DIR=/app/data/raw
+      - CLEAN_DIR=/app/data/clean
+      - LIVE_DIR=/app/data/live
+      - OPTION_DAILY_DIR=/app/data/option_daily
+      - DB_PATH=/app/data/registry.db
+    restart: on-failure

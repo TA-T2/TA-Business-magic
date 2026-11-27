@@ -43,7 +43,7 @@ class _RateGate:
 
 async def sync_all(
     *, limit: int | None = None, concurrency: int = 20,
-    rate_limit: float = 20.0, force: bool = False,
+    rate_limit: float = 20.0, force: bool = False, active_only: bool = False,
 ) -> SyncResult:
     """Fetch one official daily-history payload per contract.
 
@@ -52,7 +52,7 @@ async def sync_all(
     """
     registry = InstrumentRegistry()
     await registry.initialize()
-    instruments = await registry.list_all()
+    instruments = await registry.list_all(active_only=active_only)
     if limit:
         instruments = instruments[:limit]
 

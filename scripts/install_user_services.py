@@ -86,6 +86,8 @@ def main() -> None:
         "ta-discovery.timer": timer("Refresh TA option registry", "5min", "12h"),
         "ta-metadata.service": oneshot("static metadata backfill", "backfill-metadata --concurrency 5 --rate-limit 5"),
         "ta-metadata.timer": timer("Complete TA option metadata", "4min", "12h"),
+        "ta-daily.service": oneshot("active option daily baseline", "sync-daily --active-only --force --concurrency 20 --rate-limit 20"),
+        "ta-daily.timer": timer("Refresh active TA option daily candles", "90sec", "10min"),
     }
     for name, content in units.items():
         (UNIT_DIR / name).write_text(content, encoding="utf-8")
@@ -103,6 +105,7 @@ def main() -> None:
             "ta-underlyings.timer",
             "ta-discovery.timer",
             "ta-metadata.timer",
+            "ta-daily.timer",
         ],
         check=True,
     )

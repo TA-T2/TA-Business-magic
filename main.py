@@ -116,7 +116,8 @@ def data_status():
 @click.option("--concurrency", default=20, show_default=True)
 @click.option("--rate-limit", default=20.0, show_default=True, help="Global requests per second")
 @click.option("--force", is_flag=True, help="Replace existing baseline files")
-def sync_daily(limit: int | None, concurrency: int, rate_limit: float, force: bool):
+@click.option("--active-only", is_flag=True, help="Only refresh currently active contracts")
+def sync_daily(limit: int | None, concurrency: int, rate_limit: float, force: bool, active_only: bool):
     """Fetch compact daily OHLCV for every option in one request each."""
     from src.crawl.option_daily_sync import sync_all
     from src.utils.logger import configure_logging
@@ -124,7 +125,7 @@ def sync_daily(limit: int | None, concurrency: int, rate_limit: float, force: bo
 
     configure_logging(settings.log_level)
     settings.ensure_dirs()
-    result = asyncio.run(sync_all(limit=limit, concurrency=concurrency, rate_limit=rate_limit, force=force))
+    result = asyncio.run(sync_all(limit=limit, concurrency=concurrency, rate_limit=rate_limit, force=force, active_only=active_only))
     click.echo(
         f"Done. total={result.total} fetched={result.fetched} with_trades={result.with_trades} "
         f"empty={result.empty} skipped={result.skipped} failed={result.failed}"
