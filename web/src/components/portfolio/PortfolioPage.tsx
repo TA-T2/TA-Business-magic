@@ -87,7 +87,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
   }
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto px-3 py-4 sm:gap-5 sm:p-6">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <span className="kicker mb-1.5 block">اتاق کنترل سرمایه</span>
         <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">هر موقعیت را با قیمت زنده بسنجید؛ وزن هدف را تنظیم کنید و قبل از معامله بعدی، تمرکز ریسک را ببینید.</p></div><span className="live-pill"><i className="live-pulse" /> قیمت‌ها زنده‌اند</span></div>
@@ -148,8 +148,8 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
 
       <div className="glass glass-top-accent rounded-2xl p-4">
         <div className="mb-4"><span className="kicker block">ثبت معامله</span><h3 className="mt-1 text-sm font-bold">موقعیت جدید را به دفتر معاملات اضافه کنید</h3><p className="mt-1 text-[10px] text-[var(--text-4)]">قیمت ورود مبنای محاسبه سود و زیان است؛ قیمت جاری به‌صورت خودکار از بازار خوانده می‌شود.</p></div>
-        <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-          <div className="relative min-w-[220px] flex-1">
+        <form onSubmit={submit} className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(260px,1fr)_auto_96px_128px_auto]">
+          <div className="relative col-span-2 min-w-0 lg:col-span-1">
             <label className="mb-1 block text-[11px] text-[var(--text-3)]">نماد</label>
             <input
               value={picked ? picked.name : search}
@@ -224,7 +224,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
           <button
             type="submit"
             disabled={addPosition.isPending}
-            className="rounded-lg px-5 py-2 text-xs font-bold text-[var(--bg)] disabled:opacity-50"
+            className="col-span-2 rounded-lg px-5 py-2.5 text-xs font-bold text-[var(--bg)] disabled:opacity-50 lg:col-span-1 lg:py-2"
             style={{ background: 'var(--brand-gradient)' }}
           >
             افزودن
@@ -233,7 +233,21 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
         {formError && <p className="mt-2 text-[11px]" style={{ color: 'var(--neg)' }}>{formError}</p>}
       </div>
 
-      <div className="glass glass-top-accent overflow-hidden rounded-2xl">
+      <div className="grid gap-3 md:hidden">
+        {positions.map((p) => (
+          <article key={p.id} className="glass overflow-hidden rounded-2xl p-4">
+            <div className="flex items-start justify-between gap-3">
+              <button className="text-right" onClick={() => { const inst = instruments.find((i) => i.ins_code === p.ins_code); if (inst) onSelect(inst) }}><b className="block text-sm text-[var(--text-1)]">{p.name}</b><span className="mt-1 block text-[9px] text-[var(--text-4)]">سررسید {faDate(p.expiry_date)}</span></button>
+              <div className="text-left"><b className="font-mono text-sm" style={{ color: (p.pnl ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)' }}>{p.pnl_pct != null ? `${p.pnl_pct > 0 ? '+' : ''}${faNum(p.pnl_pct, 1)}٪` : '—'}</b><span className="block text-[9px] text-[var(--text-4)]">سود و زیان {p.pnl != null ? faNum(p.pnl) : '—'}</span></div>
+            </div>
+            <div className="my-3 grid grid-cols-3 gap-2 rounded-xl bg-[var(--surface-2)] p-3 text-center"><Mini label="جهت" value={p.side === 'long' ? 'خرید' : 'فروش'} /><Mini label="ورود" value={faNum(p.entry_price)} /><Mini label="اکنون" value={p.current_price != null ? faNum(p.current_price) : '—'} /></div>
+            <WeightControl value={p.target_weight ?? 0} actual={riskSnapshot.grossExposure ? Math.abs(p.quantity * (p.current_price ?? p.entry_price)) / riskSnapshot.grossExposure * 100 : 0} onCommit={(value) => updateWeight.mutate({ id: p.id, targetWeight: value })} />
+            <button onClick={() => deletePosition.mutate(p.id)} className="mt-3 w-full rounded-lg border border-[var(--border)] py-2 text-[10px] text-[var(--text-3)]">حذف موقعیت</button>
+          </article>
+        ))}
+      </div>
+
+      <div className="glass glass-top-accent hidden overflow-hidden rounded-2xl md:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] font-mono text-xs">
             <thead className="text-[10px] text-[var(--text-3)]" style={{ background: 'var(--surface-2)' }}>
@@ -309,6 +323,10 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
       </div>
     </div>
   )
+}
+
+function Mini({ label, value }: { label: string; value: string }) {
+  return <div><span className="block text-[9px] text-[var(--text-4)]">{label}</span><b className="mt-1 block font-mono text-[11px] text-[var(--text-2)]">{value}</b></div>
 }
 
 function RiskMetric({ label, value, detail, tone }: { label: string; value: string | number; detail?: string; tone?: string }) {
