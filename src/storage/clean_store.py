@@ -5,6 +5,7 @@ Layout:  data/clean/{insCode}/{yyyymmdd}.parquet
 from __future__ import annotations
 
 from pathlib import Path
+import os
 
 import pandas as pd
 
@@ -18,7 +19,12 @@ def clean_path(ins_code: str, date_int: int) -> Path:
 def save(ins_code: str, date_int: int, df: pd.DataFrame) -> Path:
     path = clean_path(ins_code, date_int)
     path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(path, index=False)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        df.to_parquet(temporary, index=False)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
     return path
 
 

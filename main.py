@@ -102,6 +102,24 @@ def compact_raw(dry_run: bool):
     )
 
 
+@cli.command("clean-all")
+@click.option("--concurrency", default=8, show_default=True)
+@click.option("--force", is_flag=True, help="Replace existing parquet files")
+def clean_all(concurrency: int, force: bool):
+    """Repair all missing clean tick files from downloaded raw data."""
+    from src.clean.backfill import run
+    from src.utils.logger import configure_logging
+    from src.utils.settings import settings
+
+    configure_logging(settings.log_level)
+    settings.ensure_dirs()
+    result = asyncio.run(run(concurrency=concurrency, force=force))
+    click.echo(
+        f"Done. total={result.total} cleaned={result.cleaned} skipped={result.skipped} "
+        f"empty={result.empty} failed={result.failed}"
+    )
+
+
 @cli.command("data-status")
 def data_status():
     """Print historical, underlying and live-data coverage as JSON."""
