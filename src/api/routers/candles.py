@@ -17,6 +17,13 @@ async def get_candles(
     start: int | None = Query(None, description="Start date yyyymmdd"),
     end: int | None = Query(None, description="End date yyyymmdd"),
 ):
+    # The official daily index is the canonical complete baseline. Tick files
+    # may still be backfilling, so never let a partial tick set truncate D/W/M.
+    if resolution in {"1D", "1W", "1M"}:
+        baseline = option_daily_store.candles(ins_code, resolution)
+        if baseline:
+            return baseline
+
     dates = clean_store.list_dates(ins_code)
     if not dates:
         try:

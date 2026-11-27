@@ -3,6 +3,10 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd
 
@@ -12,16 +16,54 @@ from src.utils.settings import settings
 def save(ins_code: str, rows: list[dict]) -> None:
     settings.option_daily_dir.mkdir(parents=True, exist_ok=True)
     path = settings.option_daily_dir / f"{ins_code}.json.gz"
-    with gzip.open(path, "wt", encoding="utf-8") as handle:
-        json.dump(rows, handle, ensure_ascii=False, separators=(",", ":"))
+    fd, temporary = tempfile.mkstemp(prefix=f".{ins_code}.", suffix=".tmp", dir=settings.option_daily_dir)
+    os.close(fd)
+    try:
+        with gzip.open(temporary, "wt", encoding="utf-8") as handle:
+            json.dump(rows, handle, ensure_ascii=False, separators=(",", ":"))
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
 
 
 def load(ins_code: str) -> list[dict]:
     path = settings.option_daily_dir / f"{ins_code}.json.gz"
     if not path.exists():
         return []
-    with gzip.open(path, "rt", encoding="utf-8") as handle:
-        return json.load(handle)
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            rows = json.load(handle)
+        return rows if isinstance(rows, list) else []
+    except (OSError, EOFError, json.JSONDecodeError):
+        return []
+
+
+@dataclass(frozen=True)
+class Coverage:
+    files: int
+    with_trades: int
+    empty: int
+    corrupt: int
+
+
+def coverage() -> Coverage:
+    files = with_trades = empty = corrupt = 0
+    if not settings.option_daily_dir.exists():
+        return Coverage(0, 0, 0, 0)
+    for path in settings.option_daily_dir.glob("*.json.gz"):
+        files += 1
+        try:
+            with gzip.open(path, "rt", encoding="utf-8") as handle:
+                rows = json.load(handle)
+            if not isinstance(rows, list):
+                corrupt += 1
+            elif any(float(row.get("zTotTran") or 0) > 0 for row in rows):
+                with_trades += 1
+            else:
+                empty += 1
+        except (OSError, EOFError, json.JSONDecodeError, TypeError, ValueError):
+            corrupt += 1
+    return Coverage(files, with_trades, empty, corrupt)
 
 
 def candles(ins_code: str, resolution: str = "1D") -> list[dict]:

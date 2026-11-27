@@ -12,3 +12,16 @@ def test_daily_baseline_builds_candles(tmp_path, monkeypatch):
     assert len(candles) == 1
     assert candles[0]["open"] == 90
     assert candles[0]["close"] == 100
+
+
+def test_coverage_distinguishes_traded_empty_and_corrupt(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "option_daily_dir", tmp_path)
+    option_daily_store.save("traded", [{"dEven": 20240101, "zTotTran": 1}])
+    option_daily_store.save("empty", [])
+    (tmp_path / "broken.json.gz").write_bytes(b"not-gzip")
+
+    result = option_daily_store.coverage()
+    assert result.files == 3
+    assert result.with_trades == 1
+    assert result.empty == 1
+    assert result.corrupt == 1
