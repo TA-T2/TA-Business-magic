@@ -93,6 +93,7 @@ CREATE TABLE IF NOT EXISTS portfolio_positions (
     entry_price     REAL NOT NULL,     -- premium paid/received per unit
     entry_date      TEXT,
     notes           TEXT,
+    target_weight   REAL DEFAULT 0,
     created_at      TEXT,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
@@ -170,6 +171,12 @@ class InstrumentRegistry:
             }
             if "full_name" not in columns:
                 await db.execute("ALTER TABLE instruments ADD COLUMN full_name TEXT DEFAULT ''")
+            portfolio_columns = {
+                row[1]
+                for row in await (await db.execute("PRAGMA table_info(portfolio_positions)")).fetchall()
+            }
+            if "target_weight" not in portfolio_columns:
+                await db.execute("ALTER TABLE portfolio_positions ADD COLUMN target_weight REAL DEFAULT 0")
             await db.commit()
         logger.info("registry.initialized", db=str(self.db_path))
 

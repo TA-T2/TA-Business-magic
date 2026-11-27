@@ -20,6 +20,7 @@ class Position:
     entry_price: float
     entry_date: str
     notes: str = ""
+    target_weight: float = 0
 
 
 class PortfolioStore:
@@ -55,6 +56,7 @@ class PortfolioStore:
                 entry_price=entry_price,
                 entry_date=entry_date,
                 notes=notes,
+                target_weight=0,
             )
 
     async def list_for_user(self, user_id: int) -> list[Position]:
@@ -69,6 +71,7 @@ class PortfolioStore:
                         id=r["id"], user_id=r["user_id"], ins_code=r["ins_code"], side=r["side"],
                         quantity=r["quantity"], entry_price=r["entry_price"],
                         entry_date=r["entry_date"] or "", notes=r["notes"] or "",
+                        target_weight=r["target_weight"] or 0,
                     )
                     for r in rows
                 ]
@@ -78,6 +81,15 @@ class PortfolioStore:
         async with self._connect() as db:
             cursor = await db.execute(
                 "DELETE FROM portfolio_positions WHERE id=? AND user_id=?", (position_id, user_id)
+            )
+            await db.commit()
+            return cursor.rowcount > 0
+
+    async def update_weight(self, position_id: int, user_id: int, target_weight: float) -> bool:
+        async with self._connect() as db:
+            cursor = await db.execute(
+                "UPDATE portfolio_positions SET target_weight=? WHERE id=? AND user_id=?",
+                (target_weight, position_id, user_id),
             )
             await db.commit()
             return cursor.rowcount > 0
@@ -93,4 +105,5 @@ class PortfolioStore:
                     id=r["id"], user_id=r["user_id"], ins_code=r["ins_code"], side=r["side"],
                     quantity=r["quantity"], entry_price=r["entry_price"],
                     entry_date=r["entry_date"] or "", notes=r["notes"] or "",
+                    target_weight=r["target_weight"] or 0,
                 )
