@@ -43,8 +43,8 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
           onSubmit={submit}
           className="glass glass-top-accent w-[340px] rounded-2xl p-5"
         >
-          <h2 className="heading-brand mb-1 text-lg">{mode === 'login' ? 'ورود' : 'ثبت‌نام'}</h2>
-          <p className="mb-4 text-[11px] text-[var(--text-3)]">برای ساخت پورتفولیو و پیگیری سود و زیان وارد شوید</p>
+          <h2 className="heading-brand mb-1 text-lg">{mode === 'login' ? 'خوش برگشتید' : 'حساب خودتان را بسازید'}</h2>
+          <p className="mb-4 text-[11px] leading-6 text-[var(--text-3)]">موقعیت‌ها، وزن هدف و سود و زیان شما فقط در حساب خودتان نگه‌داری می‌شود.</p>
 
           {mode === 'register' && (
             <Field label="نام نمایشی" value={displayName} onChange={setDisplayName} placeholder="مثلاً رامین" />

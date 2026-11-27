@@ -28,16 +28,16 @@ export function HomePage({ instruments, onExplore, onSearch }: { instruments: In
       <div className="relative z-10 grid items-center gap-10 lg:grid-cols-[1.05fr_.95fr]">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface-1)]/70 px-3 py-1.5 text-[10px] text-[var(--text-2)]">
-            <span className="live-pulse" /> دیده‌بان بازار · به‌روزرسانی خودکار هر دو دقیقه
+            <span className="live-pulse" /> بازار وصل است؛ قیمت‌ها هر دو دقیقه تازه می‌شوند
           </div>
-          <h1 className="max-w-2xl text-4xl font-black leading-[1.35] md:text-6xl">بازار اختیار را<br/><span className="heading-brand">قبل از حرکتش ببین.</span></h1>
-          <p className="mt-5 max-w-xl text-sm leading-8 text-[var(--text-2)]">ترمینال تحلیل اختیار معامله ایران؛ قیمت زنده، ارزش‌گذاری، یونانی‌ها، واگرایی با دارایی پایه و ساخت پورتفولیو—در یک نمای واحد.</p>
+          <h1 className="max-w-2xl text-4xl font-black leading-[1.35] md:text-6xl">قبل از معامله،<br/><span className="heading-brand">تصویر کامل را ببینید.</span></h1>
+          <p className="mt-5 max-w-xl text-sm leading-8 text-[var(--text-2)]">قیمت اختیار را تنها نبینید. حرکت سهم پایه، ارزش نظری، نوسان ضمنی و ریسک موقعیت را کنار هم بگذارید؛ بعد تصمیم بگیرید.</p>
           <form onSubmit={submitSearch} className="hero-search mt-8 flex max-w-xl items-center gap-2 p-1.5">
             <span className="mr-2 text-xl text-[var(--accent)]">⌕</span>
             <input name="symbol" autoComplete="off" placeholder="نام قرارداد، دارایی پایه یا insCode را بنویسید…" className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm outline-none placeholder:text-[var(--text-4)]" />
-            <button className="hero-cta px-5 py-2.5 text-xs font-bold">پیدا کن</button>
+            <button className="hero-cta px-5 py-2.5 text-xs font-bold">بازش کن</button>
           </form>
-          <div className="mt-3 flex items-center gap-3"><button onClick={onExplore} className="text-[11px] text-[var(--text-3)] transition hover:text-[var(--accent)]">مشاهده نقشه کامل بازار ←</button><span className="text-[9px] text-[var(--text-4)]">میان‌بر جست‌وجو: Ctrl + K</span></div>
+          <div className="mt-3 flex items-center gap-3"><button onClick={onExplore} className="text-[11px] text-[var(--text-3)] transition hover:text-[var(--accent)]">رفتن به نمای بازار ←</button><span className="text-[9px] text-[var(--text-4)]">برای جست‌وجوی سریع Ctrl + K بزنید</span></div>
           <div className="mt-10 grid max-w-xl grid-cols-3 gap-2">
             <HeroMetric label="قرارداد فعال" value={active} /><HeroMetric label="کل بازار" value={quotes.length} /><HeroMetric label="کل آرشیو" value={instruments.length} />
           </div>
@@ -56,10 +56,20 @@ export function HomePage({ instruments, onExplore, onSearch }: { instruments: In
       </div>
     </section>
 
-    <section className="px-5 pb-12 md:px-10 lg:px-14"><div className="feature-rail"><Feature n="01" title="ارزش‌گذاری چندلایه" text="قیمت بازار، Black–Scholes، IV و Greeks را کنار هم بخوانید."/><Feature n="02" title="واگرایی هوشمند" text="حرکت سهم پایه و اختیار را مقایسه کنید و lag را سریع ببینید."/><Feature n="03" title="پورتفولیوی سناریومحور" text="سود و زیان، تخصیص و ریسک موقعیت‌ها را به شکل بصری مدیریت کنید."/></div></section>
+    <section className="px-5 pb-10 md:px-10 lg:px-14"><div className="feature-rail"><Feature n="01" title="قیمت را در خلأ نبینید" text="قیمت بازار، بلک–شولز، نوسان ضمنی و یونانی‌ها کنار هم قرار می‌گیرند."/><Feature n="02" title="حرکت جا‌مانده را پیدا کنید" text="بازده سهم و اختیار روی یک محور مقایسه می‌شود تا واگرایی پنهان نماند."/><Feature n="03" title="ریسک را قبل از سود ببینید" text="وزن موقعیت‌ها، تمرکز دارایی و سود و زیان زنده در پورتفولیو دیده می‌شود."/></div></section>
+
+    <section className="px-5 pb-14 md:px-10 lg:px-14">
+      <div className="insight-band">
+        <div><span className="kicker">از داده تا تصمیم</span><h2 className="mt-2 text-2xl font-black">سه سؤال ساده، قبل از هر معامله</h2><p className="mt-3 max-w-lg text-xs leading-7 text-[var(--text-3)]">این ترمینال قرار نیست به‌جای شما تصمیم بگیرد. داده‌های پراکنده را جمع می‌کند تا پاسخ سه سؤال روشن باشد.</p></div>
+        <div className="decision-grid"><Decision n="۱" title="الان چه خبر است؟" text="قیمت، حجم، دفتر سفارش و حرکت دارایی پایه"/><Decision n="۲" title="قرارداد چقدر می‌ارزد؟" text="قیمت نظری، IV، دلتا، تتا و فاصله تا سررسید"/><Decision n="۳" title="اگر اشتباه کنم چه؟" text="سناریوی سود و زیان، وزن هدف و تمرکز پورتفولیو"/></div>
+      </div>
+    </section>
+
+    <footer className="site-footer px-5 py-8 md:px-10 lg:px-14"><div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between"><div><b className="heading-brand text-lg">اختیار</b><p className="mt-1 text-[10px] text-[var(--text-4)]">ابزار تحلیل است، نه توصیه خرید و فروش. تصمیم نهایی و مدیریت ریسک با شماست.</p></div><div className="flex flex-wrap gap-5 text-[10px] text-[var(--text-3)]"><button onClick={onExplore}>نمای بازار</button><button onClick={() => onSearch('')}>جست‌وجوی قرارداد</button><span>داده بازار: TSETMC</span></div></div></footer>
   </div>
 }
 
 function HeroMetric({label,value}:{label:string;value:number}) { return <div className="border-r border-[var(--border)] pr-3 first:border-0 first:pr-0"><b className="block font-mono text-xl text-[var(--text-1)]">{faNum(value)}</b><span className="text-[9px] text-[var(--text-3)]">{label}</span></div> }
 function PulseCard({symbol,price,yesterday}:{symbol:string;price:number;yesterday:number}) { const pct=yesterday?(price/yesterday-1)*100:0; return <div className="bg-[var(--surface-1)] p-3"><span className="text-[10px] text-[var(--text-3)]">{symbol}</span><b className="mt-2 block font-mono text-sm">{faNum(price)}</b><small className="font-mono" style={{color:pct>=0?'var(--pos)':'var(--neg)'}}>{pct>=0?'+':''}{pct.toFixed(1)}٪</small></div> }
 function Feature({n,title,text}:{n:string;title:string;text:string}) { return <div className="feature-cell"><span className="font-mono text-[10px] text-[var(--accent)]">{n}</span><b className="mt-4 block text-base">{title}</b><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">{text}</p></div> }
+function Decision({n,title,text}:{n:string;title:string;text:string}) { return <div className="decision-card"><span>{n}</span><div><b>{title}</b><p>{text}</p></div></div> }

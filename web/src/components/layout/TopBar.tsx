@@ -42,7 +42,7 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
         </div>
         <div className="hidden leading-tight sm:block">
           <div className="heading-brand text-base">اختیار</div>
-          <div className="kicker">Options Terminal</div>
+          <div className="kicker">تصمیم روشن‌تر</div>
         </div>
       </motion.div>
 
@@ -59,7 +59,7 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
               color: view === v ? 'var(--accent)' : 'var(--text-3)',
             }}
           >
-            {v === 'home' ? 'خانه' : v === 'terminal' ? 'ترمینال' : 'پورتفولیو'}
+            {v === 'home' ? 'خانه' : v === 'terminal' ? 'بازار' : 'پورتفولیو'}
           </button>
         ))}
       </nav>
