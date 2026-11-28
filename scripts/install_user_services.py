@@ -9,9 +9,23 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from src.utils.settings import settings
+
+
 UNIT_DIR = Path.home() / ".config" / "systemd" / "user"
+
+
+def mount_preflight() -> str | None:
+    result = subprocess.run(
+        ["findmnt", "-no", "UUID", "--target", str(settings.data_dir)],
+        capture_output=True, text=True,
+    )
+    uuid = result.stdout.strip()
+    if not uuid:
+        return None
+    return f'ExecStartPre={sys.executable} {ROOT / "scripts" / "ensure_data_mount.py"} "{settings.data_dir}" {uuid}'
 
 
 def service(name: str, command: str, *, restart: bool = True, nice: bool = False) -> str:
@@ -24,9 +38,11 @@ def service(name: str, command: str, *, restart: bool = True, nice: bool = False
         "[Service]",
         "Type=simple",
         f"WorkingDirectory={ROOT}",
-        f"ExecStart={sys.executable} {ROOT / 'main.py'} {command}",
-        "Environment=PYTHONUNBUFFERED=1",
     ]
+    preflight = mount_preflight()
+    if preflight:
+        lines.append(preflight)
+    lines.extend([f"ExecStart={sys.executable} {ROOT / 'main.py'} {command}", "Environment=PYTHONUNBUFFERED=1"])
     if restart:
         lines.extend(["Restart=always", "RestartSec=10"])
     if nice:
@@ -45,9 +61,11 @@ def oneshot(name: str, command: str, nice: bool = True) -> str:
         "[Service]",
         "Type=oneshot",
         f"WorkingDirectory={ROOT}",
-        f"ExecStart={sys.executable} {ROOT / 'main.py'} {command}",
-        "Environment=PYTHONUNBUFFERED=1",
     ]
+    preflight = mount_preflight()
+    if preflight:
+        lines.append(preflight)
+    lines.extend([f"ExecStart={sys.executable} {ROOT / 'main.py'} {command}", "Environment=PYTHONUNBUFFERED=1"])
     if nice:
         lines.extend(["Nice=10", "IOSchedulingClass=best-effort", "IOSchedulingPriority=6"])
     lines.append("")
