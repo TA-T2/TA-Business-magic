@@ -1,126 +1,87 @@
+x-app: &app
+  build:
+    context: .
+  image: ta-options-platform:local
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    DATA_DIR: /app/data
+    RAW_DIR: /app/data/raw
+    CLEAN_DIR: /app/data/clean
+    LIVE_DIR: /app/data/live
+    OPTION_DAILY_DIR: /app/data/option_daily
+    DB_PATH: /app/data/registry.db
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
+  volumes:
+    - type: bind
+      source: ${HOST_DATA_DIR:-./data}
+      target: /app/data
+  init: true
+  stop_grace_period: 30s
+  restart: unless-stopped
+
 services:
   api:
-    build:
-      context: .
+    <<: *app
+    command: ["python", "main.py", "serve", "--host", "0.0.0.0", "--port", "8000"]
     ports:
-      - "8000:8000"
-    volumes:
-      - ./data:/app/data
-    env_file:
-      - .env
-    environment:
-      - DATA_DIR=/app/data
-      - RAW_DIR=/app/data/raw
-      - CLEAN_DIR=/app/data/clean
-      - LIVE_DIR=/app/data/live
-      - OPTION_DAILY_DIR=/app/data/option_daily
-      - DB_PATH=/app/data/registry.db
-      - LOG_LEVEL=INFO
-    restart: unless-stopped
+      - "${API_PORT:-8000}:8000"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health/data"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/data', timeout=5)"]
       interval: 30s
-      timeout: 5s
-      retries: 3
+      timeout: 8s
+      retries: 5
+      start_period: 20s
 
   live:
-    build:
-      context: .
+    <<: *app
     command: ["python", "main.py", "live-update", "--interval-seconds", "120"]
-    volumes:
-      - ./data:/app/data
-    env_file:
-      - .env
+
+  daily:
+    <<: *app
     environment:
-      - DATA_DIR=/app/data
-      - RAW_DIR=/app/data/raw
-      - CLEAN_DIR=/app/data/clean
-      - LIVE_DIR=/app/data/live
-      - OPTION_DAILY_DIR=/app/data/option_daily
-      - DB_PATH=/app/data/registry.db
-    restart: unless-stopped
+      <<: *app-env
+      INITIAL_DELAY: 90
+    command: ["/app/scripts/run_periodic.sh", "600", "python", "main.py", "sync-daily", "--active-only", "--force", "--concurrency", "20", "--rate-limit", "20"]
+
+  clean:
+    <<: *app
+    environment:
+      <<: *app-env
+      INITIAL_DELAY: 120
+    command: ["/app/scripts/run_periodic.sh", "900", "python", "main.py", "clean-all", "--concurrency", "12"]
+
+  discovery:
+    <<: *app
+    environment:
+      <<: *app-env
+      INITIAL_DELAY: 300
+    command: ["/app/scripts/run_periodic.sh", "43200", "python", "main.py", "discover", "--concurrency", "5", "--rate-limit", "5"]
+
+  metadata:
+    <<: *app
+    environment:
+      <<: *app-env
+      INITIAL_DELAY: 240
+    command: ["/app/scripts/run_periodic.sh", "43200", "python", "main.py", "backfill-metadata", "--concurrency", "5", "--rate-limit", "5"]
+
+  underlyings:
+    <<: *app
+    environment:
+      <<: *app-env
+      INITIAL_DELAY: 180
+    command: ["/app/scripts/run_periodic.sh", "43200", "python", "main.py", "sync-underlyings", "--concurrency", "5", "--rate-limit", "5", "--force"]
 
   backfill:
-    build:
-      context: .
+    <<: *app
+    profiles: ["backfill"]
     command: ["python", "main.py", "sync-full", "--concurrency", "12", "--rate-limit", "2"]
-    profiles: ["backfill"]
-    volumes:
-      - ./data:/app/data
-    env_file:
-      - .env
-    environment:
-      - DATA_DIR=/app/data
-      - RAW_DIR=/app/data/raw
-      - CLEAN_DIR=/app/data/clean
-      - LIVE_DIR=/app/data/live
-      - OPTION_DAILY_DIR=/app/data/option_daily
-      - DB_PATH=/app/data/registry.db
     restart: on-failure
 
-  daily-sync:
-    build:
-      context: .
-    command: ["python", "main.py", "sync-daily", "--concurrency", "20", "--rate-limit", "20"]
-    profiles: ["baseline"]
-    volumes:
-      - ./data:/app/data
-    env_file:
-      - .env
-    environment:
-      - DATA_DIR=/app/data
-      - RAW_DIR=/app/data/raw
-      - CLEAN_DIR=/app/data/clean
-      - LIVE_DIR=/app/data/live
-      - OPTION_DAILY_DIR=/app/data/option_daily
-      - DB_PATH=/app/data/registry.db
-    restart: on-failure
-
-  clean-repair:
-    build:
-      context: .
-    command: ["python", "main.py", "clean-all", "--concurrency", "8"]
-    profiles: ["repair"]
-    volumes:
-      - ./data:/app/data
-    env_file:
-      - .env
-    environment:
-      - DATA_DIR=/app/data
-      - RAW_DIR=/app/data/raw
-      - CLEAN_DIR=/app/data/clean
-      - DB_PATH=/app/data/registry.db
-    restart: on-failure
-
-  clean-live:
-    build:
-      context: .
-    command: ["/bin/sh", "-c", "while true; do python main.py clean-all --concurrency 12; sleep 900; done"]
-    profiles: ["backfill"]
-    volumes:
-      - ./data:/app/data
-    env_file:
-      - .env
-    environment:
-      - DATA_DIR=/app/data
-      - RAW_DIR=/app/data/raw
-      - CLEAN_DIR=/app/data/clean
-      - DB_PATH=/app/data/registry.db
-    restart: unless-stopped
-
-  data-audit:
-    build:
-      context: .
-    command: ["python", "main.py", "audit-daily", "--concurrency", "8"]
+  audit:
+    <<: *app
     profiles: ["audit"]
-    volumes:
-      - ./data:/app/data
-    env_file:
-      - .env
-    environment:
-      - DATA_DIR=/app/data
-      - RAW_DIR=/app/data/raw
-      - CLEAN_DIR=/app/data/clean
-      - OPTION_DAILY_DIR=/app/data/option_daily
-      - DB_PATH=/app/data/registry.db
+    command: ["python", "main.py", "audit-daily", "--concurrency", "8"]
     restart: "no"

@@ -61,7 +61,28 @@ docker compose up --build   # Docker >= v23
 docker-compose up --build
 ```
 
-The image build is multi-stage — it builds the React frontend (`web/`) with Node internally and bundles the result into the Python API image, so no separate frontend step is needed.
+برای نگهداری داده روی دیسک اصلی، مسیر میزبان را در `.env` تنظیم کنید:
+
+```bash
+HOST_DATA_DIR=/absolute/path/to/TA-data
+```
+
+دستور `docker compose up -d --build` سرویس‌های API، به‌روزرسانی زنده، کندل روزانه، پاک‌سازی تیک، کشف قرارداد، metadata و تاریخچه دارایی پایه را اجرا می‌کند. دریافت سنگین کل ریزمعاملات به‌صورت اختیاری اجرا می‌شود:
+
+```bash
+docker compose --profile backfill up -d
+```
+
+برای بررسی وضعیت:
+
+```bash
+docker compose ps
+docker compose logs -f api live
+```
+
+نسخه Docker و سرویس‌های systemd یک دیتابیس مشترک دارند؛ این دو روش را هم‌زمان اجرا نکنید. برای اجرای کامل Docker ابتدا سرویس‌های محلی را متوقف کنید.
+
+ساخت image چندمرحله‌ای است؛ React داخل مرحله Node ساخته و همراه API پایتون بسته‌بندی می‌شود، بنابراین فرانت‌اند به کانتینر جدا نیاز ندارد.
 
 API: `http://localhost:8000`  
 UI: `http://localhost:8000`  
