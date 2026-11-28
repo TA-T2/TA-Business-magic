@@ -63,6 +63,23 @@ export function HomePage({ instruments, onExplore, onSearch }: { instruments: In
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><WorkspaceCard n="۰۱" title="کشف قرارداد" text="جست‌وجو بین نماد، دارایی پایه و سررسید"/><WorkspaceCard n="۰۲" title="سنجش ارزش" text="مقایسه بلک‌شولز، مدل دوجمله‌ای و قیمت بازار"/><WorkspaceCard n="۰۳" title="انتخاب سناریو" text="رتبه‌بندی استراتژی‌ها با توضیح ریسک"/><WorkspaceCard n="۰۴" title="کنترل سرمایه" text="وزن هدف، تمرکز و سررسیدهای نزدیک"/></div>
     </section>
 
+    <section className="px-5 pb-12 md:px-10 lg:px-14">
+      <div className="mb-6 text-center"><span className="kicker">مسیر یک تصمیم روشن</span><h2 className="mt-2 text-xl font-black">چهار ایستگاه، از جست‌وجو تا کنترل ریسک</h2></div>
+      <div className="analysis-timeline">
+        <TimelineStep n="۱" title="دارایی را پیدا کنید" text="با نام نماد، دارایی پایه یا کد بورسی" />
+        <TimelineStep n="۲" title="زنجیره را بخوانید" text="قیمت اعمال، سررسید و عمق سفارش‌ها" />
+        <TimelineStep n="۳" title="ارزش را بسنجید" text="مدل‌های قیمت‌گذاری، یونانی‌ها و واگرایی" />
+        <TimelineStep n="۴" title="ریسک را بچینید" text="سود و زیان، وزن هدف و تمرکز سرمایه" />
+      </div>
+    </section>
+
+    <section className="trust-band mx-5 mb-14 md:mx-10 lg:mx-14">
+      <div><span className="kicker">پوشش واقعی داده</span><h2 className="mt-2 text-xl font-black">عددی که می‌بینید، از آرشیو و دیده‌بان می‌آید</h2><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">وضعیت پوشش، زمان آخرین دریافت و نبود داده از خود داده جدا نمایش داده می‌شود.</p></div>
+      <TrustMetric value={instruments.length} label="قرارداد ثبت‌شده" />
+      <TrustMetric value={new Set(instruments.map((i) => i.underlying).filter(Boolean)).size} label="دارایی پایه" />
+      <TrustMetric value={active} label="قرارداد فعال" />
+    </section>
+
     <section className="px-5 pb-14 md:px-10 lg:px-14">
       <div className="insight-band">
         <div><span className="kicker">از داده تا تصمیم</span><h2 className="mt-2 text-2xl font-black">سه سؤال ساده، قبل از هر معامله</h2><p className="mt-3 max-w-lg text-xs leading-7 text-[var(--text-3)]">این ترمینال قرار نیست به‌جای شما تصمیم بگیرد. داده‌های پراکنده را جمع می‌کند تا پاسخ سه سؤال روشن باشد.</p></div>
@@ -79,3 +96,5 @@ function PulseCard({symbol,price,yesterday}:{symbol:string;price:number;yesterda
 function Feature({n,title,text}:{n:string;title:string;text:string}) { return <div className="feature-cell"><span className="font-mono text-[10px] text-[var(--accent)]">{n}</span><b className="mt-4 block text-base">{title}</b><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">{text}</p></div> }
 function Decision({n,title,text}:{n:string;title:string;text:string}) { return <div className="decision-card"><span>{n}</span><div><b>{title}</b><p>{text}</p></div></div> }
 function WorkspaceCard({n,title,text}:{n:string;title:string;text:string}) { return <div className="glass rounded-2xl p-4"><span className="font-mono text-[10px] text-[var(--accent)]">{n}</span><b className="mt-5 block text-sm">{title}</b><p className="mt-2 text-[10px] leading-5 text-[var(--text-3)]">{text}</p></div> }
+function TimelineStep({n,title,text}:{n:string;title:string;text:string}) { return <div className="timeline-step"><span>{n}</span><b>{title}</b><p>{text}</p></div> }
+function TrustMetric({value,label}:{value:number;label:string}) { return <div className="trust-metric"><b>{faNum(value)}</b><span>{label}</span></div> }

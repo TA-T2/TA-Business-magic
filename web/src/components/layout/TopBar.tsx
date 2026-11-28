@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import type { Instrument } from '../../types'
 import { useMemo, useState } from 'react'
 
-type View = 'home' | 'terminal' | 'portfolio' | 'account'
+type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'account'
 
 interface Props {
   instruments: Instrument[]
@@ -49,7 +49,7 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
       <div className="relative z-10 hidden h-8 w-px flex-shrink-0 bg-gradient-to-b from-transparent via-[var(--border-strong)] to-transparent sm:block" />
 
       <nav className="relative z-10 flex flex-shrink-0 gap-1">
-        {(['home', 'terminal', 'portfolio', ...(user ? ['account' as const] : [])] as View[]).map((v) => (
+        {(['home', 'overview', 'terminal', 'portfolio', ...(user ? ['account' as const] : [])] as View[]).map((v) => (
           <button
             key={v}
             onClick={() => onViewChange(v)}
@@ -59,7 +59,7 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
               color: view === v ? 'var(--accent)' : 'var(--text-3)',
             }}
           >
-            {v === 'home' ? 'خانه' : v === 'terminal' ? 'بازار' : v === 'portfolio' ? 'پورتفولیو' : 'حساب من'}
+            {v === 'home' ? 'خانه' : v === 'overview' ? 'نبض بازار' : v === 'terminal' ? 'قراردادها' : v === 'portfolio' ? 'پورتفولیو' : 'حساب من'}
           </button>
         ))}
       </nav>
@@ -85,12 +85,12 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
           <div className="flex items-center gap-2">
             <button
               onClick={() => onViewChange('account')}
+              aria-label="پنل کاربری"
               className="flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-bold"
               style={{ background: 'var(--brand-gradient)', color: 'var(--bg)' }}
               title={user.email}
             >
               {user.display_name.slice(0, 1).toUpperCase()}
-              aria-label="پنل کاربری"
             </button>
             <button
               onClick={logout}
