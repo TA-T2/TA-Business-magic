@@ -267,6 +267,7 @@ function EmptyChart({ icon, title, subtitle, actionLabel, onAction }: { icon: st
 
 function QualityPanel({ inst, raw, clean, dailyDays, dailyStatus, tickExpected, tickAudited, tickCoverage }: { inst: Instrument; raw: number; clean: number; dailyDays: number; dailyStatus?: string; tickExpected: number; tickAudited: number; tickCoverage: number }) {
   const rate = raw ? Math.round((clean / raw) * 100) : 0
+  const metadata = { insCode: inst.ins_code, symbol: inst.name, underlying: inst.underlying || null, contractType: inst.contract_type, strike: inst.strike, expiryDate: inst.expiry_date, contractSize: inst.lot_size, rawDays: raw, cleanDays: clean, tickExpectedDays: tickExpected, tickAuditedDays: tickAudited, tickCoveragePct: tickCoverage }
   return (
     <div className="p-6">
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -276,25 +277,17 @@ function QualityPanel({ inst, raw, clean, dailyDays, dailyStatus, tickExpected, 
         <QCard label="کندل رسمی روزانه" value={faNum(dailyDays)} color={dailyStatus === 'corrupt' ? 'var(--neg)' : 'var(--pos)'} />
         <QCard label="ممیزی ریزمعامله" value={`${faNum(tickCoverage, 0)}٪`} color={tickCoverage >= 100 ? 'var(--pos)' : 'var(--accent-2)'} />
       </div>
-      <pre className="glass whitespace-pre-wrap rounded-2xl p-5 font-mono text-xs leading-7 text-[var(--text-2)]">
-        {`ins_code:       ${inst.ins_code}
-نام:            ${inst.name}
-دارایی پایه:    ${inst.underlying || '—'}
-نوع:            ${inst.contract_type}
-Strike:         ${inst.strike || '—'}
-سررسید:         ${faDate(inst.expiry_date)}
-اندازه قرارداد: ${inst.lot_size}
-
-روزهای raw:     ${raw}
-روزهای clean:   ${clean}
-نرخ تبدیل:      ${rate}٪
-روزهای مورد انتظار تیک: ${tickExpected}
-روزهای بررسی‌شده تیک:   ${tickAudited}
-پوشش ممیزی تیک:         ${tickCoverage}٪`}
-      </pre>
+      <div className="quality-layout">
+        <section className="quality-ring-panel"><div className="quality-ring" style={{'--quality':`${rate}%`} as React.CSSProperties}><b>{faNum(rate)}٪</b><span>تبدیل پاک</span></div><div><b>تطبیق داده خام و پاک</b><p>{faNum(clean)} روز پاک از {faNum(raw)} روز خام آماده استفاده در نمودار است.</p></div></section>
+        <section className="metadata-grid"><Meta label="کد ابزار" value={inst.ins_code}/><Meta label="نماد" value={inst.name}/><Meta label="دارایی پایه" value={inst.underlying||'—'}/><Meta label="نوع قرارداد" value={inst.contract_type==='call'?'اختیار خرید':'اختیار فروش'}/><Meta label="قیمت اعمال" value={faNum(inst.strike)}/><Meta label="سررسید" value={faDate(inst.expiry_date)}/><Meta label="اندازه قرارداد" value={faNum(inst.lot_size)}/><Meta label="وضعیت روزانه" value={dailyStatus==='has_trades'?'دارای معامله':dailyStatus==='no_reported_trades'?'بدون معامله گزارش‌شده':dailyStatus==='corrupt'?'نیازمند بازسازی':'در انتظار ممیزی'}/></section>
+      </div>
+      <div className="mt-4"><div className="mb-2 flex justify-between text-[9px] text-[var(--text-3)]"><span>ممیزی ریزمعامله</span><b className="font-mono text-[var(--accent)]">{faNum(tickAudited)} از {faNum(tickExpected)} روز</b></div><div className="h-2 overflow-hidden rounded-full bg-[var(--surface-3)]"><i className="block h-full rounded-full bg-[var(--accent)]" style={{width:`${Math.min(100,tickCoverage)}%`}}/></div></div>
+      <details className="raw-metadata mt-4"><summary>مشاهده متادیتای خام</summary><pre dir="ltr">{JSON.stringify(metadata,null,2)}</pre></details>
     </div>
   )
 }
+
+function Meta({label,value}:{label:string;value:string}) { return <div><span>{label}</span><b>{value}</b></div> }
 
 function QCard({ label, value, color }: { label: string; value: string; color?: string }) {
   return (

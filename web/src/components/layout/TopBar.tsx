@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import type { Instrument } from '../../types'
 import { useMemo, useState } from 'react'
 
-type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'account'
+type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'data' | 'learn' | 'account'
 
 interface Props {
   instruments: Instrument[]
@@ -48,8 +48,8 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
 
       <div className="relative z-10 hidden h-8 w-px flex-shrink-0 bg-gradient-to-b from-transparent via-[var(--border-strong)] to-transparent sm:block" />
 
-      <nav className="relative z-10 flex flex-shrink-0 gap-1">
-        {(['home', 'overview', 'terminal', 'portfolio', ...(user ? ['account' as const] : [])] as View[]).map((v) => (
+      <nav className="nav-scroller relative z-10 flex flex-shrink-0 gap-1 overflow-x-auto">
+        {(['home', 'overview', 'terminal', 'portfolio', 'data', 'learn', ...(user ? ['account' as const] : [])] as View[]).map((v) => (
           <button
             key={v}
             onClick={() => onViewChange(v)}
@@ -59,7 +59,7 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
               color: view === v ? 'var(--accent)' : 'var(--text-3)',
             }}
           >
-            {v === 'home' ? 'خانه' : v === 'overview' ? 'نبض بازار' : v === 'terminal' ? 'قراردادها' : v === 'portfolio' ? 'پورتفولیو' : 'حساب من'}
+            {v === 'home' ? 'خانه' : v === 'overview' ? 'نبض بازار' : v === 'terminal' ? 'بازار و اسکرینر' : v === 'portfolio' ? 'پورتفولیو' : v === 'data' ? 'وضعیت داده' : v === 'learn' ? 'راهنمای اختیار' : 'حساب من'}
           </button>
         ))}
       </nav>

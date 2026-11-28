@@ -12,9 +12,11 @@ import { HomePage } from './components/home/HomePage'
 import { SearchPalette } from './components/search/SearchPalette'
 import { AccountPage } from './components/account/AccountPage'
 import { MarketOverview } from './components/overview/MarketOverview'
+import { DataStatusPage } from './components/data/DataStatusPage'
+import { OptionsGuide } from './components/learn/OptionsGuide'
 import type { Instrument } from './types'
 
-type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'account'
+type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'data' | 'learn' | 'account'
 
 function AppInner() {
   const { data: instruments, isLoading, isError } = useInstruments()
@@ -83,7 +85,7 @@ function AppInner() {
             ) : isError ? (
               <CenterMessage text="خطا در اتصال به سرور" />
             ) : view === 'home' ? (
-              <HomePage instruments={list} onExplore={() => setView('terminal')} onSearch={(query = '') => { setSearch(query); setSearchOpen(true) }} />
+              <HomePage instruments={list} onExplore={() => setView('terminal')} onLearn={() => setView('learn')} onSearch={(query = '') => { setSearch(query); setSearchOpen(true) }} />
             ) : view === 'portfolio' ? (
               <motion.div key="portfolio" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
                 <PortfolioPage instruments={list} onSelect={handleSelect} />
@@ -92,6 +94,10 @@ function AppInner() {
               <motion.div key="account" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><AccountPage onPortfolio={() => setView('portfolio')} onMarket={() => handleViewChange('terminal')} /></motion.div>
             ) : view === 'overview' ? (
               <motion.div key="overview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><MarketOverview instruments={list} onSelect={handleSelect} onExplore={() => setView('terminal')} /></motion.div>
+            ) : view === 'data' ? (
+              <motion.div key="data" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><DataStatusPage instruments={list} /></motion.div>
+            ) : view === 'learn' ? (
+              <motion.div key="learn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><OptionsGuide onExplore={() => setView('terminal')} /></motion.div>
             ) : selected ? (
               <motion.div key={selected.ins_code} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="h-full">
                 <InstrumentDetail inst={selected} instruments={list} onSelect={setSelected} />

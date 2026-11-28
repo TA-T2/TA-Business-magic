@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { Instrument } from '../../types'
 import { aggregateByUnderlying } from '../../lib/aggregate'
 import { Heatmap } from '../heatmap/Heatmap'
@@ -8,6 +8,10 @@ import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { useDataCoverage, useMarketQuotes, useRefreshMarket } from '../../hooks/useApi'
 
 export function Dashboard({ instruments, onSelectUnderlying }: { instruments: Instrument[]; onSelectUnderlying: (u: string) => void }) {
+  const [mode, setMode] = useState<'map'|'screener'>('map')
+  const [kind, setKind] = useState<'all'|'call'|'put'>('all')
+  const [activity, setActivity] = useState<'all'|'active'|'expired'>('all')
+  const [query, setQuery] = useState('')
   const stats = useMemo(() => aggregateByUnderlying(instruments), [instruments])
   const { data: market = [] } = useMarketQuotes()
   const refresh = useRefreshMarket()
@@ -31,6 +35,7 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
 
   const totalCalls = instruments.filter((i) => i.contract_type === 'call').length
   const totalPuts = instruments.filter((i) => i.contract_type === 'put').length
+  const filtered = useMemo(() => instruments.filter((i) => (kind==='all'||i.contract_type===kind) && (activity==='all'||(activity==='active'?i.is_active:!i.is_active)) && (!query.trim()||`${i.name}${i.underlying}${i.ins_code}`.includes(query.trim()))).slice(0,250), [instruments,kind,activity,query])
 
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-6">
@@ -70,14 +75,16 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
         <div className="col-span-full h-1.5 overflow-hidden rounded-full bg-[var(--surface-3)] lg:col-span-5"><div className="h-full rounded-full bg-[var(--brand-gradient)] transition-all duration-700" style={{width:`${coverage.coverage_pct}%`}} /></div>
       </div>}
 
-      <motion.div
+      <div className="screener-tools"><div className="view-switch"><button className={mode==='map'?'active':''} onClick={()=>setMode('map')}>نقشه حرارتی</button><button className={mode==='screener'?'active':''} onClick={()=>setMode('screener')}>جدول اسکرینر</button></div>{mode==='screener'&&<><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی نماد، دارایی پایه یا insCode…"/><select value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="all">همه نوع‌ها</option><option value="call">اختیار خرید</option><option value="put">اختیار فروش</option></select><select value={activity} onChange={e=>setActivity(e.target.value as typeof activity)}><option value="all">فعال و منقضی</option><option value="active">فقط فعال</option><option value="expired">فقط منقضی</option></select></>}</div>
+
+      {mode === 'map' ? <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.08 }}
         className="glass glass-top-accent relative h-[440px] flex-shrink-0 overflow-hidden rounded-2xl p-2.5"
       >
         <Heatmap data={stats} onSelect={onSelectUnderlying} />
-      </motion.div>
+      </motion.div> : <div className="glass screener-table rounded-2xl"><table><thead><tr><th>نماد</th><th>دارایی پایه</th><th>نوع</th><th>قیمت اعمال</th><th>سررسید</th><th>وضعیت</th></tr></thead><tbody>{filtered.map(i=><tr key={i.ins_code} onClick={()=>onSelectUnderlying(i.underlying)}><td>{i.name}</td><td>{i.underlying||'—'}</td><td><span className={i.contract_type}>{i.contract_type==='call'?'خرید':'فروش'}</span></td><td>{faNum(i.strike)}</td><td>{faDate(i.expiry_date)}</td><td>{i.is_active?<b className="active">فعال</b>:<b>منقضی</b>}</td></tr>)}</tbody></table><footer>{faNum(filtered.length)} نتیجه نخست نمایش داده شد</footer></div>}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Panel title="نزدیک‌ترین سررسیدها" icon="◷">

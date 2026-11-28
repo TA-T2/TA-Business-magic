@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useMarketQuotes, useRefreshMarket } from '../../hooks/useApi'
 import type { Instrument } from '../../types'
 import { faNum } from '../../lib/format'
 
-export function HomePage({ instruments, onExplore, onSearch }: { instruments: Instrument[]; onExplore: () => void; onSearch: (query?: string) => void }) {
+export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instruments: Instrument[]; onExplore: () => void; onLearn: () => void; onSearch: (query?: string) => void }) {
   const { data: quotes = [] } = useMarketQuotes()
   const refresh = useRefreshMarket()
   const liquid = useMemo(() => quotes.filter((q) => {
@@ -37,7 +37,8 @@ export function HomePage({ instruments, onExplore, onSearch }: { instruments: In
             <input name="symbol" autoComplete="off" placeholder="نام قرارداد، دارایی پایه یا insCode را بنویسید…" className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm outline-none placeholder:text-[var(--text-4)]" />
             <button className="hero-cta px-5 py-2.5 text-xs font-bold">بازش کن</button>
           </form>
-          <div className="mt-3 flex items-center gap-3"><button onClick={onExplore} className="text-[11px] text-[var(--text-3)] transition hover:text-[var(--accent)]">رفتن به نمای بازار ←</button><span className="text-[9px] text-[var(--text-4)]">برای جست‌وجوی سریع Ctrl + K بزنید</span></div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">{['اهرم','ضستا','خودرو','فملی','وبملت'].map((s)=><button key={s} onClick={()=>onSearch(s)} className="quick-chip">{s}</button>)}<span className="text-[9px] text-[var(--text-4)]">میانبر جست‌وجو: Ctrl + K</span></div>
+          <div className="mt-5 flex items-center gap-3"><button onClick={onExplore} className="hero-cta px-5 py-2.5 text-xs font-bold">ورود به نقشه بازار</button><button onClick={onLearn} className="rounded-xl border border-[var(--border-strong)] px-5 py-2.5 text-xs text-[var(--text-2)]">آموزش سریع اختیار</button></div>
           <div className="mt-10 grid max-w-xl grid-cols-3 gap-2">
             <HeroMetric label="قرارداد فعال" value={active} /><HeroMetric label="کل بازار" value={quotes.length} /><HeroMetric label="کل آرشیو" value={instruments.length} />
           </div>
@@ -73,6 +74,8 @@ export function HomePage({ instruments, onExplore, onSearch }: { instruments: In
       </div>
     </section>
 
+    <section className="px-5 pb-12 md:px-10 lg:px-14"><PayoffSandbox /></section>
+
     <section className="trust-band mx-5 mb-14 md:mx-10 lg:mx-14">
       <div><span className="kicker">پوشش واقعی داده</span><h2 className="mt-2 text-xl font-black">عددی که می‌بینید، از آرشیو و دیده‌بان می‌آید</h2><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">وضعیت پوشش، زمان آخرین دریافت و نبود داده از خود داده جدا نمایش داده می‌شود.</p></div>
       <TrustMetric value={instruments.length} label="قرارداد ثبت‌شده" />
@@ -98,3 +101,11 @@ function Decision({n,title,text}:{n:string;title:string;text:string}) { return <
 function WorkspaceCard({n,title,text}:{n:string;title:string;text:string}) { return <div className="glass rounded-2xl p-4"><span className="font-mono text-[10px] text-[var(--accent)]">{n}</span><b className="mt-5 block text-sm">{title}</b><p className="mt-2 text-[10px] leading-5 text-[var(--text-3)]">{text}</p></div> }
 function TimelineStep({n,title,text}:{n:string;title:string;text:string}) { return <div className="timeline-step"><span>{n}</span><b>{title}</b><p>{text}</p></div> }
 function TrustMetric({value,label}:{value:number;label:string}) { return <div className="trust-metric"><b>{faNum(value)}</b><span>{label}</span></div> }
+
+function PayoffSandbox() {
+  const [kind,setKind]=useState<'call'|'put'>('call'); const [spot,setSpot]=useState(1200); const [strike,setStrike]=useState(1000); const premium=90
+  const low=600,high=1600; const points=Array.from({length:41},(_,i)=>{const price=low+(high-low)*i/40; const intrinsic=kind==='call'?Math.max(price-strike,0):Math.max(strike-price,0); return {price,pnl:intrinsic-premium}})
+  const min=Math.min(...points.map(p=>p.pnl)),max=Math.max(...points.map(p=>p.pnl)); const xy=(p:{price:number;pnl:number})=>`${((p.price-low)/(high-low))*100},${88-((p.pnl-min)/(max-min||1))*72}`
+  const current=kind==='call'?Math.max(spot-strike,0)-premium:Math.max(strike-spot,0)-premium
+  return <div className="payoff-lab"><div><span className="kicker">آزمایشگاه سریع اختیار</span><h2>با قیمت اعمال بازی کنید؛ شکل ریسک را ببینید</h2><p>این نمونه آموزشی، سود و زیان خرید اختیار در سررسید را قبل از درنظرگرفتن هزینه معامله نشان می‌دهد.</p><div className="lab-toggle"><button onClick={()=>setKind('call')} className={kind==='call'?'active':''}>اختیار خرید</button><button onClick={()=>setKind('put')} className={kind==='put'?'active put':''}>اختیار فروش</button></div><label>قیمت دارایی پایه <b>{faNum(spot)}</b><input type="range" min="600" max="1600" step="25" value={spot} onChange={e=>setSpot(+e.target.value)} /></label><label>قیمت اعمال <b>{faNum(strike)}</b><input type="range" min="700" max="1500" step="50" value={strike} onChange={e=>setStrike(+e.target.value)} /></label></div><div className="lab-chart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="نمودار سود و زیان"><line x1="0" x2="100" y1="72" y2="72"/><polyline points={points.map(xy).join(' ')} /></svg><div><span>سود و زیان در قیمت فعلی</span><b style={{color:current>=0?'var(--pos)':'var(--neg)'}}>{current>=0?'+':''}{faNum(current)} ریال</b><small>پریمیوم فرضی: {faNum(premium)} ریال</small></div></div></div>
+}
