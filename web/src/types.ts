@@ -229,6 +229,12 @@ export interface PortfolioPosition {
 
 export interface PortfolioResponse {
   positions: PortfolioPosition[]
+  performance: {
+    days: number
+    points: Array<{ date: string; pnl: number; market_value: number; return_pct: number }>
+    pnl_change: number
+    return_change_pct: number
+  }
   summary: {
     total_positions: number
     total_pnl: number

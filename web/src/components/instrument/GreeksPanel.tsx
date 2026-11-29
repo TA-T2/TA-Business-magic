@@ -30,7 +30,7 @@ export function GreeksPanel({ inst }: { inst: Instrument }) {
         <div className="mb-3 flex items-center justify-between">
           <span className="kicker">مدل بلک-شولز (نظری)</span>
           <span className="font-mono text-[10px] text-[var(--text-4)]">
-            {data.data_source === 'live' ? 'داده زنده' : `بازسازی تاریخی ${data.valuation_date ?? ''}`} · r = {(data.risk_free_rate * 100).toFixed(0)}٪ · T = {data.days_to_expiry} روز
+            {data.data_source === 'live' ? 'داده زنده' : `بازسازی تاریخی ${data.valuation_date ?? ''}`} · نرخ بدون ریسک {faNum(data.risk_free_rate * 100)}٪ · {faNum(data.days_to_expiry)} روز تا سررسید
           </span>
         </div>
 
@@ -38,7 +38,7 @@ export function GreeksPanel({ inst }: { inst: Instrument }) {
             <Stat label="قیمت نظری" value={faNum(data.theoretical_price)} color="var(--accent)" />
             <Stat label="درخت دوجمله‌ای" value={faNum(data.binomial_price)} color="var(--violet)" />
             <Stat label="قیمت بازار" value={faNum(data.market_price)} />
-            <Stat label="IV" value={data.implied_vol ? `${(data.implied_vol * 100).toFixed(0)}٪` : '—'} color="var(--accent-2)" />
+            <Stat label="IV" value={data.implied_vol ? `${faNum(data.implied_vol * 100)}٪` : '—'} color="var(--accent-2)" />
             <Stat label="Delta" value={faNum(data.delta, 3)} />
             <Stat label="Gamma" value={data.gamma != null ? data.gamma.toExponential(2) : '—'} />
             <Stat label="Theta/روز" value={faNum(data.theta)} color="var(--neg)" />

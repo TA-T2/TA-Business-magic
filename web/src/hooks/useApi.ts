@@ -116,11 +116,11 @@ export const useChainPricing = (symbol?: string) =>
     retry: false,
   })
 
-export const usePortfolio = () => {
+export const usePortfolio = (days = 30) => {
   const { user } = useAuth()
   return useQuery({
-    queryKey: ['portfolio'],
-    queryFn: api.portfolio,
+    queryKey: ['portfolio', days],
+    queryFn: () => api.portfolio(days),
     enabled: !!user,
     retry: false,
     staleTime: 15_000,
@@ -151,15 +151,15 @@ export const useUpdatePositionWeight = () => {
     mutationFn: ({ id, targetWeight }: { id: number; targetWeight: number }) => api.updatePositionWeight(id, targetWeight),
     onMutate: async ({ id, targetWeight }) => {
       await qc.cancelQueries({ queryKey: ['portfolio'] })
-      const previous = qc.getQueryData<PortfolioResponse>(['portfolio'])
-      qc.setQueryData<PortfolioResponse>(['portfolio'], (current) => current ? {
+      const previous = qc.getQueriesData<PortfolioResponse>({ queryKey: ['portfolio'] })
+      qc.setQueriesData<PortfolioResponse>({ queryKey: ['portfolio'] }, (current) => current ? {
         ...current,
         positions: current.positions.map((position) => position.id === id ? { ...position, target_weight: targetWeight } : position),
       } : current)
       return { previous }
     },
     onError: (_error, _variables, context) => {
-      if (context?.previous) qc.setQueryData(['portfolio'], context.previous)
+      context?.previous.forEach(([key, value]) => qc.setQueryData(key, value))
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['portfolio'] }),
   })

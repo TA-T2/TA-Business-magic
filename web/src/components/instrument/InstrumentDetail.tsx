@@ -88,7 +88,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
             <Stat label="بالا" value={faNum(lastCandle.high)} color="var(--pos)" />
             <Stat label="پایین" value={faNum(lastCandle.low)} color="var(--neg)" />
             <Stat label="بسته" value={faNum(lastCandle.close)} color={chg >= 0 ? 'var(--pos)' : 'var(--neg)'} />
-            <Stat label="تغییر" value={`${chg >= 0 ? '+' : ''}${pct.toFixed(2)}٪`} color={chg >= 0 ? 'var(--pos)' : 'var(--neg)'} />
+            <Stat label="تغییر" value={`${chg >= 0 ? '+' : ''}${faNum(pct, 2)}٪`} color={chg >= 0 ? 'var(--pos)' : 'var(--neg)'} />
           </div>
         )}
         {!lastCandle && live && <div className="instrument-stats flex gap-4 sm:gap-5"><Stat label="قیمت زنده" value={faNum(live.last_price || live.close_price)} color="var(--accent)" /><Stat label="دارایی پایه" value={faNum(live.underlying_price)} /><Stat label="حجم" value={faNum(live.volume)} /></div>}
@@ -273,7 +273,7 @@ function QualityPanel({ inst, raw, clean, dailyDays, dailyStatus, tickExpected, 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <QCard label="روزهای raw" value={faNum(raw)} color="var(--accent-2)" />
         <QCard label="روزهای clean" value={faNum(clean)} color="var(--accent)" />
-        <QCard label="نرخ موفقیت" value={`${rate}٪`} />
+        <QCard label="نرخ موفقیت" value={`${faNum(rate)}٪`} />
         <QCard label="کندل رسمی روزانه" value={faNum(dailyDays)} color={dailyStatus === 'corrupt' ? 'var(--neg)' : 'var(--pos)'} />
         <QCard label="ممیزی ریزمعامله" value={`${faNum(tickCoverage, 0)}٪`} color={tickCoverage >= 100 ? 'var(--pos)' : 'var(--accent-2)'} />
       </div>

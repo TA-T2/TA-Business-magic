@@ -4,14 +4,18 @@ import { useAddPosition, useDeletePosition, usePortfolio, useUpdatePositionWeigh
 import { useAuth } from '../../context/AuthContext'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { Skeleton } from '../ui/Skeleton'
-import { faDate, faNum } from '../../lib/format'
+import { faDate, faNum, faPercent } from '../../lib/format'
 import type { Instrument } from '../../types'
 import { PnlBarChart } from './PnlBarChart'
 import { AllocationDonut } from './AllocationDonut'
+import { PortfolioPerformanceChart } from './PortfolioPerformanceChart'
+
+const PERIODS = [{ value: 2, label: '۲ روز' }, { value: 7, label: '۷ روز' }, { value: 30, label: '۳۰ روز' }, { value: 90, label: '۳ ماه' }, { value: 365, label: 'یک سال' }, { value: 0, label: 'از ابتدا' }]
 
 export function PortfolioPage({ instruments, onSelect }: { instruments: Instrument[]; onSelect: (i: Instrument) => void }) {
   const { user } = useAuth()
-  const { data, isLoading, isFetching, dataUpdatedAt, refetch } = usePortfolio()
+  const [period, setPeriod] = useState(30)
+  const { data, isLoading, isFetching, dataUpdatedAt, refetch } = usePortfolio(period)
   const addPosition = useAddPosition()
   const deletePosition = useDeletePosition()
   const updateWeight = useUpdatePositionWeight()
@@ -120,16 +124,25 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
         <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">قیمت روز، سود و زیان و برنامهٔ تعدیل موقعیت‌ها را همین‌جا دنبال کنید.</p></div><button type="button" onClick={() => refetch()} disabled={isFetching} className="live-pill disabled:opacity-60"><i className="live-pulse" />{isFetching ? 'در حال تازه‌سازی…' : `تازه‌سازی خودکار · ${dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) : 'اکنون'}`}</button></div>
       </motion.div>
 
+      <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
+        <div><span className="kicker block">بازهٔ ارزیابی</span><p className="mt-1 text-[10px] text-[var(--text-4)]">عملکرد بر اساس بازهٔ انتخابی محاسبه می‌شود.</p></div>
+        <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[var(--surface-2)] p-1" role="group" aria-label="بازه عملکرد پورتفولیو">
+          {PERIODS.map((item) => <button key={item.value} type="button" onClick={() => setPeriod(item.value)} className="shrink-0 rounded-lg px-3 py-2 text-[10px] transition-all" style={{background: period === item.value ? 'var(--accent-soft)' : 'transparent', color: period === item.value ? 'var(--accent)' : 'var(--text-3)', border: period === item.value ? '1px solid var(--accent)' : '1px solid transparent'}}>{item.label}</button>)}
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard label="تعداد موقعیت‌ها" value={summary?.total_positions ?? null} />
         <SummaryCard
-          label="سود/زیان کل"
-          value={summary?.total_pnl ?? null}
-          color={summary && summary.total_pnl >= 0 ? 'var(--pos)' : 'var(--neg)'}
+          label="تغییر سود/زیان در بازه"
+          value={data?.performance.pnl_change ?? null}
+          color={(data?.performance.pnl_change ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)'}
         />
         <SummaryCard label="ارزش روز" value={summary?.total_market_value ?? null} />
-        <SummaryCard label="بازده کل" value={positions.length ? riskSnapshot.totalReturn : null} suffix="٪" color={riskSnapshot.totalReturn >= 0 ? 'var(--pos)' : 'var(--neg)'} />
+        <SummaryCard label="بازده بازه" value={positions.length ? data?.performance.return_change_pct ?? 0 : null} suffix="٪" digits={1} color={(data?.performance.return_change_pct ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)'} />
       </div>
+
+      {positions.length > 0 && <div className="glass glass-top-accent h-72 rounded-2xl p-4 sm:h-80 sm:p-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><span className="kicker block">مسیر عملکرد</span><h3 className="mt-1 text-sm font-bold">روند ارزش‌گذاری در {PERIODS.find((item) => item.value === period)?.label}</h3></div><span className="text-[9px] text-[var(--text-4)]">قیمت‌های پایانی ذخیره‌شده و آخرین قیمت بازار</span></div><div className="h-[calc(100%-44px)]"><PortfolioPerformanceChart points={data?.performance.points ?? []} /></div></div>}
 
       {positions.length > 0 && (
         <div className="glass relative min-h-[152px] overflow-hidden rounded-2xl p-4 sm:p-5">
@@ -345,7 +358,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
                       {p.pnl != null ? faNum(p.pnl) : '—'}
                     </td>
                     <td className="px-3 py-2" style={{ color: (p.pnl_pct ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)' }}>
-                      {p.pnl_pct != null ? `${p.pnl_pct > 0 ? '+' : ''}${p.pnl_pct.toFixed(1)}٪` : '—'}
+                      {faPercent(p.pnl_pct, 1, true)}
                     </td>
                     <td className="px-3 py-2">
                       <WeightControl value={p.target_weight ?? 0} actual={riskSnapshot.grossExposure ? Math.abs(p.market_value ?? p.cost_basis) / riskSnapshot.grossExposure * 100 : 0} onChange={(value) => changeWeight(p.id, value)} onCommit={(value) => commitWeight(p.id, value)} />
@@ -385,12 +398,12 @@ function RiskMetric({ label, value, detail, tone }: { label: string; value: stri
   )
 }
 
-function SummaryCard({ label, value, color, suffix = '' }: { label: string; value: number | null; color?: string; suffix?: string }) {
+function SummaryCard({ label, value, color, suffix = '', digits = 0 }: { label: string; value: number | null; color?: string; suffix?: string; digits?: number }) {
   return (
     <div className="glass min-w-0 overflow-hidden rounded-2xl p-4">
       <div className="mb-1.5 text-[11px] text-[var(--text-3)]">{label}</div>
       <div className="truncate font-mono text-[clamp(1rem,1.8vw,1.35rem)] font-bold" style={{ color: color ?? 'var(--text-1)' }} title={value == null ? undefined : String(value)}>
-        {value == null ? '—' : <><AnimatedNumber value={value} />{suffix}</>}
+        {value == null ? '—' : <><AnimatedNumber value={value} digits={digits} />{suffix}</>}
       </div>
     </div>
   )

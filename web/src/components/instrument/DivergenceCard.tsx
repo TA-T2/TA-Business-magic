@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { useDivergence } from '../../hooks/useApi'
 import { Skeleton } from '../ui/Skeleton'
 import type { DivergenceFlag } from '../../types'
+import { faNum } from '../../lib/format'
 
 const FLAG_META: Record<DivergenceFlag, { label: string; color: string; icon: string }> = {
   normal: { label: 'همسو با دارایی پایه', color: 'var(--pos)', icon: '✓' },
@@ -65,7 +66,7 @@ function MoveStat({ label, pct }: { label: string; pct: number }) {
       <div className="mb-1 text-[10px] text-[var(--text-3)]">{label}</div>
       <div className="font-mono text-lg font-bold" style={{ color }}>
         {pct > 0 ? '+' : ''}
-        {pct.toFixed(2)}٪
+        {faNum(pct, 2)}٪
       </div>
     </div>
   )

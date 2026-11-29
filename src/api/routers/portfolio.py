@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import date, datetime, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from src.api.routers.auth import get_current_user
@@ -36,6 +38,85 @@ def _latest_historical_price(ins_code: str) -> tuple[float | None, str | None]:
     price = float(latest.get("pClosing") or latest.get("pDrCotVal") or 0)
     date_int = int(latest.get("dEven") or 0)
     return (price or None), (str(date_int) if date_int else None)
+
+
+def _parse_entry_date(value: str) -> date | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value[:10]).date()
+    except ValueError:
+        return None
+
+
+def _portfolio_performance(positions: list[dict], days: int) -> dict:
+    """Build a daily mark-to-market curve from saved closes and today's quote."""
+    end = date.today()
+    start = end - timedelta(days=max(days - 1, 1)) if days else date.min
+    series: list[tuple[dict, list[tuple[date, float]]]] = []
+    dates: set[date] = {end}
+
+    for position in positions:
+        history: list[tuple[date, float]] = []
+        for row in option_daily_store.load(position["ins_code"]):
+            if float(row.get("zTotTran") or 0) <= 0:
+                continue
+            raw_date = str(int(row.get("dEven") or 0))
+            if len(raw_date) != 8:
+                continue
+            try:
+                day = datetime.strptime(raw_date, "%Y%m%d").date()
+            except ValueError:
+                continue
+            price = float(row.get("pClosing") or row.get("pDrCotVal") or 0)
+            if price > 0:
+                history.append((day, price))
+
+        if position["current_price"] is not None:
+            history.append((end, float(position["current_price"])))
+        history = sorted(dict(history).items())
+        entry_day = _parse_entry_date(position.get("entry_date", ""))
+        history = [(day, price) for day, price in history if not entry_day or day >= entry_day]
+        if history:
+            dates.update(day for day, _ in history if day >= start)
+        series.append((position, history))
+
+    points = []
+    for day in sorted(dates):
+        if day < start:
+            continue
+        total_pnl = total_value = total_basis = 0.0
+        valued = 0
+        for position, history in series:
+            available = [price for quote_day, price in history if quote_day <= day]
+            if not available:
+                continue
+            price = available[-1]
+            direction = 1 if position["side"] == "long" else -1
+            units = position["quantity"] * position["lot_size"]
+            total_pnl += direction * (price - position["entry_price"]) * units
+            total_value += abs(price * units)
+            total_basis += position["cost_basis"]
+            valued += 1
+        if valued:
+            points.append({
+                "date": day.isoformat(),
+                "pnl": round(total_pnl, 2),
+                "market_value": round(total_value, 2),
+                "return_pct": round(total_pnl / total_basis * 100, 2) if total_basis else 0,
+            })
+
+    if not points:
+        return {"days": days, "points": [], "pnl_change": 0, "return_change_pct": 0}
+    first, last = points[0], points[-1]
+    pnl_change = last["pnl"] - first["pnl"]
+    opening_value = first["market_value"] - first["pnl"]
+    return {
+        "days": days,
+        "points": points,
+        "pnl_change": round(pnl_change, 2),
+        "return_change_pct": round(pnl_change / abs(opening_value) * 100, 2) if opening_value else 0,
+    }
 
 
 async def _enrich(position, registry: InstrumentRegistry, quotes: LiveQuotesStore) -> dict:
@@ -88,7 +169,10 @@ async def _enrich(position, registry: InstrumentRegistry, quotes: LiveQuotesStor
 
 
 @router.get("")
-async def list_positions(user: User = Depends(get_current_user)):
+async def list_positions(
+    days: int = Query(30, ge=0, le=3650),
+    user: User = Depends(get_current_user),
+):
     store = PortfolioStore()
     registry = InstrumentRegistry()
     await registry.initialize()
@@ -107,6 +191,7 @@ async def list_positions(user: User = Depends(get_current_user)):
 
     return {
         "positions": enriched,
+        "performance": _portfolio_performance(enriched, days),
         "summary": {
             "total_positions": len(enriched),
             "total_pnl": round(total_pnl, 2),

@@ -3,16 +3,25 @@ export function faNum(n: number | null | undefined, digits = 0): string {
   return n.toLocaleString('fa-IR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
+export function faPercent(n: number | null | undefined, digits = 1, sign = false): string {
+  if (n == null || Number.isNaN(n)) return '—'
+  return `${sign && n > 0 ? '+' : ''}${faNum(n, digits)}٪`
+}
+
 export function faDate(dateInt: number | null | undefined): string {
   if (!dateInt) return '—'
   const s = String(dateInt)
   if (s.length !== 8) return s
-  return `${s.slice(0, 4)}/${s.slice(4, 6)}/${s.slice(6, 8)}`
+  return `${faDigits(s.slice(0, 4))}/${faDigits(s.slice(4, 6))}/${faDigits(s.slice(6, 8))}`
+}
+
+export function faDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
 }
 
 export function timeOfDay(ts: string | null | undefined): string {
   if (!ts) return '—'
-  return ts.slice(11, 19)
+  return faDigits(ts.slice(11, 19))
 }
 
 export function daysUntil(expiryInt: number): number | null {

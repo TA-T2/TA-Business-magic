@@ -75,7 +75,7 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
 
       {coverage && <div className="coverage-rail">
         <div><span className="kicker">پوشش داده</span><b className="mt-1 block text-sm">چقدر از آرشیو بررسی شده است؟</b></div>
-        <CoverageCell label="بررسی‌شده" value={`${coverage.coverage_pct.toFixed(1)}٪`} color="var(--accent)" />
+        <CoverageCell label="بررسی‌شده" value={`${faNum(coverage.coverage_pct, 1)}٪`} color="var(--accent)" />
         <CoverageCell label="دارای معامله" value={faNum(coverage.with_trades)} color="var(--pos)" />
         <CoverageCell label="بدون معامله ثبت‌شده" value={faNum(coverage.without_reported_trades)} color="var(--accent-2)" />
         <CoverageCell label="فایل خراب" value={faNum(coverage.corrupt)} color={coverage.corrupt ? 'var(--neg)' : 'var(--pos)'} />

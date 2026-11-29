@@ -91,7 +91,7 @@ export const api = {
     post<{ token: string; user: AuthUser }>('/api/auth/login', { email, password }),
   me: () => get<AuthUser>('/api/auth/me'),
 
-  portfolio: () => get<PortfolioResponse>('/api/portfolio'),
+  portfolio: (days = 30) => get<PortfolioResponse>(`/api/portfolio?days=${days}`),
   addPosition: (body: {
     ins_code: string
     side: 'long' | 'short'

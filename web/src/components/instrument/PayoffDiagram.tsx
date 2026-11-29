@@ -130,7 +130,7 @@ export function PayoffDiagram({ spot, strike, premium, contractType, lotSize }: 
     const priceStep = (high - low) / 4
     for (let i = 0; i <= 4; i++) {
       const price = low + i * priceStep
-      ctx.fillText(Math.round(price).toLocaleString('en'), toX(price), H - PAD.b + 4)
+      ctx.fillText(Math.round(price).toLocaleString('fa-IR'), toX(price), H - PAD.b + 4)
     }
 
     // axis labels (pnl)
@@ -139,7 +139,7 @@ export function PayoffDiagram({ spot, strike, premium, contractType, lotSize }: 
     for (let i = 0; i <= 4; i++) {
       const y = PAD.t + (i / 4) * CH
       const pnl = pnlMax - (i / 4) * pnlRange
-      ctx.fillText(Math.round(pnl).toLocaleString('en'), W - PAD.r + 6, y)
+      ctx.fillText(Math.round(pnl).toLocaleString('fa-IR'), W - PAD.r + 6, y)
     }
   }, [spot, strike, premium, contractType, side, lotSize])
 

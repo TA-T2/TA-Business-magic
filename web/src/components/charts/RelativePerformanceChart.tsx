@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { createChart, LineSeries, type IChartApi, type UTCTimestamp } from 'lightweight-charts'
 import { useCandles, useUnderlyingCandles } from '../../hooks/useApi'
+import { faNum } from '../../lib/format'
 
 function css(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -41,8 +42,8 @@ export function RelativePerformanceChart({ insCode, underlying }: { insCode: str
       timeScale: { borderColor: css('--border'), rightOffset: 3 },
       crosshair: { vertLine: { color: css('--text-3') }, horzLine: { color: css('--text-3') } },
     })
-    const optionLine = chart.addSeries(LineSeries, { color: css('--accent'), lineWidth: 3, priceFormat: { type: 'custom', formatter: (v: number) => `${v.toFixed(1)}٪` } })
-    const assetLine = chart.addSeries(LineSeries, { color: css('--accent-2'), lineWidth: 2, lineStyle: 2, priceFormat: { type: 'custom', formatter: (v: number) => `${v.toFixed(1)}٪` } })
+    const optionLine = chart.addSeries(LineSeries, { color: css('--accent'), lineWidth: 3, priceFormat: { type: 'custom', formatter: (v: number) => `${faNum(v, 1)}٪` } })
+    const assetLine = chart.addSeries(LineSeries, { color: css('--accent-2'), lineWidth: 2, lineStyle: 2, priceFormat: { type: 'custom', formatter: (v: number) => `${faNum(v, 1)}٪` } })
     optionLine.setData(series.option)
     assetLine.setData(series.asset)
     chart.timeScale().fitContent()
