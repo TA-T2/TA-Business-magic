@@ -15,7 +15,7 @@ const PERIODS = [{ value: 2, label: '۲ روز' }, { value: 7, label: '۷ روز
 export function PortfolioPage({ instruments, onSelect }: { instruments: Instrument[]; onSelect: (i: Instrument) => void }) {
   const { user } = useAuth()
   const [period, setPeriod] = useState(30)
-  const { data, isLoading, isFetching, dataUpdatedAt, refetch } = usePortfolio(period)
+  const { data, isLoading, isFetching, isError, dataUpdatedAt, refetch } = usePortfolio(period)
   const addPosition = useAddPosition()
   const deletePosition = useDeletePosition()
   const updateWeight = useUpdatePositionWeight()
@@ -64,6 +64,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
     target_weight: weightDrafts[position.id] ?? position.target_weight,
   })), [serverPositions, weightDrafts])
   const summary = data?.summary
+  const performance = data?.performance
   const riskSnapshot = useMemo(() => {
     const exposures = new Map<string, number>()
     let grossExposure = 0
@@ -124,6 +125,8 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
         <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">قیمت روز، سود و زیان و برنامهٔ تعدیل موقعیت‌ها را همین‌جا دنبال کنید.</p></div><button type="button" onClick={() => refetch()} disabled={isFetching} className="live-pill disabled:opacity-60"><i className="live-pulse" />{isFetching ? 'در حال تازه‌سازی…' : `تازه‌سازی خودکار · ${dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) : 'اکنون'}`}</button></div>
       </motion.div>
 
+      {isError && <div className="rounded-2xl border border-[var(--neg)]/30 bg-[var(--neg-soft)] px-4 py-3 text-[11px] text-[var(--text-2)]"><b className="block text-[var(--neg)]">اطلاعات پورتفولیو دریافت نشد</b><span className="mt-1 block">اتصال سرویس برقرار نیست یا نسخهٔ در حال اجرا قدیمی است. دوباره تلاش کنید.</span><button type="button" onClick={() => refetch()} className="mt-2 rounded-lg border border-[var(--neg)]/30 px-3 py-1.5 text-[10px] text-[var(--neg)]">تلاش دوباره</button></div>}
+
       <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
         <div><span className="kicker block">بازهٔ ارزیابی</span><p className="mt-1 text-[10px] text-[var(--text-4)]">عملکرد بر اساس بازهٔ انتخابی محاسبه می‌شود.</p></div>
         <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[var(--surface-2)] p-1" role="group" aria-label="بازه عملکرد پورتفولیو">
@@ -135,14 +138,14 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
         <SummaryCard label="تعداد موقعیت‌ها" value={summary?.total_positions ?? null} />
         <SummaryCard
           label="تغییر سود/زیان در بازه"
-          value={data?.performance.pnl_change ?? null}
-          color={(data?.performance.pnl_change ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)'}
+          value={performance?.pnl_change ?? summary?.total_pnl ?? null}
+          color={(performance?.pnl_change ?? summary?.total_pnl ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)'}
         />
         <SummaryCard label="ارزش روز" value={summary?.total_market_value ?? null} />
-        <SummaryCard label="بازده بازه" value={positions.length ? data?.performance.return_change_pct ?? 0 : null} suffix="٪" digits={1} color={(data?.performance.return_change_pct ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)'} />
+        <SummaryCard label="بازده بازه" value={positions.length ? performance?.return_change_pct ?? summary?.return_pct ?? 0 : null} suffix="٪" digits={1} color={(performance?.return_change_pct ?? summary?.return_pct ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)'} />
       </div>
 
-      {positions.length > 0 && <div className="glass glass-top-accent h-72 rounded-2xl p-4 sm:h-80 sm:p-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><span className="kicker block">مسیر عملکرد</span><h3 className="mt-1 text-sm font-bold">روند ارزش‌گذاری در {PERIODS.find((item) => item.value === period)?.label}</h3></div><span className="text-[9px] text-[var(--text-4)]">قیمت‌های پایانی ذخیره‌شده و آخرین قیمت بازار</span></div><div className="h-[calc(100%-44px)]"><PortfolioPerformanceChart points={data?.performance.points ?? []} /></div></div>}
+      {positions.length > 0 && <div className="glass glass-top-accent h-72 rounded-2xl p-4 sm:h-80 sm:p-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><span className="kicker block">مسیر عملکرد</span><h3 className="mt-1 text-sm font-bold">روند ارزش‌گذاری در {PERIODS.find((item) => item.value === period)?.label}</h3></div><span className="text-[9px] text-[var(--text-4)]">قیمت‌های پایانی ذخیره‌شده و آخرین قیمت بازار</span></div><div className="h-[calc(100%-44px)]"><PortfolioPerformanceChart points={performance?.points ?? []} /></div></div>}
 
       {positions.length > 0 && (
         <div className="glass relative min-h-[152px] overflow-hidden rounded-2xl p-4 sm:p-5">
