@@ -39,7 +39,10 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
 
   const totalCalls = instruments.filter((i) => i.contract_type === 'call').length
   const totalPuts = instruments.filter((i) => i.contract_type === 'put').length
-  const filtered = useMemo(() => instruments.filter((i) => (kind==='all'||i.contract_type===kind) && (activity==='all'||(activity==='active'?i.is_active:!i.is_active)) && (!query.trim()||`${i.name}${i.underlying}${i.ins_code}`.includes(query.trim()))).slice(0,250), [instruments,kind,activity,query])
+  const filtered = useMemo(() => {
+    const needle = normalizeSymbol(query)
+    return instruments.filter((i) => (kind==='all'||i.contract_type===kind) && (activity==='all'||(activity==='active'?i.is_active:!i.is_active)) && (!needle||normalizeSymbol(`${i.name}${i.full_name ?? ''}${i.underlying}${i.name_en ?? ''}${i.ins_code}`).includes(needle)))
+  }, [instruments,kind,activity,query])
 
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto px-3 py-4 sm:gap-5 sm:p-6">

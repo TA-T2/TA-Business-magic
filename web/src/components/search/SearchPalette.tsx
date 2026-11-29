@@ -3,6 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Instrument } from '../../types'
 import { faDate, faNum } from '../../lib/format'
 
+const UNDERLYING_ALIASES: Record<string, string> = {
+  BMLT: 'وبملت بانک ملت', IKCO: 'خودرو ایران خودرو', TAMN: 'شستا تامین اجتماعی',
+  FOLD: 'فملی ملی مس', FOLD1: 'فملی ملی مس', ZOBI: 'ذوب ذوب آهن',
+}
+
+function normalizeSearch(value: string) {
+  return value.toLocaleLowerCase('fa-IR').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replace(/[\s\-_/،.]+/g, '')
+}
+
 export function SearchPalette({ open, instruments, initialQuery, onClose, onSelect }: {
   open: boolean
   instruments: Instrument[]
@@ -28,10 +37,11 @@ export function SearchPalette({ open, instruments, initialQuery, onClose, onSele
   }, [onClose])
 
   const hits = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('fa-IR').replace(/\s+/g, '')
+    const q = normalizeSearch(query.trim())
     const source = kind === 'all' ? instruments : instruments.filter((item) => item.contract_type === kind)
     const ranked = source.map((item) => {
-      const haystack = `${item.name}${item.underlying}${item.name_en ?? ''}${item.ins_code}`.toLocaleLowerCase('fa-IR').replace(/\s+/g, '')
+      const alias = UNDERLYING_ALIASES[item.underlying?.toUpperCase()] ?? ''
+      const haystack = normalizeSearch(`${item.name} ${item.full_name ?? ''} ${item.underlying} ${alias} ${item.name_en ?? ''} ${item.ins_code}`)
       const index = haystack.indexOf(q)
       return { item, score: !q ? (item.is_active ? 0 : 10) : index < 0 ? 9999 : index + (item.is_active ? 0 : 20) }
     })
@@ -64,7 +74,7 @@ export function SearchPalette({ open, instruments, initialQuery, onClose, onSele
           {hits.map((item, index) => (
             <button key={item.ins_code} onMouseEnter={() => setActiveIndex(index)} onClick={() => choose(item)} className={`group grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-right transition ${activeIndex === index ? 'bg-[var(--surface-3)]' : 'hover:bg-[var(--surface-2)]'}`}>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl text-[10px] font-black" style={{ color: item.contract_type === 'call' ? 'var(--call)' : 'var(--put)', background: item.contract_type === 'call' ? 'var(--call-soft)' : 'var(--put-soft)' }}>{item.contract_type === 'call' ? 'C' : 'P'}</span>
-              <span className="min-w-0"><b className="block text-sm text-[var(--text-1)]">{item.name}</b><small className="block truncate text-[10px] text-[var(--text-3)]">{item.underlying || 'بدون دارایی پایه'} · سررسید {faDate(item.expiry_date)}</small></span>
+              <span className="min-w-0"><b className="block text-sm text-[var(--text-1)]">{item.name}</b><small className="block truncate text-[10px] text-[var(--text-3)]">{item.full_name || item.underlying || 'دارایی پایه مشخص نشده'} · سررسید {faDate(item.expiry_date)}</small></span>
               <span className="text-left font-mono"><b className="block text-xs text-[var(--text-2)]">{faNum(item.strike)}</b><small className="text-[9px] text-[var(--text-4)]">{item.is_active ? 'زنده' : `#${index + 1}`}</small></span>
             </button>
           ))}

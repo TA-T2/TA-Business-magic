@@ -63,7 +63,7 @@ function AppInner() {
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden">
-      <div className="ambient-bg" />
+      <div className="ambient-bg"><div className="grid-field"/><div className="ambient-beam"/><div className="ambient-noise"/></div>
       <div className="relative z-10 flex h-full flex-col overflow-hidden">
         <TopBar
           instruments={list}
@@ -79,7 +79,7 @@ function AppInner() {
         <Ticker instruments={list} />
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <main className="relative min-h-0 flex-1 overflow-hidden">
+          <main className="page-stage relative min-h-0 flex-1 overflow-hidden">
             {isLoading ? (
               <CenterMessage text="در حال بارگذاری بازار..." spin />
             ) : isError ? (

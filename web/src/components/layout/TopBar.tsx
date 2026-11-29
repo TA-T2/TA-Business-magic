@@ -4,6 +4,7 @@ import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { useAuth } from '../../context/AuthContext'
 import type { Instrument } from '../../types'
 import { useMemo, useState } from 'react'
+import { Activity, BarChart3, BookOpen, BriefcaseBusiness, Database, Home, LogIn, Moon, Search, Sun, UserRound } from 'lucide-react'
 
 type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'data' | 'learn' | 'account'
 
@@ -27,6 +28,15 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
     const underlyings = new Set(instruments.map((i) => i.underlying).filter(Boolean)).size
     return { total: instruments.length, calls, puts, underlyings }
   }, [instruments])
+  const navItems = [
+    {id:'home' as const,label:'خانه',icon:Home},
+    {id:'overview' as const,label:'نبض بازار',icon:Activity},
+    {id:'terminal' as const,label:'بازار و اسکرینر',icon:BarChart3},
+    {id:'portfolio' as const,label:'پورتفولیو',icon:BriefcaseBusiness},
+    {id:'data' as const,label:'وضعیت داده',icon:Database},
+    {id:'learn' as const,label:'راهنمای اختیار',icon:BookOpen},
+    ...(user?[{id:'account' as const,label:'حساب من',icon:UserRound}]:[]),
+  ]
 
   return (
     <header className="topbar-shell glass relative flex h-16 flex-shrink-0 items-center gap-2 overflow-hidden border-b px-2 sm:gap-5 sm:px-5">
@@ -37,29 +47,31 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
         animate={{ opacity: 1, x: 0 }}
         className="relative z-10 flex flex-shrink-0 items-center gap-2 sm:gap-3"
       >
-        <div className="relative flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10" style={{ background: 'linear-gradient(135deg, var(--accent-soft), var(--violet-soft))' }}>
+        <motion.div className="brand-mark relative flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10" whileHover={{rotate:-8,scale:1.06}}>
           <LogoMark size={24} />
-        </div>
-        <div className="hidden leading-tight sm:block">
+        </motion.div>
+        <div className="leading-tight">
           <div className="heading-brand text-base">اختیار</div>
-          <div className="kicker">تحلیل بازار اختیار</div>
+          <div className="kicker hidden sm:block">تحلیل بازار اختیار</div>
         </div>
       </motion.div>
 
       <div className="relative z-10 hidden h-8 w-px flex-shrink-0 bg-gradient-to-b from-transparent via-[var(--border-strong)] to-transparent sm:block" />
 
       <nav className="nav-scroller relative z-10 flex min-w-0 flex-1 gap-1 overflow-x-auto sm:flex-initial sm:flex-shrink-0">
-        {(['home', 'overview', 'terminal', 'portfolio', 'data', 'learn', ...(user ? ['account' as const] : [])] as View[]).map((v) => (
+        {navItems.map(({id,label,icon:Icon}) => (
           <button
-            key={v}
-            onClick={() => onViewChange(v)}
-            className="rounded-lg px-2 py-1.5 text-[10px] font-medium transition-all sm:px-3 sm:text-[11px]"
+            key={id}
+            onClick={() => onViewChange(id)}
+            aria-label={label}
+            title={label}
+            className="nav-item rounded-lg px-2 py-1.5 text-[10px] font-medium transition-all sm:px-3 sm:text-[11px]"
             style={{
-              background: view === v ? 'var(--surface-3)' : 'transparent',
-              color: view === v ? 'var(--accent)' : 'var(--text-3)',
+              background: view === id ? 'var(--surface-3)' : 'transparent',
+              color: view === id ? 'var(--accent)' : 'var(--text-3)',
             }}
           >
-            {v === 'home' ? 'خانه' : v === 'overview' ? 'نبض بازار' : v === 'terminal' ? 'بازار و اسکرینر' : v === 'portfolio' ? 'پورتفولیو' : v === 'data' ? 'وضعیت داده' : v === 'learn' ? 'راهنمای اختیار' : 'حساب من'}
+            <Icon size={14}/><span>{label}</span>
           </button>
         ))}
       </nav>
@@ -72,13 +84,13 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
       </div>
 
       <div className="relative z-10 mr-auto flex items-center gap-1.5 sm:gap-2.5">
-        <button onClick={() => { onSearch(''); onSearchOpen() }} className="hidden w-48 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-right text-[11px] text-[var(--text-3)] transition hover:border-[var(--accent)] sm:flex lg:w-64"><span className="text-[var(--accent)]">⌕</span><span className="flex-1">جست‌وجوی سریع نماد…</span><kbd className="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[8px]">⌘K</kbd></button>
+        <button onClick={() => { onSearch(''); onSearchOpen() }} className="header-search flex h-9 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-2 text-right text-[11px] text-[var(--text-3)] transition hover:border-[var(--accent)] sm:w-40 sm:px-3 lg:w-52 xl:w-64"><Search size={15}/><span className="hidden flex-1 truncate sm:block">جست‌وجوی سریع نماد…</span><kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[8px] xl:block">⌘K</kbd></button>
         <button
           onClick={onToggleTheme}
           className="hidden h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-3)] transition-all hover:border-[var(--border-strong)] hover:text-[var(--accent)] sm:flex"
           aria-label="toggle theme"
         >
-          {theme === 'dark' ? '☀' : '☾'}
+          {theme === 'dark' ? <Sun size={15}/> : <Moon size={15}/>}
         </button>
 
         {user ? (
@@ -102,10 +114,10 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
         ) : (
           <button
             onClick={onAuthOpen}
-            className="flex-shrink-0 rounded-lg px-2.5 py-2 text-[10px] font-bold text-[var(--bg)] sm:px-4 sm:text-[11px]"
+            className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[10px] font-bold text-[var(--bg)] sm:px-4 sm:text-[11px]"
             style={{ background: 'var(--brand-gradient)' }}
           >
-            ورود
+            <span className="hidden sm:inline">ورود</span><LogIn size={14}/>
           </button>
         )}
       </div>

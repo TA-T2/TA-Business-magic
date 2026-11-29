@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { GripVertical, Pin, RotateCcw, Search, X } from 'lucide-react'
 
 export interface ScreenerColumnMeta {
   id: string
@@ -40,15 +41,15 @@ export function ScreenerColumnsPanel({ open, columns, order, visible, pinned, on
     <aside id="screener-columns-panel" className="column-panel" aria-label="تنظیم ستون‌های اسکرینر">
       <header>
         <div><span>جدول را برای خودتان بچینید</span><h3>ستون‌های اسکرینر</h3></div>
-        <button onClick={onClose} aria-label="بستن">×</button>
+        <button onClick={onClose} aria-label="بستن"><X size={16} /></button>
       </header>
 
       <div className="column-panel-search">
-        <span>⌕</span>
+        <Search size={15} />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="نام ستون را بنویسید…" autoFocus />
       </div>
 
-      <div className="column-panel-hint"><span>برای تغییر ترتیب، ردیف را بکشید.</span><button onClick={onReset}>بازگشت به پیش‌فرض</button></div>
+      <div className="column-panel-hint"><span>{visible.length} ستون فعال از {columns.length} ستون</span><button onClick={onReset}><RotateCcw size={12}/> چیدمان پیش‌فرض</button></div>
 
       <div className="column-panel-list">
         {filtered.map((column) => {
@@ -66,9 +67,9 @@ export function ScreenerColumnsPanel({ open, columns, order, visible, pinned, on
               setDragged(null)
             }}
           >
-            <span className="column-grip" aria-hidden="true">⠿</span>
+            <span className="column-grip" aria-hidden="true"><GripVertical size={15}/></span>
             <button className={`column-toggle ${checked ? 'active' : ''}`} role="switch" aria-label={`نمایش ستون ${column.label}`} aria-checked={checked} onClick={() => onToggle(column.id)}><i /></button>
-            <div><b>{column.label}</b><small>{column.group}</small></div>
+            <div><b>{column.label}</b><small className="column-group">{column.group}</small></div>
             <div className="column-move">
               <button disabled={position === 0} onClick={() => onMove(position, position - 1)} aria-label={`انتقال ${column.label} به بالا`}>↑</button>
               <button disabled={position === order.length - 1} onClick={() => onMove(position, position + 1)} aria-label={`انتقال ${column.label} به پایین`}>↓</button>
@@ -79,7 +80,7 @@ export function ScreenerColumnsPanel({ open, columns, order, visible, pinned, on
       </div>
 
       <footer>
-        <div><b>ثابت ماندن ستون نماد</b><span>هنگام اسکرول افقی، نماد از دید خارج نمی‌شود.</span></div>
+        <div className="flex items-center gap-2"><Pin size={15}/><div><b>ستون نماد همیشه جلوی چشم</b><span>در اسکرول افقی، نام قرارداد کنار جدول می‌ماند.</span></div></div>
         <button className={`column-toggle ${pinned ? 'active' : ''}`} role="switch" aria-label="ثابت ماندن ستون نماد" aria-checked={pinned} onClick={() => onPinnedChange(!pinned)}><i /></button>
       </footer>
     </aside>
