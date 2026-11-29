@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import type { PortfolioResponse } from '../types'
 
 export const useInstruments = () =>
   useQuery({ queryKey: ['instruments'], queryFn: api.instruments, staleTime: 60_000, refetchInterval: 2 * 60_000 })
@@ -122,6 +123,9 @@ export const usePortfolio = () => {
     queryFn: api.portfolio,
     enabled: !!user,
     retry: false,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: true,
   })
 }
 
@@ -145,6 +149,18 @@ export const useUpdatePositionWeight = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, targetWeight }: { id: number; targetWeight: number }) => api.updatePositionWeight(id, targetWeight),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['portfolio'] }),
+    onMutate: async ({ id, targetWeight }) => {
+      await qc.cancelQueries({ queryKey: ['portfolio'] })
+      const previous = qc.getQueryData<PortfolioResponse>(['portfolio'])
+      qc.setQueryData<PortfolioResponse>(['portfolio'], (current) => current ? {
+        ...current,
+        positions: current.positions.map((position) => position.id === id ? { ...position, target_weight: targetWeight } : position),
+      } : current)
+      return { previous }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) qc.setQueryData(['portfolio'], context.previous)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['portfolio'] }),
   })
 }

@@ -219,6 +219,8 @@ export interface PortfolioPosition {
   notes: string
   target_weight: number
   current_price: number | null
+  price_source: 'live' | 'historical' | 'unavailable'
+  price_updated_at: string | null
   pnl: number | null
   pnl_pct: number | null
   cost_basis: number
@@ -234,5 +236,8 @@ export interface PortfolioResponse {
     total_market_value: number
     return_pct: number
     win_rate: number
+    live_positions: number
+    historical_positions: number
+    valued_positions: number
   }
 }

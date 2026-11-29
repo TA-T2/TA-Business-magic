@@ -8,6 +8,7 @@ from src.auth.store import User
 from src.discovery.live_quotes_store import LiveQuotesStore
 from src.discovery.registry import InstrumentRegistry
 from src.portfolio.store import PortfolioStore
+from src.storage import option_daily_store
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
 
@@ -25,10 +26,28 @@ class UpdateWeightBody(BaseModel):
     target_weight: float
 
 
+def _latest_historical_price(ins_code: str) -> tuple[float | None, str | None]:
+    """Return the latest traded daily close for inactive/expired contracts."""
+    rows = option_daily_store.load(ins_code)
+    traded = [row for row in rows if float(row.get("zTotTran") or 0) > 0]
+    if not traded:
+        return None, None
+    latest = max(traded, key=lambda row: int(row.get("dEven") or 0))
+    price = float(latest.get("pClosing") or latest.get("pDrCotVal") or 0)
+    date_int = int(latest.get("dEven") or 0)
+    return (price or None), (str(date_int) if date_int else None)
+
+
 async def _enrich(position, registry: InstrumentRegistry, quotes: LiveQuotesStore) -> dict:
     inst = await registry.get(position.ins_code)
     quote = await quotes.get(position.ins_code)
     current_price = (quote.last_price or quote.close_price) if quote else None
+    price_source = "live" if current_price is not None else "unavailable"
+    price_updated_at = quote.updated_at if quote and current_price is not None else None
+    if current_price is None:
+        current_price, price_updated_at = _latest_historical_price(position.ins_code)
+        if current_price is not None:
+            price_source = "historical"
 
     pnl = None
     pnl_pct = None
@@ -59,6 +78,8 @@ async def _enrich(position, registry: InstrumentRegistry, quotes: LiveQuotesStor
         "notes": position.notes,
         "target_weight": position.target_weight,
         "current_price": current_price,
+        "price_source": price_source,
+        "price_updated_at": price_updated_at,
         "pnl": round(pnl, 2) if pnl is not None else None,
         "pnl_pct": round(pnl_pct, 2) if pnl_pct is not None else None,
         "cost_basis": round(abs(position.entry_price * position.quantity * lot_size), 2),
@@ -80,6 +101,8 @@ async def list_positions(user: User = Depends(get_current_user)):
     total_cost = sum(p["cost_basis"] for p in enriched)
     total_market_value = sum(p["market_value"] for p in enriched if p["market_value"] is not None)
     valued = [p for p in enriched if p["pnl"] is not None]
+    live = [p for p in enriched if p["price_source"] == "live"]
+    historical = [p for p in enriched if p["price_source"] == "historical"]
     winners = sum(1 for p in valued if p["pnl"] > 0)
 
     return {
@@ -91,6 +114,9 @@ async def list_positions(user: User = Depends(get_current_user)):
             "total_market_value": round(total_market_value, 2),
             "return_pct": round(total_pnl / total_cost * 100, 2) if total_cost else 0,
             "win_rate": round(winners / len(valued) * 100, 1) if valued else 0,
+            "live_positions": len(live),
+            "historical_positions": len(historical),
+            "valued_positions": len(valued),
         },
     }
 

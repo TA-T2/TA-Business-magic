@@ -11,7 +11,7 @@ import { AllocationDonut } from './AllocationDonut'
 
 export function PortfolioPage({ instruments, onSelect }: { instruments: Instrument[]; onSelect: (i: Instrument) => void }) {
   const { user } = useAuth()
-  const { data, isLoading } = usePortfolio()
+  const { data, isLoading, isFetching, dataUpdatedAt, refetch } = usePortfolio()
   const addPosition = useAddPosition()
   const deletePosition = useDeletePosition()
   const updateWeight = useUpdatePositionWeight()
@@ -22,6 +22,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
   const [quantity, setQuantity] = useState('1')
   const [entryPrice, setEntryPrice] = useState('')
   const [formError, setFormError] = useState('')
+  const [weightDrafts, setWeightDrafts] = useState<Record<number, number>>({})
 
   const searchHits = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -53,14 +54,17 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
     }
   }
 
-  const positions = data?.positions ?? []
+  const serverPositions = useMemo(() => data?.positions ?? [], [data?.positions])
+  const positions = useMemo(() => serverPositions.map((position) => ({
+    ...position,
+    target_weight: weightDrafts[position.id] ?? position.target_weight,
+  })), [serverPositions, weightDrafts])
   const summary = data?.summary
   const riskSnapshot = useMemo(() => {
-    const valued = positions.filter((p) => p.current_price != null)
     const exposures = new Map<string, number>()
     let grossExposure = 0
     for (const position of positions) {
-      const exposure = Math.abs(position.quantity * (position.current_price ?? position.entry_price))
+      const exposure = Math.abs(position.market_value ?? position.cost_basis)
       grossExposure += exposure
       exposures.set(position.underlying || 'نامشخص', (exposures.get(position.underlying || 'نامشخص') ?? 0) + exposure)
     }
@@ -68,7 +72,9 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
     return {
       winners: positions.filter((p) => (p.pnl ?? 0) > 0).length,
       losers: positions.filter((p) => (p.pnl ?? 0) < 0).length,
-      liveCoverage: positions.length ? Math.round((valued.length / positions.length) * 100) : 0,
+      liveCount: summary?.live_positions ?? positions.filter((p) => p.price_source === 'live').length,
+      historicalCount: summary?.historical_positions ?? positions.filter((p) => p.price_source === 'historical').length,
+      valuedCount: summary?.valued_positions ?? positions.filter((p) => p.current_price != null).length,
       concentration: grossExposure && largest ? Math.round((largest[1] / grossExposure) * 100) : 0,
       concentratedAsset: largest?.[0] ?? '—',
       grossExposure,
@@ -76,6 +82,26 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
       targetTotal: positions.reduce((sum, position) => sum + (position.target_weight || 0), 0),
     }
   }, [positions, summary])
+
+  const rebalanceRows = useMemo(() => positions.map((position) => {
+    const currentValue = Math.abs(position.market_value ?? position.cost_basis)
+    const targetValue = riskSnapshot.grossExposure * (position.target_weight || 0) / 100
+    return { position, currentValue, targetValue, gap: targetValue - currentValue }
+  }), [positions, riskSnapshot.grossExposure])
+
+  function changeWeight(id: number, value: number) {
+    setWeightDrafts((current) => ({ ...current, [id]: value }))
+  }
+
+  function commitWeight(id: number, value: number) {
+    updateWeight.mutate({ id, targetWeight: value }, {
+      onSuccess: () => setWeightDrafts((current) => {
+        const next = { ...current }
+        delete next[id]
+        return next
+      }),
+    })
+  }
 
   if (!user) {
     return (
@@ -91,7 +117,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
     <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-4 overflow-y-auto px-3 py-4 sm:gap-5 sm:p-6 [&>*]:shrink-0">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <span className="kicker mb-1.5 block">دفتر موقعیت‌ها</span>
-        <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">قیمت امروز، سود و زیان و وزن هر موقعیت را همین‌جا دنبال کنید.</p></div><span className="live-pill"><i className="live-pulse" /> قیمت‌ها زنده‌اند</span></div>
+        <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">قیمت روز، سود و زیان و برنامهٔ تعدیل موقعیت‌ها را همین‌جا دنبال کنید.</p></div><button type="button" onClick={() => refetch()} disabled={isFetching} className="live-pill disabled:opacity-60"><i className="live-pulse" />{isFetching ? 'در حال تازه‌سازی…' : `تازه‌سازی خودکار · ${dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) : 'اکنون'}`}</button></div>
       </motion.div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -110,11 +136,11 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
           <div className="pointer-events-none absolute inset-y-0 right-0 w-1 bg-[var(--brand-gradient)]" />
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="kicker block">Portfolio pulse</span>
+              <span className="kicker block">وضعیت همین لحظه</span>
               <h3 className="mt-1 text-sm font-bold text-[var(--text-1)]">نبض ریسک پورتفولیو</h3>
             </div>
             <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-mono text-[10px] text-[var(--text-3)]">
-              پوشش قیمت زنده {faNum(riskSnapshot.liveCoverage)}٪
+              قیمت زنده {faNum(riskSnapshot.liveCount)} از {faNum(positions.length)} موقعیت
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -122,9 +148,10 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
             <RiskMetric label="موقعیت‌های منفی" value={riskSnapshot.losers} tone="var(--neg)" />
             <RiskMetric label="تمرکز بیشینه" value={`${faNum(riskSnapshot.concentration)}٪`} detail={riskSnapshot.concentratedAsset} />
             <RiskMetric
-              label="کیفیت پوشش"
-              value={riskSnapshot.liveCoverage >= 80 ? 'مناسب' : 'نیازمند داده'}
-              tone={riskSnapshot.liveCoverage >= 80 ? 'var(--pos)' : 'var(--warn)'}
+              label="قیمت‌گذاری‌شده"
+              value={`${faNum(riskSnapshot.valuedCount)} از ${faNum(positions.length)}`}
+              detail={riskSnapshot.historicalCount ? `${faNum(riskSnapshot.historicalCount)} مورد با آخرین قیمت تاریخی` : 'همه با قیمت زنده'}
+              tone={riskSnapshot.valuedCount === positions.length ? 'var(--pos)' : 'var(--warn)'}
             />
           </div>
           {riskSnapshot.targetTotal !== 100 && <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent-2)]/30 bg-[var(--accent-2-soft)] px-3 py-2 text-[10px]"><span className="text-[var(--text-2)]">برنامه تخصیص کامل نیست؛ مجموع وزن‌های هدف باید به ۱۰۰٪ برسد.</span><b className="font-mono text-[var(--accent-2)]">مجموع فعلی {faNum(riskSnapshot.targetTotal, 0)}٪</b></div>}
@@ -140,10 +167,27 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
             </div>
           </div>
           <div className="glass glass-top-accent h-72 rounded-2xl p-3 sm:h-80 sm:p-4">
-            <span className="kicker mb-2 block px-1">تخصیص بر اساس دارایی پایه</span>
+            <span className="kicker mb-2 block px-1">ترکیب فعلی در برابر وزن هدف</span>
             <div className="h-[calc(100%-24px)]">
               <AllocationDonut positions={positions} />
             </div>
+          </div>
+        </div>
+      )}
+
+      {positions.length > 0 && (
+        <div className="glass glass-top-accent rounded-2xl p-4 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div><span className="kicker block">برنامهٔ تعدیل</span><h3 className="mt-1 text-sm font-bold text-[var(--text-1)]">اثر وزن‌های هدف روی پورتفولیو</h3><p className="mt-1 text-[10px] leading-5 text-[var(--text-4)]">اسلایدر هر موقعیت را جابه‌جا کنید؛ مبلغ پیشنهادی افزایش یا کاهش همان لحظه محاسبه می‌شود.</p></div>
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-left"><span className="block text-[9px] text-[var(--text-4)]">جمع وزن هدف</span><b className="font-mono text-sm" style={{ color: Math.round(riskSnapshot.targetTotal) === 100 ? 'var(--pos)' : 'var(--warn)' }}>{faNum(riskSnapshot.targetTotal, 0)}٪</b></div>
+          </div>
+          <div className="grid gap-2 lg:grid-cols-2">
+            {rebalanceRows.map(({ position, currentValue, targetValue, gap }) => (
+              <div key={position.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/65 p-3">
+                <div className="mb-2 flex items-start justify-between gap-3"><div className="min-w-0"><b className="block truncate text-[11px] text-[var(--text-1)]">{position.name}</b><span className="text-[9px] text-[var(--text-4)]">فعلی {faNum(currentValue)} ریال · هدف {faNum(targetValue)} ریال</span></div><b className="shrink-0 font-mono text-[10px]" style={{ color: Math.abs(gap) < riskSnapshot.grossExposure * 0.005 ? 'var(--text-3)' : gap > 0 ? 'var(--pos)' : 'var(--neg)' }}>{Math.abs(gap) < riskSnapshot.grossExposure * 0.005 ? 'متعادل' : `${gap > 0 ? 'افزایش' : 'کاهش'} ${faNum(Math.abs(gap))}`}</b></div>
+                <WeightControl value={position.target_weight ?? 0} actual={riskSnapshot.grossExposure ? currentValue / riskSnapshot.grossExposure * 100 : 0} onChange={(value) => changeWeight(position.id, value)} onCommit={(value) => commitWeight(position.id, value)} />
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -242,8 +286,8 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
               <button className="text-right" onClick={() => { const inst = instruments.find((i) => i.ins_code === p.ins_code); if (inst) onSelect(inst) }}><b className="block text-sm text-[var(--text-1)]">{p.name}</b><span className="mt-1 block text-[9px] text-[var(--text-4)]">سررسید {faDate(p.expiry_date)}</span></button>
               <div className="text-left"><b className="font-mono text-sm" style={{ color: (p.pnl ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)' }}>{p.pnl_pct != null ? `${p.pnl_pct > 0 ? '+' : ''}${faNum(p.pnl_pct, 1)}٪` : '—'}</b><span className="block text-[9px] text-[var(--text-4)]">سود و زیان {p.pnl != null ? faNum(p.pnl) : '—'}</span></div>
             </div>
-            <div className="my-3 grid grid-cols-3 gap-2 rounded-xl bg-[var(--surface-2)] p-3 text-center"><Mini label="جهت" value={p.side === 'long' ? 'خرید' : 'فروش'} /><Mini label="ورود" value={faNum(p.entry_price)} /><Mini label="اکنون" value={p.current_price != null ? faNum(p.current_price) : '—'} /></div>
-            <WeightControl value={p.target_weight ?? 0} actual={riskSnapshot.grossExposure ? Math.abs(p.quantity * (p.current_price ?? p.entry_price)) / riskSnapshot.grossExposure * 100 : 0} onCommit={(value) => updateWeight.mutate({ id: p.id, targetWeight: value })} />
+            <div className="my-3 grid grid-cols-3 gap-2 rounded-xl bg-[var(--surface-2)] p-3 text-center"><Mini label="جهت" value={p.side === 'long' ? 'خرید' : 'فروش'} /><Mini label="ورود" value={faNum(p.entry_price)} /><Mini label={p.price_source === 'historical' ? 'آخرین ثبت' : 'اکنون'} value={p.current_price != null ? faNum(p.current_price) : '—'} /></div>
+            <WeightControl value={p.target_weight ?? 0} actual={riskSnapshot.grossExposure ? Math.abs(p.market_value ?? p.cost_basis) / riskSnapshot.grossExposure * 100 : 0} onChange={(value) => changeWeight(p.id, value)} onCommit={(value) => commitWeight(p.id, value)} />
             <button onClick={() => deletePosition.mutate(p.id)} className="mt-3 w-full rounded-lg border border-[var(--border)] py-2 text-[10px] text-[var(--text-3)]">حذف موقعیت</button>
           </article>
         ))}
@@ -296,7 +340,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
                     </td>
                     <td className="px-3 py-2 text-[var(--text-2)]">{faNum(p.quantity)}</td>
                     <td className="px-3 py-2 text-[var(--text-2)]">{faNum(p.entry_price)}</td>
-                    <td className="px-3 py-2 text-[var(--text-2)]">{p.current_price != null ? faNum(p.current_price) : '—'}</td>
+                    <td className="px-3 py-2 text-[var(--text-2)]"><span className="block">{p.current_price != null ? faNum(p.current_price) : '—'}</span>{p.price_source === 'historical' && <span className="block text-[8px] text-[var(--warn)]">آخرین قیمت تاریخی</span>}{p.price_source === 'live' && <span className="block text-[8px] text-[var(--pos)]">زنده</span>}</td>
                     <td className="px-3 py-2 font-semibold" style={{ color: (p.pnl ?? 0) >= 0 ? 'var(--pos)' : 'var(--neg)' }}>
                       {p.pnl != null ? faNum(p.pnl) : '—'}
                     </td>
@@ -304,7 +348,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
                       {p.pnl_pct != null ? `${p.pnl_pct > 0 ? '+' : ''}${p.pnl_pct.toFixed(1)}٪` : '—'}
                     </td>
                     <td className="px-3 py-2">
-                      <WeightControl value={p.target_weight ?? 0} actual={riskSnapshot.grossExposure ? Math.abs(p.quantity * (p.current_price ?? p.entry_price)) / riskSnapshot.grossExposure * 100 : 0} onCommit={(value) => updateWeight.mutate({ id: p.id, targetWeight: value })} />
+                      <WeightControl value={p.target_weight ?? 0} actual={riskSnapshot.grossExposure ? Math.abs(p.market_value ?? p.cost_basis) / riskSnapshot.grossExposure * 100 : 0} onChange={(value) => changeWeight(p.id, value)} onCommit={(value) => commitWeight(p.id, value)} />
                     </td>
                     <td className="px-3 py-2 text-[var(--text-3)]">{faDate(p.expiry_date)}</td>
                     <td className="px-3 py-2">
@@ -352,10 +396,9 @@ function SummaryCard({ label, value, color, suffix = '' }: { label: string; valu
   )
 }
 
-function WeightControl({ value, actual, onCommit }: { value: number; actual: number; onCommit: (value: number) => void }) {
-  const [draft, setDraft] = useState(value)
+function WeightControl({ value, actual, onChange, onCommit }: { value: number; actual: number; onChange: (value: number) => void; onCommit: (value: number) => void }) {
   return <div className="min-w-36">
-    <div className="mb-1 flex justify-between text-[9px]"><span className="text-[var(--text-4)]">فعلی {faNum(actual, 0)}٪</span><b className="text-[var(--accent)]">هدف {faNum(draft, 0)}٪</b></div>
-    <input aria-label="وزن هدف" type="range" min="0" max="100" step="1" value={draft} onChange={(e) => setDraft(Number(e.target.value))} onPointerUp={() => onCommit(draft)} onKeyUp={() => onCommit(draft)} className="portfolio-range w-full" />
+    <div className="mb-1 flex justify-between text-[9px]"><span className="text-[var(--text-4)]">فعلی {faNum(actual, 0)}٪</span><b className="text-[var(--accent)]">هدف {faNum(value, 0)}٪</b></div>
+    <input aria-label="وزن هدف" type="range" min="0" max="100" step="1" value={value} onChange={(event) => onChange(Number(event.target.value))} onPointerUp={() => onCommit(value)} onKeyUp={() => onCommit(value)} className="portfolio-range w-full" />
   </div>
 }
