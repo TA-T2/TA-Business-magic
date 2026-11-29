@@ -43,7 +43,7 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
           onSubmit={submit}
           className="glass glass-top-accent w-[340px] rounded-2xl p-5"
         >
-          <h2 className="heading-brand mb-1 text-lg">{mode === 'login' ? 'خوش برگشتید' : 'حساب خودتان را بسازید'}</h2>
+          <h2 className="heading-brand mb-1 text-lg">{mode === 'login' ? 'ورود به حساب' : 'ساخت حساب'}</h2>
           <p className="mb-4 text-[11px] leading-6 text-[var(--text-3)]">موقعیت‌ها، وزن هدف و سود و زیان شما فقط در حساب خودتان نگه‌داری می‌شود.</p>
 
           {mode === 'register' && (

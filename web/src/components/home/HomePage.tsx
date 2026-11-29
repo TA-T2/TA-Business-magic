@@ -45,7 +45,7 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
         </motion.div>
 
         <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .12 }} className="market-console">
-          <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3"><div><span className="kicker">Market pulse</span><b className="mt-1 block text-sm">نبض لحظه‌ای بازار</b></div><button disabled={refresh.isPending} onClick={() => refresh.mutate()} className="refresh-button">{refresh.isPending ? 'در حال دریافت…' : '↻ تازه‌سازی'}</button></div>
+          <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3"><div><span className="kicker">بازار امروز</span><b className="mt-1 block text-sm">قیمت‌هایی که الان از دیده‌بان می‌آیند</b></div><button disabled={refresh.isPending} onClick={() => refresh.mutate()} className="refresh-button">{refresh.isPending ? 'در حال دریافت…' : '↻ تازه‌سازی'}</button></div>
           <div className="risk-landscape" aria-label="نمای شماتیک رابطه فرصت و ریسک">
             <span className="risk-tag safe">ریسک کنترل‌شده</span>
             <span className="risk-tag reward">فرصت رشد</span>
@@ -64,15 +64,15 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
       </div>
     </section>
 
-    <section className="px-5 pb-10 md:px-10 lg:px-14"><div className="feature-rail"><Feature n="01" title="قیمت را در خلأ نبینید" text="قیمت بازار، بلک–شولز، نوسان ضمنی و یونانی‌ها کنار هم قرار می‌گیرند."/><Feature n="02" title="حرکت جا‌مانده را پیدا کنید" text="بازده سهم و اختیار روی یک محور مقایسه می‌شود تا واگرایی پنهان نماند."/><Feature n="03" title="ریسک را قبل از سود ببینید" text="وزن موقعیت‌ها، تمرکز دارایی و سود و زیان زنده در پورتفولیو دیده می‌شود."/></div></section>
+    <section className="px-5 pb-10 md:px-10 lg:px-14"><div className="feature-rail"><Feature n="01" title="سهم حرکت کرد، اختیار نه؟" text="بازده هر دو را کنار هم ببینید و بفهمید اختلاف از نقدشوندگی است یا قیمت‌گذاری."/><Feature n="02" title="قیمت بازار با مدل نمی‌خواند؟" text="قیمت نظری، نوسان ضمنی و یونانی‌ها همان‌جا هستند؛ لازم نیست بین چند ابزار جابه‌جا شوید."/><Feature n="03" title="ریسک روی یک دارایی جمع شده؟" text="وزن واقعی موقعیت‌ها و سهم هر دارایی از کل پورتفولیو مشخص است."/></div></section>
 
     <section className="px-5 pb-10 md:px-10 lg:px-14">
-      <div className="mb-4"><span className="kicker">میز کار تحلیل</span><h2 className="mt-2 text-xl font-black">از بازار تا تصمیم، بدون رفت‌وبرگشت بین چند ابزار</h2></div>
+      <div className="mb-4"><span className="kicker">کارهای روزمره</span><h2 className="mt-2 text-xl font-black">کمتر بین صفحه‌ها بگردید</h2></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><WorkspaceCard n="۰۱" title="کشف قرارداد" text="جست‌وجو بین نماد، دارایی پایه و سررسید"/><WorkspaceCard n="۰۲" title="سنجش ارزش" text="مقایسه بلک‌شولز، مدل دوجمله‌ای و قیمت بازار"/><WorkspaceCard n="۰۳" title="انتخاب سناریو" text="رتبه‌بندی استراتژی‌ها با توضیح ریسک"/><WorkspaceCard n="۰۴" title="کنترل سرمایه" text="وزن هدف، تمرکز و سررسیدهای نزدیک"/></div>
     </section>
 
     <section className="px-5 pb-12 md:px-10 lg:px-14">
-      <div className="mb-6 text-center"><span className="kicker">مسیر یک تصمیم روشن</span><h2 className="mt-2 text-xl font-black">چهار ایستگاه، از جست‌وجو تا کنترل ریسک</h2></div>
+      <div className="mb-6 text-center"><span className="kicker">ترتیب کار</span><h2 className="mt-2 text-xl font-black">از پیدا کردن قرارداد تا کنترل ریسک</h2></div>
       <div className="analysis-timeline">
         <TimelineStep n="۱" title="دارایی را پیدا کنید" text="با نام نماد، دارایی پایه یا کد بورسی" />
         <TimelineStep n="۲" title="زنجیره را بخوانید" text="قیمت اعمال، سررسید و عمق سفارش‌ها" />
@@ -84,7 +84,7 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
     <section className="px-5 pb-12 md:px-10 lg:px-14"><PayoffSandbox /></section>
 
     <section className="trust-band mx-5 mb-14 md:mx-10 lg:mx-14">
-      <div><span className="kicker">پوشش واقعی داده</span><h2 className="mt-2 text-xl font-black">عددی که می‌بینید، از آرشیو و دیده‌بان می‌آید</h2><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">وضعیت پوشش، زمان آخرین دریافت و نبود داده از خود داده جدا نمایش داده می‌شود.</p></div>
+      <div><span className="kicker">وضعیت داده</span><h2 className="mt-2 text-xl font-black">اگر داده‌ای نباشد، صریح می‌گوییم نیست</h2><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">زمان آخرین دریافت و نتیجه بررسی فایل‌ها کنار هر قرارداد مشخص است.</p></div>
       <TrustMetric value={instruments.length} label="قرارداد ثبت‌شده" />
       <TrustMetric value={new Set(instruments.map((i) => i.underlying).filter(Boolean)).size} label="دارایی پایه" />
       <TrustMetric value={active} label="قرارداد فعال" />
@@ -92,7 +92,7 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
 
     <section className="px-5 pb-14 md:px-10 lg:px-14">
       <div className="insight-band">
-        <div><span className="kicker">از داده تا تصمیم</span><h2 className="mt-2 text-2xl font-black">سه سؤال ساده، قبل از هر معامله</h2><p className="mt-3 max-w-lg text-xs leading-7 text-[var(--text-3)]">این ترمینال قرار نیست به‌جای شما تصمیم بگیرد. داده‌های پراکنده را جمع می‌کند تا پاسخ سه سؤال روشن باشد.</p></div>
+        <div><span className="kicker">قبل از ثبت معامله</span><h2 className="mt-2 text-2xl font-black">این سه مورد را یک‌بار چک کنید</h2><p className="mt-3 max-w-lg text-xs leading-7 text-[var(--text-3)]">تصمیم با شماست. این صفحه فقط عددهایی را که معمولاً پراکنده‌اند، کنار هم می‌گذارد.</p></div>
         <div className="decision-grid"><Decision n="۱" title="الان چه خبر است؟" text="قیمت، حجم، دفتر سفارش و حرکت دارایی پایه"/><Decision n="۲" title="قرارداد چقدر می‌ارزد؟" text="قیمت نظری، IV، دلتا، تتا و فاصله تا سررسید"/><Decision n="۳" title="اگر اشتباه کنم چه؟" text="سناریوی سود و زیان، وزن هدف و تمرکز پورتفولیو"/></div>
       </div>
     </section>

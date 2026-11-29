@@ -33,6 +33,19 @@ export interface MarketQuote {
   updated_at: string
 }
 
+export interface UnderlyingQuote {
+  underlying: string
+  name: string
+  ins_code: string
+  market_symbol: string | null
+  last_price: number | null
+  close_price: number | null
+  yesterday_price: number | null
+  volume: number | null
+  value: number | null
+  updated_at: string | null
+}
+
 export interface RefreshStatus {
   status: 'idle' | 'queued' | 'running' | 'completed' | 'failed'
   crawled?: number

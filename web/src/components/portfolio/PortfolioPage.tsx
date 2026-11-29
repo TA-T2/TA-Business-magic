@@ -90,8 +90,8 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
   return (
     <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-4 overflow-y-auto px-3 py-4 sm:gap-5 sm:p-6 [&>*]:shrink-0">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <span className="kicker mb-1.5 block">اتاق کنترل سرمایه</span>
-        <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">هر موقعیت را با قیمت زنده بسنجید؛ وزن هدف را تنظیم کنید و قبل از معامله بعدی، تمرکز ریسک را ببینید.</p></div><span className="live-pill"><i className="live-pulse" /> قیمت‌ها زنده‌اند</span></div>
+        <span className="kicker mb-1.5 block">دفتر موقعیت‌ها</span>
+        <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="heading-brand text-2xl">پورتفولیوی من</h2><p className="mt-2 text-[11px] text-[var(--text-3)]">قیمت امروز، سود و زیان و وزن هر موقعیت را همین‌جا دنبال کنید.</p></div><span className="live-pill"><i className="live-pulse" /> قیمت‌ها زنده‌اند</span></div>
       </motion.div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -150,8 +150,8 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
 
       <div className="glass glass-top-accent rounded-2xl p-4">
         <div className="mb-4"><span className="kicker block">ثبت معامله</span><h3 className="mt-1 text-sm font-bold">موقعیت جدید را به دفتر معاملات اضافه کنید</h3><p className="mt-1 text-[10px] text-[var(--text-4)]">قیمت ورود مبنای محاسبه سود و زیان است؛ قیمت جاری به‌صورت خودکار از بازار خوانده می‌شود.</p></div>
-        <form onSubmit={submit} className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(260px,1fr)_auto_96px_128px_auto]">
-          <div className="relative col-span-2 min-w-0 lg:col-span-1">
+        <form onSubmit={submit} className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(260px,1fr)_auto_96px_128px_auto]">
+          <div className="relative min-w-0 sm:col-span-2 lg:col-span-1">
             <label className="mb-1 block text-[11px] text-[var(--text-3)]">نماد</label>
             <input
               value={picked ? picked.name : search}
@@ -201,7 +201,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
             </div>
           </div>
 
-          <div className="w-24">
+          <div className="w-full lg:w-24">
             <label className="mb-1 block text-[11px] text-[var(--text-3)]">تعداد</label>
             <input
               value={quantity}
@@ -212,7 +212,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
             />
           </div>
 
-          <div className="w-32">
+          <div className="w-full lg:w-32">
             <label className="mb-1 block text-[11px] text-[var(--text-3)]">قیمت ورود</label>
             <input
               value={entryPrice}
@@ -226,7 +226,7 @@ export function PortfolioPage({ instruments, onSelect }: { instruments: Instrume
           <button
             type="submit"
             disabled={addPosition.isPending}
-            className="col-span-2 rounded-lg px-5 py-2.5 text-xs font-bold text-[var(--bg)] disabled:opacity-50 lg:col-span-1 lg:py-2"
+            className="rounded-lg px-5 py-2.5 text-xs font-bold text-[var(--bg)] disabled:opacity-50 sm:col-span-2 lg:col-span-1 lg:py-2"
             style={{ background: 'var(--brand-gradient)' }}
           >
             افزودن

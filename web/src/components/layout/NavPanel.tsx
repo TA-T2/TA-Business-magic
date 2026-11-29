@@ -71,7 +71,7 @@ export function NavPanel({ instruments, search, selected, onSelect }: Props) {
   }
 
   return (
-    <aside className="glass flex w-full flex-col overflow-hidden border-l md:w-72">
+    <aside className="instrument-nav glass flex w-full flex-col overflow-hidden border-l md:w-72">
       <div className="flex gap-1 border-b border-[var(--border)] p-2">
         {(['all', 'call', 'put'] as Filter[]).map((f) => (
           <button

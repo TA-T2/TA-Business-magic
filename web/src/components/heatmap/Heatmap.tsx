@@ -6,10 +6,11 @@ import { faNum } from '../../lib/format'
 
 interface Props {
   data: UnderlyingStats[]
+  changes: Map<string, number>
   onSelect: (underlying: string) => void
 }
 
-export function Heatmap({ data, onSelect }: Props) {
+export function Heatmap({ data, changes, onSelect }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 800, h: 480 })
 
@@ -37,7 +38,7 @@ export function Heatmap({ data, onSelect }: Props) {
     <div ref={ref} className="relative h-full w-full">
       {tiles.map((t, idx) => {
         const stat = top.find((d) => d.underlying === t.id)!
-        return <HeatTile key={t.id} tile={t} stat={stat} idx={idx} onSelect={onSelect} />
+        return <HeatTile key={t.id} tile={t} stat={stat} change={changes.get(normalizeSymbol(stat.underlying))} idx={idx} onSelect={onSelect} />
       })}
     </div>
   )
@@ -46,22 +47,25 @@ export function Heatmap({ data, onSelect }: Props) {
 function HeatTile({
   tile,
   stat,
+  change,
   idx,
   onSelect,
 }: {
   tile: ReturnType<typeof squarify>[number]
   stat: UnderlyingStats
+  change?: number
   idx: number
   onSelect: (u: string) => void
 }) {
   const ratio = stat.callRatio
-  const hue = (ratio - 0.5) * 2 // -1 (all puts) .. 1 (all calls)
-  const strength = Math.min(72, 18 + Math.round(Math.abs(hue) * 70))
-  const tint = hue >= 0 ? 'var(--call)' : 'var(--put)'
-  const bg =
-    hue >= 0
-      ? `linear-gradient(155deg, color-mix(in srgb, var(--call) ${strength}%, var(--surface-2)), var(--surface-2))`
-      : `linear-gradient(155deg, color-mix(in srgb, var(--put) ${strength}%, var(--surface-2)), var(--surface-2))`
+  const hasPrice = change != null && Number.isFinite(change)
+  const magnitude = hasPrice ? Math.min(1, Math.abs(change) / 5) : 0
+  const strength = Math.round(30 + magnitude * 58)
+  const isFlat = hasPrice && Math.abs(change) < 0.01
+  const tint = !hasPrice || isFlat ? 'var(--text-3)' : change > 0 ? 'var(--pos)' : 'var(--neg)'
+  const bg = !hasPrice || isFlat
+    ? 'linear-gradient(155deg, var(--surface-3), var(--surface-2))'
+    : `linear-gradient(155deg, color-mix(in srgb, ${tint} ${strength}%, #15181b), color-mix(in srgb, ${tint} ${Math.max(22, strength - 20)}%, #111315))`
 
   const area = tile.w * tile.h
   const showLabel = area > 1400
@@ -69,13 +73,16 @@ function HeatTile({
   const gap = 3
 
   return (
-    <motion.div
+    <motion.button
+      type="button"
+      data-heatmap-tile={stat.underlying}
+      aria-label={`${stat.underlying}، ${hasPrice ? isFlat ? 'بدون تغییر' : `${change! > 0 ? 'رشد' : 'افت'} ${faNum(Math.abs(change!), 1)} درصد` : 'بدون قیمت روز'}، ${faNum(stat.total)} قرارداد`}
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: Math.min(idx * 0.012, 0.3), duration: 0.3 }}
       whileHover={{ scale: 1.035, zIndex: 5 }}
       onClick={() => onSelect(stat.underlying)}
-      className="group absolute flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[6px] border text-center transition-shadow"
+      className="group absolute flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[5px] border text-center transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
       style={{
         left: tile.x + gap / 2,
         top: tile.y + gap / 2,
@@ -90,13 +97,15 @@ function HeatTile({
         style={{ boxShadow: `inset 0 0 0 1px ${tint}, 0 8px 24px -10px rgba(0,0,0,0.6)` }}
       />
       {showLabel && (
-        <span className="relative z-10 px-1 font-mono text-[11.5px] font-bold text-[var(--text-1)]">{stat.underlying}</span>
+        <span className="relative z-10 px-1 font-mono text-[12px] font-black text-white">{stat.underlying}</span>
       )}
       {showCount && (
-        <span className="relative z-10 font-mono text-[9px]" style={{ color: tint }}>
-          {faNum(stat.total)} قرارداد · {faNum(ratio * 100, 0)}٪ خرید
-        </span>
+        <><strong className="relative z-10 mt-1 font-mono text-[11px] text-white">{hasPrice ? `${change! >= 0 ? '+' : ''}${faNum(change!, 1)}٪` : 'بدون قیمت روز'}</strong><span className="relative z-10 mt-1 font-mono text-[8px] text-white/70">{faNum(stat.total)} قرارداد · {faNum(ratio * 100, 0)}٪ خرید</span></>
       )}
-    </motion.div>
+    </motion.button>
   )
+}
+
+function normalizeSymbol(value: string) {
+  return value.replaceAll('ي', 'ی').replaceAll('ك', 'ک').replace(/\s+/g, '').toLowerCase()
 }

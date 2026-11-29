@@ -78,7 +78,7 @@ function AppInner() {
         />
         <Ticker instruments={list} />
 
-        <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <main className="relative min-h-0 flex-1 overflow-hidden">
             {isLoading ? (
               <CenterMessage text="در حال بارگذاری بازار..." spin />

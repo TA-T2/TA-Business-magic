@@ -68,3 +68,16 @@ class MarketQuotesStore:
                 "SELECT * FROM market_quotes WHERE symbol=? LIMIT 1", (symbol,)
             )).fetchone()
             return dict(row) if row else None
+
+    async def list_underlying_quotes(self) -> list[dict]:
+        """Join resolved option underlyings to the current market snapshot."""
+        async with aiosqlite.connect(settings.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            rows = await (await db.execute(
+                "SELECT u.symbol AS underlying, u.name, u.ins_code, "
+                "m.symbol AS market_symbol, m.last_price, m.close_price, "
+                "m.yesterday_price, m.volume, m.value, m.updated_at "
+                "FROM underlyings u LEFT JOIN market_quotes m ON m.ins_code=u.ins_code "
+                "ORDER BY u.symbol"
+            )).fetchall()
+            return [dict(row) for row in rows]

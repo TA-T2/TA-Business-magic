@@ -8,11 +8,17 @@ export const useInstruments = () =>
 export const useMarketQuotes = () =>
   useQuery({ queryKey: ['marketQuotes'], queryFn: api.marketQuotes, staleTime: 60_000, refetchInterval: 2 * 60_000 })
 
+export const useUnderlyingQuotes = () =>
+  useQuery({ queryKey: ['underlyingQuotes'], queryFn: api.underlyingQuotes, staleTime: 60_000, refetchInterval: 2 * 60_000 })
+
 export const useRefreshMarket = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: api.refreshMarket,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['marketQuotes'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['marketQuotes'] })
+      qc.invalidateQueries({ queryKey: ['underlyingQuotes'] })
+    },
   })
 }
 

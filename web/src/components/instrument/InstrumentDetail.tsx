@@ -52,12 +52,12 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
   }, [candles])
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="instrument-detail flex h-full flex-col overflow-hidden">
       <motion.div
         key={inst.ins_code}
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass relative flex flex-shrink-0 flex-wrap items-center gap-4 border-b px-6 py-4"
+        className="instrument-head glass relative flex flex-shrink-0 flex-wrap items-center gap-4 border-b px-3 py-3 sm:px-6 sm:py-4"
       >
         <div
           className="absolute inset-x-0 top-0 h-[2px]"
@@ -83,7 +83,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
         </button>
 
         {lastCandle && (
-          <div className="flex gap-6">
+          <div className="instrument-stats flex gap-4 sm:gap-6">
             <Stat label="باز" value={faNum(lastCandle.open)} />
             <Stat label="بالا" value={faNum(lastCandle.high)} color="var(--pos)" />
             <Stat label="پایین" value={faNum(lastCandle.low)} color="var(--neg)" />
@@ -91,10 +91,10 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
             <Stat label="تغییر" value={`${chg >= 0 ? '+' : ''}${pct.toFixed(2)}٪`} color={chg >= 0 ? 'var(--pos)' : 'var(--neg)'} />
           </div>
         )}
-        {!lastCandle && live && <div className="flex gap-5"><Stat label="قیمت زنده" value={faNum(live.last_price || live.close_price)} color="var(--accent)" /><Stat label="دارایی پایه" value={faNum(live.underlying_price)} /><Stat label="حجم" value={faNum(live.volume)} /></div>}
+        {!lastCandle && live && <div className="instrument-stats flex gap-4 sm:gap-5"><Stat label="قیمت زنده" value={faNum(live.last_price || live.close_price)} color="var(--accent)" /><Stat label="دارایی پایه" value={faNum(live.underlying_price)} /><Stat label="حجم" value={faNum(live.volume)} /></div>}
       </motion.div>
 
-      <div className="flex flex-shrink-0 gap-1 border-b border-[var(--border)] px-6" style={{ background: 'var(--bg-elevated)' }}>
+      <div className="instrument-tabs nav-scroller flex flex-shrink-0 gap-1 overflow-x-auto border-b border-[var(--border)] px-2 sm:px-6" style={{ background: 'var(--bg-elevated)' }}>
         {(['chart', 'chain', 'greeks', 'quality'] as Tab[]).map((t) => (
           <button
             key={t}
@@ -112,7 +112,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
 
       <div className="flex-1 overflow-y-auto">
         {tab === 'chart' && (
-          <div className="flex flex-col gap-4 p-5">
+          <div className="flex flex-col gap-4 p-3 sm:p-5">
             <DivergenceCard insCode={inst.ins_code} />
             {inst.underlying && <RelativePerformanceChart insCode={inst.ins_code} underlying={inst.underlying} />}
 
@@ -145,7 +145,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
                   ))}
                 </div>
               </div>
-              <div className="h-[26rem] p-2">
+              <div className="chart-canvas h-[26rem] p-2">
                 {candlesLoading ? (
                   <Skeleton className="h-full w-full" />
                 ) : candles?.length ? (

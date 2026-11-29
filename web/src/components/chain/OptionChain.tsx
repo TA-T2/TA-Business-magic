@@ -52,7 +52,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] bg-[linear-gradient(120deg,var(--surface-2),var(--surface-1))] px-4 py-3">
+      <div className="chain-toolbar flex flex-wrap items-center gap-3 border-b border-[var(--border)] bg-[var(--surface-1)] px-3 py-3 sm:px-4">
         <div className="ml-3">
           <div className="kicker">ماتریس اختیار {underlying}</div>
           <div className="mt-1 text-[9px] text-[var(--text-4)]">ردیف‌های رنگی داخل پول هستند</div>
@@ -86,7 +86,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
         </select>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      <div className="chain-scroll flex-1 overflow-auto">
         <table className="w-full min-w-[880px] table-fixed border-collapse font-mono text-[11px]">
           <thead className="sticky top-0 z-10 bg-[var(--surface-2)]">
             <tr>

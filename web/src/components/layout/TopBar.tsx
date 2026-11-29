@@ -42,13 +42,13 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
         </div>
         <div className="hidden leading-tight sm:block">
           <div className="heading-brand text-base">اختیار</div>
-          <div className="kicker">تصمیم روشن‌تر</div>
+          <div className="kicker">تحلیل بازار اختیار</div>
         </div>
       </motion.div>
 
       <div className="relative z-10 hidden h-8 w-px flex-shrink-0 bg-gradient-to-b from-transparent via-[var(--border-strong)] to-transparent sm:block" />
 
-      <nav className="nav-scroller relative z-10 flex flex-shrink-0 gap-1 overflow-x-auto">
+      <nav className="nav-scroller relative z-10 flex min-w-0 flex-1 gap-1 overflow-x-auto sm:flex-initial sm:flex-shrink-0">
         {(['home', 'overview', 'terminal', 'portfolio', 'data', 'learn', ...(user ? ['account' as const] : [])] as View[]).map((v) => (
           <button
             key={v}

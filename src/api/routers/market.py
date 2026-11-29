@@ -13,6 +13,11 @@ async def market_quotes(limit: int = Query(5000, ge=1, le=5000)):
     return await MarketQuotesStore().list(limit)
 
 
+@router.get("/underlyings")
+async def underlying_quotes():
+    return await MarketQuotesStore().list_underlying_quotes()
+
+
 @router.get("/quotes/{symbol}")
 async def market_quote(symbol: str):
     quote = await MarketQuotesStore().get_by_symbol(symbol)
