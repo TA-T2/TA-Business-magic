@@ -29,7 +29,7 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
   }, [instruments])
 
   return (
-    <header className="glass relative flex h-16 flex-shrink-0 items-center gap-2 overflow-hidden border-b px-2 sm:gap-5 sm:px-5">
+    <header className="topbar-shell glass relative flex h-16 flex-shrink-0 items-center gap-2 overflow-hidden border-b px-2 sm:gap-5 sm:px-5">
       <div className="scan-line absolute inset-0 opacity-40" />
 
       <motion.div

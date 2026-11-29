@@ -23,7 +23,7 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
   }
 
   return <div className="home-scroll h-full overflow-y-auto">
-    <section className="relative min-h-[500px] overflow-hidden px-5 py-14 md:px-10 lg:px-14">
+    <section className="home-hero relative min-h-[500px] overflow-hidden px-5 py-14 md:px-10 lg:px-14">
       <div className="market-orbit market-orbit-a" /><div className="market-orbit market-orbit-b" />
       <div className="relative z-10 grid items-center gap-10 lg:grid-cols-[1.05fr_.95fr]">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
@@ -35,7 +35,7 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
           <form onSubmit={submitSearch} className="hero-search mt-8 flex max-w-xl items-center gap-2 p-1.5">
             <span className="mr-2 text-xl text-[var(--accent)]">⌕</span>
             <input name="symbol" autoComplete="off" placeholder="نام قرارداد، دارایی پایه یا insCode را بنویسید…" className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm outline-none placeholder:text-[var(--text-4)]" />
-            <button className="hero-cta px-5 py-2.5 text-xs font-bold">بازش کن</button>
+            <button className="hero-cta px-5 py-2.5 text-xs font-bold">جست‌وجو</button>
           </form>
           <div className="mt-3 flex flex-wrap items-center gap-2">{['اهرم','ضستا','خودرو','فملی','وبملت'].map((s)=><button key={s} onClick={()=>onSearch(s)} className="quick-chip">{s}</button>)}<span className="text-[9px] text-[var(--text-4)]">میانبر جست‌وجو: Ctrl + K</span></div>
           <div className="mt-5 flex items-center gap-3"><button onClick={onExplore} className="hero-cta px-5 py-2.5 text-xs font-bold">ورود به نقشه بازار</button><button onClick={onLearn} className="rounded-xl border border-[var(--border-strong)] px-5 py-2.5 text-xs text-[var(--text-2)]">آموزش سریع اختیار</button></div>
@@ -46,6 +46,13 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
 
         <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .12 }} className="market-console">
           <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3"><div><span className="kicker">Market pulse</span><b className="mt-1 block text-sm">نبض لحظه‌ای بازار</b></div><button disabled={refresh.isPending} onClick={() => refresh.mutate()} className="refresh-button">{refresh.isPending ? 'در حال دریافت…' : '↻ تازه‌سازی'}</button></div>
+          <div className="risk-landscape" aria-label="نمای شماتیک رابطه فرصت و ریسک">
+            <span className="risk-tag safe">ریسک کنترل‌شده</span>
+            <span className="risk-tag reward">فرصت رشد</span>
+            <span className="risk-tag danger">فشار زمانی</span>
+            <div className="risk-curve" />
+            <i className="risk-node safe" /><i className="risk-node reward" /><i className="risk-node danger" />
+          </div>
           <div className="grid grid-cols-2 gap-px bg-[var(--border)] sm:grid-cols-4">
             {liquid.slice(0, 4).map((q) => <PulseCard key={q.ins_code} symbol={q.symbol} price={q.last_price} yesterday={q.yesterday_price} />)}
           </div>
