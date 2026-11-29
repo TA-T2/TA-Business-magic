@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useMemo, useState } from 'react'
 import type { Instrument } from '../../types'
 import { aggregateByUnderlying, groupByExpiry } from '../../lib/aggregate'
-import { faDate, faNum } from '../../lib/format'
+import { faDate, faDigits, faNum } from '../../lib/format'
 
 type Filter = 'all' | 'call' | 'put'
 type Level = 'root' | 'underlying' | 'expiry'
@@ -141,7 +141,7 @@ export function NavPanel({ instruments, search, selected, onSelect }: Props) {
                             : 'var(--put)',
                     }}
                   />
-                  <span className="flex-1 font-mono text-[12px] font-medium text-[var(--text-1)]">{s.underlying}</span>
+                  <span className="flex-1 font-mono text-[12px] font-medium text-[var(--text-1)]">{faDigits(s.underlying)}</span>
                   <span className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-3)]">
                     {faNum(s.total)}
                   </span>
@@ -213,7 +213,7 @@ function ContractRow({ inst, idx, selected, onClick }: { inst: Instrument; idx: 
       >
         {isCall ? 'C' : 'P'}
       </span>
-      <span className="flex-1 truncate text-[12px] font-medium text-[var(--text-1)]">{inst.name}</span>
+      <span className="flex-1 truncate text-[12px] font-medium text-[var(--text-1)]">{faDigits(inst.name)}</span>
       <span className="font-mono text-[11px] text-[var(--text-3)]">{inst.strike ? faNum(inst.strike) : '—'}</span>
     </motion.div>
   )

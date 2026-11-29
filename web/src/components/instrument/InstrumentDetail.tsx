@@ -9,7 +9,7 @@ import { OptionChain } from '../chain/OptionChain'
 import { DivergenceCard } from './DivergenceCard'
 import { GreeksPanel } from './GreeksPanel'
 import { Skeleton } from '../ui/Skeleton'
-import { faDate, faNum, timeOfDay } from '../../lib/format'
+import { faDate, faDigits, faNum, timeOfDay } from '../../lib/format'
 
 type Tab = 'chart' | 'chain' | 'greeks' | 'quality'
 type Resolution = '1D' | '1W' | '1M'
@@ -65,7 +65,7 @@ export function InstrumentDetail({ inst, instruments, onSelect }: { inst: Instru
         />
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="heading-display text-xl">{inst.name}</h1>
+            <h1 className="heading-display text-xl">{faDigits(inst.name)}</h1>
             <span
               className="rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide"
               style={{ background: isCall ? 'var(--call-soft)' : 'var(--put-soft)', color: isCall ? 'var(--call)' : 'var(--put)' }}
@@ -279,7 +279,7 @@ function QualityPanel({ inst, raw, clean, dailyDays, dailyStatus, tickExpected, 
       </div>
       <div className="quality-layout">
         <section className="quality-ring-panel"><div className="quality-ring" style={{'--quality':`${rate}%`} as React.CSSProperties}><b>{faNum(rate)}٪</b><span>تبدیل پاک</span></div><div><b>تطبیق داده خام و پاک</b><p>{faNum(clean)} روز پاک از {faNum(raw)} روز خام آماده استفاده در نمودار است.</p></div></section>
-        <section className="metadata-grid"><Meta label="کد ابزار" value={inst.ins_code}/><Meta label="نماد" value={inst.name}/><Meta label="دارایی پایه" value={inst.underlying||'—'}/><Meta label="نوع قرارداد" value={inst.contract_type==='call'?'اختیار خرید':'اختیار فروش'}/><Meta label="قیمت اعمال" value={faNum(inst.strike)}/><Meta label="سررسید" value={faDate(inst.expiry_date)}/><Meta label="اندازه قرارداد" value={faNum(inst.lot_size)}/><Meta label="وضعیت روزانه" value={dailyStatus==='has_trades'?'دارای معامله':dailyStatus==='no_reported_trades'?'بدون معامله گزارش‌شده':dailyStatus==='corrupt'?'نیازمند بازسازی':'در انتظار ممیزی'}/></section>
+        <section className="metadata-grid"><Meta label="کد ابزار" value={faDigits(inst.ins_code)}/><Meta label="نماد" value={faDigits(inst.name)}/><Meta label="دارایی پایه" value={faDigits(inst.underlying||'—')}/><Meta label="نوع قرارداد" value={inst.contract_type==='call'?'اختیار خرید':'اختیار فروش'}/><Meta label="قیمت اعمال" value={faNum(inst.strike)}/><Meta label="سررسید" value={faDate(inst.expiry_date)}/><Meta label="اندازه قرارداد" value={faNum(inst.lot_size)}/><Meta label="وضعیت روزانه" value={dailyStatus==='has_trades'?'دارای معامله':dailyStatus==='no_reported_trades'?'بدون معامله گزارش‌شده':dailyStatus==='corrupt'?'نیازمند بازسازی':'در انتظار ممیزی'}/></section>
       </div>
       <div className="mt-4"><div className="mb-2 flex justify-between text-[9px] text-[var(--text-3)]"><span>ممیزی ریزمعامله</span><b className="font-mono text-[var(--accent)]">{faNum(tickAudited)} از {faNum(tickExpected)} روز</b></div><div className="h-2 overflow-hidden rounded-full bg-[var(--surface-3)]"><i className="block h-full rounded-full bg-[var(--accent)]" style={{width:`${Math.min(100,tickCoverage)}%`}}/></div></div>
       <details className="raw-metadata mt-4"><summary>مشاهده متادیتای خام</summary><pre dir="ltr">{JSON.stringify(metadata,null,2)}</pre></details>

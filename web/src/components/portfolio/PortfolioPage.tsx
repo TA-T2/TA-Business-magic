@@ -392,7 +392,7 @@ function RiskMetric({ label, value, detail, tone }: { label: string; value: stri
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 py-3">
       <span className="block text-[10px] text-[var(--text-4)]">{label}</span>
-      <strong className="mt-1 block font-mono text-sm" style={{ color: tone ?? 'var(--text-1)' }}>{value}</strong>
+      <strong className="numeric-value mt-1 block font-mono text-sm" style={{ color: tone ?? 'var(--text-1)' }}>{typeof value === 'number' ? faNum(value) : value}</strong>
       {detail && <span className="mt-1 block truncate text-[9px] text-[var(--text-3)]">{detail}</span>}
     </div>
   )

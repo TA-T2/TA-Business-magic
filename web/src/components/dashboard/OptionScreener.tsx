@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import type { Instrument, LiveQuote, UnderlyingQuote } from '../../types'
-import { faDate, faNum } from '../../lib/format'
+import { faDate, faDigits, faNum } from '../../lib/format'
 import { ScreenerColumnsPanel, type ScreenerColumnMeta } from './ScreenerColumnsPanel'
 
 type Metrics = { iv:number|null; delta:number|null; gamma:number|null; theta:number|null; vega:number|null; rho:number|null; leverage:number|null; breakEven:number|null; bidShare:number|null; marketStrength:number|null; ivRank:number|null; ivPercentile:number|null; wiv:number|null }
@@ -81,7 +81,7 @@ export function OptionScreener({instruments,liveQuotes,underlyingQuotes,onSelect
   const reset=()=>{setOrder(columns.map(c=>c.id));setVisible(DEFAULT_ORDER);setPinned(true)}
   return <div className="glass screener-table rounded-2xl">
     <div className="screener-table-head"><div><b>{faNum(sortedRows.length)} قرارداد</b><span>{faNum(rows.filter(r=>r.quote).length)} قرارداد با قیمت زنده، نمایش {faNum(sortedRows.length?safePage*PAGE_SIZE+1:0)} تا {faNum(Math.min((safePage+1)*PAGE_SIZE,sortedRows.length))}</span></div><button aria-expanded={panelOpen} aria-controls="screener-columns-panel" onClick={()=>setPanelOpen(true)}><SlidersHorizontal size={15}/> تنظیم ستون‌ها <i>{faNum(activeColumns.length)}</i></button></div>
-    <div className="screener-scroll"><table style={{minWidth:activeColumns.reduce((sum,c)=>sum+c.width,0)}}><thead><tr>{activeColumns.map(c=><th key={c.id} style={{minWidth:c.width}} className={pinned&&c.id==='symbol'?'screener-pinned':''}><button onClick={()=>toggleSort(c.id)}>{c.label}<span>{sort.id===c.id?(sort.direction==='asc'?'↑':'↓'):'↕'}</span></button></th>)}</tr></thead><tbody>{pageRows.map(row=><tr key={row.instrument.ins_code} onClick={()=>onSelectUnderlying(row.instrument.underlying)}>{activeColumns.map(c=><td key={c.id} className={pinned&&c.id==='symbol'?'screener-pinned':''}>{c.render?c.render(row):String(c.value(row)??'—')}</td>)}</tr>)}</tbody></table></div>
+    <div className="screener-scroll"><table style={{minWidth:activeColumns.reduce((sum,c)=>sum+c.width,0)}}><thead><tr>{activeColumns.map(c=><th key={c.id} style={{minWidth:c.width}} className={pinned&&c.id==='symbol'?'screener-pinned':''}><button onClick={()=>toggleSort(c.id)}>{c.label}<span>{sort.id===c.id?(sort.direction==='asc'?'↑':'↓'):'↕'}</span></button></th>)}</tr></thead><tbody>{pageRows.map(row=><tr key={row.instrument.ins_code} onClick={()=>onSelectUnderlying(row.instrument.underlying)}>{activeColumns.map(c=><td key={c.id} className={pinned&&c.id==='symbol'?'screener-pinned':''}>{c.render?c.render(row):faDigits(String(c.value(row)??'—'))}</td>)}</tr>)}</tbody></table></div>
     <footer className="screener-pagination"><span>ردیف‌ها صفحه‌بندی شده‌اند تا جدول با هزاران قرارداد هم روان بماند.</span><div><button disabled={safePage===0} onClick={()=>setPage(safePage-1)} aria-label="صفحه قبلی"><ChevronRight size={14}/></button><b>صفحه {faNum(safePage+1)} از {faNum(pages)}</b><button disabled={safePage>=pages-1} onClick={()=>setPage(safePage+1)} aria-label="صفحه بعدی"><ChevronLeft size={14}/></button></div></footer>
     <ScreenerColumnsPanel open={panelOpen} columns={columns} order={order} visible={visible} pinned={pinned} onClose={()=>setPanelOpen(false)} onToggle={id=>setVisible(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id])} onMove={move} onPinnedChange={setPinned} onReset={reset}/>
   </div>

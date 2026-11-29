@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Instrument } from '../../types'
-import { faDate, faNum } from '../../lib/format'
+import { faDate, faDigits, faNum } from '../../lib/format'
 
 const UNDERLYING_ALIASES: Record<string, string> = {
   BMLT: 'وبملت بانک ملت', IKCO: 'خودرو ایران خودرو', TAMN: 'شستا تامین اجتماعی',
@@ -74,7 +74,7 @@ export function SearchPalette({ open, instruments, initialQuery, onClose, onSele
           {hits.map((item, index) => (
             <button key={item.ins_code} onMouseEnter={() => setActiveIndex(index)} onClick={() => choose(item)} className={`group grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-right transition ${activeIndex === index ? 'bg-[var(--surface-3)]' : 'hover:bg-[var(--surface-2)]'}`}>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl text-[10px] font-black" style={{ color: item.contract_type === 'call' ? 'var(--call)' : 'var(--put)', background: item.contract_type === 'call' ? 'var(--call-soft)' : 'var(--put-soft)' }}>{item.contract_type === 'call' ? 'C' : 'P'}</span>
-              <span className="min-w-0"><b className="block text-sm text-[var(--text-1)]">{item.name}</b><small className="block truncate text-[10px] text-[var(--text-3)]">{item.full_name || item.underlying || 'دارایی پایه مشخص نشده'} · سررسید {faDate(item.expiry_date)}</small></span>
+              <span className="min-w-0"><b className="block text-sm text-[var(--text-1)]">{faDigits(item.name)}</b><small className="block truncate text-[10px] text-[var(--text-3)]">{faDigits(item.full_name || item.underlying || 'دارایی پایه مشخص نشده')} · سررسید {faDate(item.expiry_date)}</small></span>
               <span className="text-left font-mono"><b className="block text-xs text-[var(--text-2)]">{faNum(item.strike)}</b><small className="text-[9px] text-[var(--text-4)]">{item.is_active ? 'زنده' : `#${index + 1}`}</small></span>
             </button>
           ))}

@@ -1,6 +1,8 @@
 export function faNum(n: number | null | undefined, digits = 0): string {
   if (n == null || Number.isNaN(n)) return '—'
   return n.toLocaleString('fa-IR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    .replaceAll('٬', ',')
+    .replaceAll('٫', '.')
 }
 
 export function faPercent(n: number | null | undefined, digits = 1, sign = false): string {

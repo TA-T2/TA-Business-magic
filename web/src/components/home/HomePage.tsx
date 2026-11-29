@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useMemo, useState } from 'react'
 import { useMarketQuotes, useRefreshMarket } from '../../hooks/useApi'
 import type { Instrument } from '../../types'
-import { faNum } from '../../lib/format'
+import { faDigits, faNum } from '../../lib/format'
 
 export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instruments: Instrument[]; onExplore: () => void; onLearn: () => void; onSearch: (query?: string) => void }) {
   const { data: quotes = [] } = useMarketQuotes()
@@ -58,13 +58,13 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
           </div>
           <div className="p-4">
             <div className="mb-3 flex items-center justify-between"><span className="kicker">بیشترین رشد</span><span className="font-mono text-[9px] text-[var(--text-4)]">TSETMC LIVE</span></div>
-            <div className="space-y-2">{gainers.map((q, i) => { const pct=(q.last_price/q.yesterday_price-1)*100; return <div key={q.ins_code} className="grid grid-cols-[22px_1fr_auto_auto] items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--surface-2)]"><span className="font-mono text-[10px] text-[var(--text-4)]">{faNum(i+1).padStart(2, '۰')}</span><div><b className="text-xs">{q.symbol}</b><small className="mr-2 text-[9px] text-[var(--text-4)]">P/E {q.pe != null ? faNum(q.pe, 1) : '—'}</small></div><span className="font-mono text-[11px]">{faNum(q.last_price)}</span><span className="rounded-md bg-[var(--pos-soft)] px-2 py-1 font-mono text-[10px] text-[var(--pos)]">+{faNum(pct, 1)}٪</span></div>})}</div>
+            <div className="space-y-2">{gainers.map((q, i) => { const pct=(q.last_price/q.yesterday_price-1)*100; return <div key={q.ins_code} className="grid grid-cols-[26px_1fr_auto_auto] items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--surface-2)]"><span className="font-mono text-xs text-[var(--text-4)]">{faNum(i+1).padStart(2, '۰')}</span><div><b className="text-sm">{faDigits(q.symbol)}</b><small className="mr-2 text-[10px] text-[var(--text-4)]">P/E {q.pe != null ? faNum(q.pe, 1) : '—'}</small></div><span className="numeric-value font-mono text-sm font-semibold">{faNum(q.last_price)}</span><span className="numeric-value rounded-md bg-[var(--pos-soft)] px-2 py-1 font-mono text-xs text-[var(--pos)]">+{faNum(pct, 1)}٪</span></div>})}</div>
           </div>
         </motion.div>
       </div>
     </section>
 
-    <section className="px-5 pb-10 md:px-10 lg:px-14"><div className="feature-rail"><Feature n="01" title="سهم حرکت کرد، اختیار نه؟" text="بازده هر دو را کنار هم ببینید و بفهمید اختلاف از نقدشوندگی است یا قیمت‌گذاری."/><Feature n="02" title="قیمت بازار با مدل نمی‌خواند؟" text="قیمت نظری، نوسان ضمنی و یونانی‌ها همان‌جا هستند؛ لازم نیست بین چند ابزار جابه‌جا شوید."/><Feature n="03" title="ریسک روی یک دارایی جمع شده؟" text="وزن واقعی موقعیت‌ها و سهم هر دارایی از کل پورتفولیو مشخص است."/></div></section>
+    <section className="px-5 pb-10 md:px-10 lg:px-14"><div className="feature-rail"><Feature n="۰۱" title="سهم حرکت کرد، اختیار نه؟" text="بازده هر دو را کنار هم ببینید و بفهمید اختلاف از نقدشوندگی است یا قیمت‌گذاری."/><Feature n="۰۲" title="قیمت بازار با مدل نمی‌خواند؟" text="قیمت نظری، نوسان ضمنی و یونانی‌ها همان‌جا هستند؛ لازم نیست بین چند ابزار جابه‌جا شوید."/><Feature n="۰۳" title="ریسک روی یک دارایی جمع شده؟" text="وزن واقعی موقعیت‌ها و سهم هر دارایی از کل پورتفولیو مشخص است."/></div></section>
 
     <section className="px-5 pb-10 md:px-10 lg:px-14">
       <div className="mb-4"><span className="kicker">کارهای روزمره</span><h2 className="mt-2 text-xl font-black">کمتر بین صفحه‌ها بگردید</h2></div>
@@ -101,12 +101,12 @@ export function HomePage({ instruments, onExplore, onLearn, onSearch }: { instru
   </div>
 }
 
-function HeroMetric({label,value}:{label:string;value:number}) { return <div className="border-r border-[var(--border)] pr-3 first:border-0 first:pr-0"><b className="block font-mono text-xl text-[var(--text-1)]">{faNum(value)}</b><span className="text-[9px] text-[var(--text-3)]">{label}</span></div> }
-function PulseCard({symbol,price,yesterday}:{symbol:string;price:number;yesterday:number}) { const pct=yesterday?(price/yesterday-1)*100:0; return <div className="bg-[var(--surface-1)] p-3"><span className="text-[10px] text-[var(--text-3)]">{symbol}</span><b className="mt-2 block font-mono text-sm">{faNum(price)}</b><small className="font-mono" style={{color:pct>=0?'var(--pos)':'var(--neg)'}}>{pct>=0?'+':''}{faNum(pct,1)}٪</small></div> }
-function Feature({n,title,text}:{n:string;title:string;text:string}) { return <div className="feature-cell"><span className="font-mono text-[10px] text-[var(--accent)]">{n}</span><b className="mt-4 block text-base">{title}</b><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">{text}</p></div> }
-function Decision({n,title,text}:{n:string;title:string;text:string}) { return <div className="decision-card"><span>{n}</span><div><b>{title}</b><p>{text}</p></div></div> }
-function WorkspaceCard({n,title,text}:{n:string;title:string;text:string}) { return <div className="glass rounded-2xl p-4"><span className="font-mono text-[10px] text-[var(--accent)]">{n}</span><b className="mt-5 block text-sm">{title}</b><p className="mt-2 text-[10px] leading-5 text-[var(--text-3)]">{text}</p></div> }
-function TimelineStep({n,title,text}:{n:string;title:string;text:string}) { return <div className="timeline-step"><span>{n}</span><b>{title}</b><p>{text}</p></div> }
+function HeroMetric({label,value}:{label:string;value:number}) { return <div className="min-w-0 border-r border-[var(--border)] pr-3 first:border-0 first:pr-0"><b className="numeric-value block font-mono text-2xl font-extrabold leading-tight text-[var(--text-1)] md:text-3xl">{faNum(value)}</b><span className="mt-1.5 block text-[11px] text-[var(--text-3)]">{label}</span></div> }
+function PulseCard({symbol,price,yesterday}:{symbol:string;price:number;yesterday:number}) { const pct=yesterday?(price/yesterday-1)*100:0; return <div className="bg-[var(--surface-1)] p-3"><span className="text-[11px] text-[var(--text-3)]">{faDigits(symbol)}</span><b className="numeric-value mt-2 block font-mono text-base font-bold">{faNum(price)}</b><small className="numeric-value mt-1 block font-mono text-xs" style={{color:pct>=0?'var(--pos)':'var(--neg)'}}>{pct>=0?'+':''}{faNum(pct,1)}٪</small></div> }
+function Feature({n,title,text}:{n:string;title:string;text:string}) { return <div className="feature-cell"><span className="font-mono text-xs font-bold text-[var(--accent)]">{faDigits(n)}</span><b className="mt-4 block text-base">{title}</b><p className="mt-2 text-[11px] leading-6 text-[var(--text-3)]">{text}</p></div> }
+function Decision({n,title,text}:{n:string;title:string;text:string}) { return <div className="decision-card"><span>{faDigits(n)}</span><div><b>{title}</b><p>{text}</p></div></div> }
+function WorkspaceCard({n,title,text}:{n:string;title:string;text:string}) { return <div className="glass rounded-2xl p-4"><span className="font-mono text-xs font-bold text-[var(--accent)]">{faDigits(n)}</span><b className="mt-5 block text-sm">{title}</b><p className="mt-2 text-[10px] leading-5 text-[var(--text-3)]">{text}</p></div> }
+function TimelineStep({n,title,text}:{n:string;title:string;text:string}) { return <div className="timeline-step"><span>{faDigits(n)}</span><b>{title}</b><p>{text}</p></div> }
 function TrustMetric({value,label}:{value:number;label:string}) { return <div className="trust-metric"><b>{faNum(value)}</b><span>{label}</span></div> }
 
 function PayoffSandbox() {

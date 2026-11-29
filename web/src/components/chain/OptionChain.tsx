@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Instrument, LiveQuote } from '../../types'
-import { faDate, faNum } from '../../lib/format'
+import { faDate, faDigits, faNum } from '../../lib/format'
 import { useLiveChain } from '../../hooks/useApi'
 
 interface Props {
@@ -135,7 +135,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                         title={r.call.full_name || r.call.name}
                         style={{ color: itmCall ? 'var(--call)' : 'var(--text-2)' }}
                       >
-                        {r.call.name}
+                        {faDigits(r.call.name)}
                       </span>
                     ) : (
                       <span className="text-[var(--text-4)]">—</span>
@@ -181,7 +181,7 @@ export function OptionChain({ instruments, underlying, onSelect }: Props) {
                         title={r.put.full_name || r.put.name}
                         style={{ color: itmPut ? 'var(--put)' : 'var(--text-2)' }}
                       >
-                        {r.put.name}
+                        {faDigits(r.put.name)}
                       </span>
                     ) : (
                       <span className="text-[var(--text-4)]">—</span>
