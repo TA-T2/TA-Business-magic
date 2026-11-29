@@ -11,6 +11,9 @@ export const useMarketQuotes = () =>
 export const useUnderlyingQuotes = () =>
   useQuery({ queryKey: ['underlyingQuotes'], queryFn: api.underlyingQuotes, staleTime: 60_000, refetchInterval: 2 * 60_000 })
 
+export const useLiveQuotes = () =>
+  useQuery({ queryKey: ['liveQuotes'], queryFn: api.liveQuotes, staleTime: 30_000, refetchInterval: 60_000 })
+
 export const useRefreshMarket = () => {
   const qc = useQueryClient()
   return useMutation({

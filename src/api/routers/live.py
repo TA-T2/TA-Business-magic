@@ -15,6 +15,11 @@ async def status():
     return {"quotes": await store.count(), "last_updated": await store.last_updated()}
 
 
+@router.get("/quotes")
+async def list_quotes():
+    return [asdict(q) for q in await LiveQuotesStore().list()]
+
+
 @router.get("/quotes/{ins_code}")
 async def get_quote(ins_code: str):
     store = LiveQuotesStore()

@@ -75,6 +75,7 @@ export const api = {
   refreshStatus: (insCode: string) => get<RefreshStatus>(`/api/instruments/${insCode}/refresh`),
   marketQuotes: () => get<MarketQuote[]>('/api/market/quotes'),
   underlyingQuotes: () => get<UnderlyingQuote[]>('/api/market/underlyings'),
+  liveQuotes: () => get<LiveQuote[]>('/api/live/quotes'),
   refreshMarket: () => post<{ status: string; quotes: number }>('/api/market/refresh'),
   dataCoverage: () => get<DataCoverage>('/api/quality/coverage/all'),
   quality: (insCode: string) => get<QualitySummary>(`/api/quality/${insCode}`),

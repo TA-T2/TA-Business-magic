@@ -89,6 +89,15 @@ class LiveQuotesStore:
                 row = await cur.fetchone()
                 return LiveQuote(**dict(row)) if row else None
 
+    async def list(self, limit: int = 5000) -> list[LiveQuote]:
+        async with self._connect() as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                "SELECT * FROM live_quotes ORDER BY volume DESC, trades DESC LIMIT ?", (limit,)
+            ) as cur:
+                rows = await cur.fetchall()
+                return [LiveQuote(**dict(r)) for r in rows]
+
     async def get_underlying_price(self, underlying_ins_code: str) -> Optional[float]:
         async with self._connect() as db:
             async with db.execute(

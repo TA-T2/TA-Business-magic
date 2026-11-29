@@ -5,16 +5,18 @@ import { aggregateByUnderlying } from '../../lib/aggregate'
 import { Heatmap } from '../heatmap/Heatmap'
 import { faDate, faNum } from '../../lib/format'
 import { AnimatedNumber } from '../ui/AnimatedNumber'
-import { useDataCoverage, useMarketQuotes, useRefreshMarket, useUnderlyingQuotes } from '../../hooks/useApi'
+import { useDataCoverage, useLiveQuotes, useMarketQuotes, useRefreshMarket, useUnderlyingQuotes } from '../../hooks/useApi'
+import { OptionScreener } from './OptionScreener'
 
 export function Dashboard({ instruments, onSelectUnderlying }: { instruments: Instrument[]; onSelectUnderlying: (u: string) => void }) {
   const [mode, setMode] = useState<'map'|'screener'>('map')
   const [kind, setKind] = useState<'all'|'call'|'put'>('all')
-  const [activity, setActivity] = useState<'all'|'active'|'expired'>('all')
+  const [activity, setActivity] = useState<'all'|'active'|'expired'>('active')
   const [query, setQuery] = useState('')
   const stats = useMemo(() => aggregateByUnderlying(instruments), [instruments])
   const { data: market = [] } = useMarketQuotes()
   const { data: underlyingQuotes = [] } = useUnderlyingQuotes()
+  const { data: liveQuotes = [] } = useLiveQuotes()
   const refresh = useRefreshMarket()
   const { data: coverage } = useDataCoverage()
   const breadth = useMemo(() => market.filter((q) => q.pe != null && q.yesterday_price > 0).reduce((acc, q) => {
@@ -87,7 +89,7 @@ export function Dashboard({ instruments, onSelectUnderlying }: { instruments: In
       >
         <div className="market-map-legend"><span>افت شدید</span><i /><span>بدون تغییر</span><i /><span>رشد شدید</span><small>رنگ بر پایه بازده روز دارایی پایه است</small></div>
         <div className="h-[calc(100%-34px)]"><Heatmap data={stats} changes={marketChanges} onSelect={onSelectUnderlying} /></div>
-      </motion.div> : <div className="glass screener-table rounded-2xl"><table><thead><tr><th>نماد</th><th>دارایی پایه</th><th>نوع</th><th>قیمت اعمال</th><th>سررسید</th><th>وضعیت</th></tr></thead><tbody>{filtered.map(i=><tr key={i.ins_code} onClick={()=>onSelectUnderlying(i.underlying)}><td>{i.name}</td><td>{i.underlying||'—'}</td><td><span className={i.contract_type}>{i.contract_type==='call'?'خرید':'فروش'}</span></td><td>{faNum(i.strike)}</td><td>{faDate(i.expiry_date)}</td><td>{i.is_active?<b className="active">فعال</b>:<b>منقضی</b>}</td></tr>)}</tbody></table><footer>{faNum(filtered.length)} نتیجه نخست نمایش داده شد</footer></div>}
+      </motion.div> : <OptionScreener instruments={filtered} liveQuotes={liveQuotes} underlyingQuotes={underlyingQuotes} onSelectUnderlying={onSelectUnderlying} />}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Panel title="نزدیک‌ترین سررسیدها" icon="◷">
