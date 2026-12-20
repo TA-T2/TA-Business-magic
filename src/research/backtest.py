@@ -81,6 +81,7 @@ def run(frame: pd.DataFrame, alpha: float, beta: float, config: BacktestConfig |
             position = -1 if z > 0 else 1
             holding = 0
             active = Trade(entry_date=str(date.date()), side=position, entry_z=z)
+            active_equity = equity
 
         gross = prior_position * float(spread_return.loc[date])
         short_weight = (1 / (1 + abs(beta))) if prior_position < 0 else (abs(beta) / (1 + abs(beta)) if prior_position > 0 else 0)
@@ -96,8 +97,6 @@ def run(frame: pd.DataFrame, alpha: float, beta: float, config: BacktestConfig |
             active.reason = reason
             trades.append(active)
             active = None
-        if position and prior_position == 0:
-            active_equity = equity
         rows.append({"date": date, "spread": row["spread"], "zscore": z, "position": position,
                      "gross_return": gross, "cost": borrow + turnover * friction,
                      "net_return": net, "equity": equity})
