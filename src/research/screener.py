@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-from src.research.data import align_pair, candidate_pairs
+from src.research.data import align_pair, available_symbols, candidate_pairs, load_adjusted
 from src.research.statistics import engle_granger
 
 
@@ -34,9 +34,11 @@ def screen(
     max_half_life: float = 126,
 ) -> list[PairCandidate]:
     found: list[PairCandidate] = []
-    for symbol_y, symbol_x in candidate_pairs(symbols):
+    universe = symbols or available_symbols(min_observations)
+    loaded = {symbol: load_adjusted(symbol) for symbol in universe}
+    for symbol_y, symbol_x in candidate_pairs(universe):
         try:
-            pair = align_pair(symbol_y, symbol_x, min_observations=min_observations)
+            pair = align_pair(symbol_y, symbol_x, min_observations=min_observations, series=loaded)
         except (ValueError, OSError):
             continue
         frame = pair.frame.loc[:train_end] if train_end else pair.frame

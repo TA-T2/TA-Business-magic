@@ -41,9 +41,9 @@ def load_adjusted(symbol: str) -> pd.DataFrame:
     return out.dropna(subset=["date", "price"]).query("price > 0").drop_duplicates("date").set_index("date").sort_index()
 
 
-def align_pair(symbol_y: str, symbol_x: str, min_observations: int = 252) -> PairData:
-    y = load_adjusted(symbol_y).add_suffix("_y")
-    x = load_adjusted(symbol_x).add_suffix("_x")
+def align_pair(symbol_y: str, symbol_x: str, min_observations: int = 252, series: dict[str, pd.DataFrame] | None = None) -> PairData:
+    y = (series[symbol_y] if series is not None else load_adjusted(symbol_y)).add_suffix("_y")
+    x = (series[symbol_x] if series is not None else load_adjusted(symbol_x)).add_suffix("_x")
     joined = y.join(x, how="inner").dropna()
     denominator = max(min(len(y), len(x)), 1)
     coverage = len(joined) / denominator
