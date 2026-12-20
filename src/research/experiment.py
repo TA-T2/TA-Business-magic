@@ -8,7 +8,7 @@ from pathlib import Path
 
 from src.research.backtest import BacktestConfig, run
 from src.research.data import align_pair
-from src.research.metrics import calculate
+from src.research.metrics import calculate, validation_verdict
 from src.research.statistics import engle_granger
 from src.research.validation import sensitivity, walk_forward
 from src.utils.settings import settings
@@ -31,14 +31,16 @@ def run_experiment(symbol_y: str, symbol_x: str, split_date: str, config: Backte
     output.mkdir(parents=True, exist_ok=False)
     backtest.equity.reset_index().to_csv(output / "equity.csv", index=False)
     backtest.trades_frame().to_csv(output / "trades.csv", index=False)
+    folds = walk_forward(pair.frame, cfg)
     payload = {
         "run_id": run_id, "symbols": [symbol_y, symbol_x], "split_date": split_date,
         "train": [str(train.index[0].date()), str(train.index[-1].date())],
         "test": [str(test.index[0].date()), str(test.index[-1].date())],
         "coverage": pair.coverage, "cointegration": asdict(coint), "config": asdict(cfg),
         "metrics": metrics.to_dict(),
-        "walk_forward": [asdict(item) for item in walk_forward(pair.frame, cfg)],
+        "walk_forward": [asdict(item) for item in folds],
         "sensitivity": sensitivity(test, coint.alpha, coint.beta, cfg),
+        "verdict": validation_verdict(metrics, [item.total_return for item in folds]),
     }
     (output / "result.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return output
