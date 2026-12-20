@@ -1,5 +1,7 @@
 # TSETMC Options Tick Data Platform
 
+Phase 2 cointegration and pairs-trading research is documented in [docs/phase2-pairs-trading.md](docs/phase2-pairs-trading.md).
+
 A platform for collecting and serving tick-by-tick data from Iran's options market (TSETMC).
 Phase 1 of the Trading Algorithms course — building a full pipeline from raw data to a usable API.
 

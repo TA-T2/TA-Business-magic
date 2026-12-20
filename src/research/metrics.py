@@ -25,6 +25,20 @@ class PerformanceMetrics:
         return asdict(self)
 
 
+def validation_verdict(metrics: PerformanceMetrics, fold_returns: list[float]) -> dict:
+    """Conservative research gate; never treats a short sample as deployable."""
+    reasons: list[str] = []
+    if metrics.trade_count < 30:
+        reasons.append("fewer_than_30_trades")
+    if metrics.total_return <= 0:
+        reasons.append("non_positive_oos_return")
+    if metrics.max_drawdown <= -0.30:
+        reasons.append("drawdown_above_30pct")
+    if fold_returns and sum(value > 0 for value in fold_returns) <= len(fold_returns) / 2:
+        reasons.append("minority_positive_walk_forward_folds")
+    return {"decision": "RESEARCH_ONLY" if reasons else "PAPER_TRADE", "reasons": reasons}
+
+
 def calculate(result: BacktestResult) -> PerformanceMetrics:
     equity = result.equity["equity"]
     returns = result.equity["net_return"]

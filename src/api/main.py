@@ -18,6 +18,7 @@ from src.api.routers import (
     portfolio,
     pricing,
     quality,
+    research,
     ticks,
     underlying,
 )
@@ -46,6 +47,7 @@ app.include_router(market.router, prefix="/api")
 app.include_router(pricing.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(portfolio.router, prefix="/api")
+app.include_router(research.router, prefix="/api")
 
 _ROOT = Path(__file__).parent.parent.parent
 _DIST = _ROOT / "frontend" / "dist"  # built React app (npm run build in web/)

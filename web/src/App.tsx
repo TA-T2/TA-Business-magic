@@ -14,9 +14,10 @@ import { AccountPage } from './components/account/AccountPage'
 import { MarketOverview } from './components/overview/MarketOverview'
 import { DataStatusPage } from './components/data/DataStatusPage'
 import { OptionsGuide } from './components/learn/OptionsGuide'
+import { ResearchPage } from './components/research/ResearchPage'
 import type { Instrument } from './types'
 
-type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'data' | 'learn' | 'account'
+type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'research' | 'data' | 'learn' | 'account'
 
 function AppInner() {
   const { data: instruments, isLoading, isError } = useInstruments()
@@ -96,6 +97,8 @@ function AppInner() {
               <motion.div key="overview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><MarketOverview instruments={list} onSelect={handleSelect} onExplore={() => setView('terminal')} /></motion.div>
             ) : view === 'data' ? (
               <motion.div key="data" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><DataStatusPage instruments={list} /></motion.div>
+            ) : view === 'research' ? (
+              <motion.div key="research" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><ResearchPage /></motion.div>
             ) : view === 'learn' ? (
               <motion.div key="learn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full"><OptionsGuide onExplore={() => setView('terminal')} /></motion.div>
             ) : selected ? (
