@@ -9,8 +9,44 @@ import click
 
 @click.group()
 def cli():
-    """TSETMC Options Tick Data Platform — Phase 1."""
+    """TSETMC Options Data and Quantitative Research Platform."""
     pass
+
+
+@cli.command("pairs-screen")
+@click.option("--symbols", help="Comma-separated symbols; defaults to the full underlying universe")
+@click.option("--train-end", help="Last training date, YYYY-MM-DD")
+@click.option("--min-observations", default=504, show_default=True)
+@click.option("--limit", default=20, show_default=True)
+def pairs_screen(symbols: str | None, train_end: str | None, min_observations: int, limit: int):
+    """Rank cointegrated pairs using training data only."""
+    import json
+    from src.research.screener import screen
+
+    universe = [item.strip().upper() for item in symbols.split(",")] if symbols else None
+    rows = screen(universe, train_end=train_end, min_observations=min_observations)[:limit]
+    click.echo(json.dumps([row.to_dict() for row in rows], ensure_ascii=False, indent=2))
+
+
+@cli.command("pairs-backtest")
+@click.argument("symbol_y")
+@click.argument("symbol_x")
+@click.option("--split-date", required=True, help="Out-of-sample start, YYYY-MM-DD")
+@click.option("--lookback", default=60, show_default=True)
+@click.option("--entry-z", default=2.0, show_default=True)
+@click.option("--exit-z", default=0.5, show_default=True)
+@click.option("--stop-z", default=4.0, show_default=True)
+def pairs_backtest(symbol_y: str, symbol_x: str, split_date: str, lookback: int, entry_z: float, exit_z: float, stop_z: float):
+    """Run and save one out-of-sample pairs-trading experiment."""
+    from src.research.backtest import BacktestConfig
+    from src.research.experiment import run_experiment
+    from src.research.report import build
+
+    output = run_experiment(symbol_y.upper(), symbol_x.upper(), split_date, BacktestConfig(
+        lookback=lookback, entry_z=entry_z, exit_z=exit_z, stop_z=stop_z,
+    ))
+    report, _ = build(output)
+    click.echo(f"Saved: {output}\nReport: {report}")
 
 
 @cli.command()
