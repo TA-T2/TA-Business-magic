@@ -16,6 +16,7 @@ import type {
   RefreshStatus,
   DataCoverage,
   QualitySummary,
+  ResearchRun,
 } from '../types'
 
 const TOKEN_KEY = 'ekhtiar_token'
@@ -103,6 +104,7 @@ export const api = {
   deletePosition: (id: number) => del<{ deleted: boolean }>(`/api/portfolio/${id}`),
   updatePositionWeight: (id: number, target_weight: number) =>
     patch<{ updated: boolean; target_weight: number }>(`/api/portfolio/${id}/weight`, { target_weight }),
+  researchRuns: () => get<ResearchRun[]>('/api/research/runs'),
 }
 
 export { ApiError }

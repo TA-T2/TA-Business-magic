@@ -4,9 +4,9 @@ import { AnimatedNumber } from '../ui/AnimatedNumber'
 import { useAuth } from '../../context/AuthContext'
 import type { Instrument } from '../../types'
 import { useMemo, useState } from 'react'
-import { Activity, BarChart3, BookOpen, BriefcaseBusiness, Database, Home, LogIn, Moon, Search, Sun, UserRound } from 'lucide-react'
+import { Activity, BarChart3, BookOpen, BriefcaseBusiness, Database, FlaskConical, Home, LogIn, Moon, Search, Sun, UserRound } from 'lucide-react'
 
-type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'data' | 'learn' | 'account'
+type View = 'home' | 'overview' | 'terminal' | 'portfolio' | 'research' | 'data' | 'learn' | 'account'
 
 interface Props {
   instruments: Instrument[]
@@ -33,6 +33,7 @@ export function TopBar({ instruments, onSearch, theme, onToggleTheme, view, onVi
     {id:'overview' as const,label:'نبض بازار',icon:Activity},
     {id:'terminal' as const,label:'بازار و اسکرینر',icon:BarChart3},
     {id:'portfolio' as const,label:'پورتفولیو',icon:BriefcaseBusiness},
+    {id:'research' as const,label:'معاملات جفتی',icon:FlaskConical},
     {id:'data' as const,label:'وضعیت داده',icon:Database},
     {id:'learn' as const,label:'راهنمای اختیار',icon:BookOpen},
     ...(user?[{id:'account' as const,label:'حساب من',icon:UserRound}]:[]),

@@ -11,6 +11,15 @@ export interface Instrument {
   is_active: boolean
 }
 
+export interface ResearchRun {
+  run_id: string
+  symbols: string[]
+  split_date: string
+  metrics: { total_return: number; annual_return: number; sharpe: number; max_drawdown: number; trade_count: number; win_rate: number }
+  cointegration: { adf_stat: number; beta: number; half_life: number; stationary_5pct: boolean }
+  sensitivity: Array<{ lookback: number; entry_z: number; total_return: number; max_drawdown: number; sharpe: number }>
+}
+
 export interface MarketQuote {
   ins_code: string
   symbol: string
