@@ -33,12 +33,13 @@ def _rows_to_df(rows: list[dict]) -> pd.DataFrame:
             "high": df["priceMax"].astype(float),
             "low": df["priceMin"].astype(float),
             "close": df["pClosing"].astype(float),
+            "previous": df["priceYesterday"].astype(float),
             "volume": df["qTotTran5J"].astype(float),
         }
     )
     out = out[out["date"] > 0]
     out = out.sort_values("date").drop_duplicates(subset="date", keep="last").reset_index(drop=True)
-    return out
+    return underlying_store.add_adjusted_prices(out)
 
 
 async def fetch_one(client: httpx.AsyncClient, ins_code: str) -> pd.DataFrame:

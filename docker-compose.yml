@@ -11,6 +11,7 @@ x-app: &app
     CLEAN_DIR: /app/data/clean
     LIVE_DIR: /app/data/live
     OPTION_DAILY_DIR: /app/data/option_daily
+    RESEARCH_DIR: /app/data/research
     DB_PATH: /app/data/registry.db
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
     SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
