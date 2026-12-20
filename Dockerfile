@@ -22,7 +22,7 @@ COPY --from=frontend /frontend/dist /app/frontend/dist
 RUN chmod +x /app/scripts/run_periodic.sh
 
 # Create data directories
-RUN mkdir -p data/raw data/clean data/live data/option_daily data/underlying data/fixtures
+RUN mkdir -p data/raw data/clean data/live data/option_daily data/underlying data/research data/fixtures
 
 EXPOSE 8000
 
