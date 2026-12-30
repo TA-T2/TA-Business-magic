@@ -49,6 +49,21 @@ def pairs_backtest(symbol_y: str, symbol_x: str, split_date: str, lookback: int,
     click.echo(f"Saved: {output}\nReport: {report}")
 
 
+@cli.command("pairs-study")
+@click.option("--symbols", help="Comma-separated symbols; defaults to the full underlying universe")
+@click.option("--split-date", required=True, help="Out-of-sample start, YYYY-MM-DD")
+@click.option("--min-observations", default=504, show_default=True)
+@click.option("--limit", default=20, show_default=True)
+def pairs_study(symbols: str | None, split_date: str, min_observations: int, limit: int):
+    """Evaluate every training-qualified pair on the untouched test period."""
+    import json
+    from src.research.study import run_study
+
+    universe = [item.strip().upper() for item in symbols.split(",")] if symbols else None
+    result = run_study(split_date, symbols=universe, min_observations=min_observations, limit=limit)
+    click.echo(json.dumps({key: result[key] for key in ('study_id', 'candidates_found', 'evaluated', 'positive_oos_count', 'positive_oos_rate', 'average_oos_return')}, ensure_ascii=False, indent=2))
+
+
 @cli.command()
 @click.option("--rate-limit", default=5.0, show_default=True, help="Requests per second (across all concurrent workers)")
 @click.option("--concurrency", default=5, show_default=True, help="Number of parallel requests")

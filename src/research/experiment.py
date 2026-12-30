@@ -14,7 +14,7 @@ from src.research.validation import sensitivity, walk_forward
 from src.utils.settings import settings
 
 
-def run_experiment(symbol_y: str, symbol_x: str, split_date: str, config: BacktestConfig | None = None) -> Path:
+def run_experiment(symbol_y: str, symbol_x: str, split_date: str, config: BacktestConfig | None = None, *, label: str | None = None) -> Path:
     cfg = config or BacktestConfig()
     pair = align_pair(symbol_y, symbol_x, min_observations=max(cfg.lookback * 3, 252))
     train = pair.frame.loc[:split_date]
@@ -26,7 +26,8 @@ def run_experiment(symbol_y: str, symbol_x: str, split_date: str, config: Backte
         raise ValueError("pair is not cointegrated in the training period")
     backtest = run(test, coint.alpha, coint.beta, cfg)
     metrics = calculate(backtest)
-    run_id = f"{symbol_y}-{symbol_x}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    run_id = f"{label or f'{symbol_y}-{symbol_x}'}-{stamp}"
     output = settings.research_dir / run_id
     output.mkdir(parents=True, exist_ok=False)
     backtest.equity.reset_index().to_csv(output / "equity.csv", index=False)
