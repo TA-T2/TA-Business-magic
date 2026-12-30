@@ -17,6 +17,8 @@ class CointegrationResult:
     stationary_5pct: bool
     half_life: float
     observations: int
+    p_value: float | None = None
+    test_method: str = "dependency-light Engle-Granger"
 
 
 def ols(y: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
@@ -65,12 +67,29 @@ def engle_granger(log_y: np.ndarray, log_x: np.ndarray) -> tuple[CointegrationRe
         raise ValueError("cointegration test requires equal series with at least 30 observations")
     coefficients, residuals, _ = ols(np.asarray(log_y), np.asarray(log_x))
     statistic = adf_statistic(residuals)
-    # MacKinnon asymptotic critical values for two-variable Engle-Granger with constant.
+    # Prefer statsmodels' MacKinnon implementation when it is available in the
+    # research environment. The dependency-light fallback keeps the core image
+    # and offline tests usable without scipy/statsmodels.
+    p_value: float | None = None
+    method = "dependency-light Engle-Granger"
     critical = (-3.90, -3.34, -3.04)
+    try:
+        from statsmodels.tsa.stattools import coint
+
+        statistic_sm, p_value_sm, critical_sm = coint(
+            np.asarray(log_y, dtype=float), np.asarray(log_x, dtype=float),
+            trend="c", autolag="aic",
+        )
+        statistic = float(statistic_sm)
+        p_value = float(p_value_sm)
+        critical = tuple(float(value) for value in critical_sm)
+        method = "statsmodels Engle-Granger/MacKinnon"
+    except (ImportError, ValueError, TypeError):
+        pass
     result = CointegrationResult(
         alpha=float(coefficients[0]), beta=float(coefficients[1]), adf_stat=statistic,
         critical_1pct=critical[0], critical_5pct=critical[1], critical_10pct=critical[2],
         stationary_5pct=bool(statistic < critical[1]), half_life=estimate_half_life(residuals),
-        observations=len(residuals),
+        observations=len(residuals), p_value=p_value, test_method=method,
     )
     return result, residuals

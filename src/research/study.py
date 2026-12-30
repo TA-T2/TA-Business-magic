@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from datetime import datetime, timezone
+from statistics import median
 
 from src.research.backtest import BacktestConfig
 from src.research.experiment import run_experiment
@@ -38,6 +39,10 @@ def run_study(
     total = sum(item["metrics"]["total_return"] for item in evaluated)
     average = total / len(evaluated) if evaluated else 0.0
     positive = sum(item["metrics"]["total_return"] > 0 for item in evaluated)
+    returns = [item["metrics"]["total_return"] for item in evaluated]
+    sharpes = [item["metrics"].get("sharpe", 0.0) for item in evaluated]
+    drawdowns = [item["metrics"].get("max_drawdown", 0.0) for item in evaluated]
+    trades = [item["metrics"].get("trade_count", 0) for item in evaluated]
     summary = {
         "study_id": f"pairs-study-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
         "split_date": split_date,
@@ -47,6 +52,12 @@ def run_study(
         "positive_oos_count": positive,
         "positive_oos_rate": positive / len(evaluated) if evaluated else 0.0,
         "average_oos_return": average,
+        "median_oos_return": median(returns) if returns else 0.0,
+        "best_oos_return": max(returns) if returns else 0.0,
+        "worst_oos_return": min(returns) if returns else 0.0,
+        "average_sharpe": sum(sharpes) / len(sharpes) if sharpes else 0.0,
+        "median_max_drawdown": median(drawdowns) if drawdowns else 0.0,
+        "median_trade_count": median(trades) if trades else 0.0,
         "candidate_screen": [candidate.to_dict() for candidate in candidates],
         "evaluated_pairs": evaluated,
         "failures": failures,
