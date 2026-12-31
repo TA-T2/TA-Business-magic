@@ -54,13 +54,22 @@ def pairs_backtest(symbol_y: str, symbol_x: str, split_date: str, lookback: int,
 @click.option("--split-date", required=True, help="Out-of-sample start, YYYY-MM-DD")
 @click.option("--min-observations", default=504, show_default=True)
 @click.option("--limit", default=20, show_default=True)
-def pairs_study(symbols: str | None, split_date: str, min_observations: int, limit: int):
+@click.option("--min-volume-percentile", default=0.25, show_default=True, help="Drop the least-liquid quarter of symbols by training median volume")
+@click.option("--fdr-alpha", default=0.10, show_default=True, help="Benjamini-Hochberg false-discovery threshold")
+@click.option("--peer-correlation", default=None, type=float, help="Optional stronger behavioral-peer correlation floor")
+@click.option("--dynamic-beta", is_flag=True, help="Use a trailing, no-lookahead hedge ratio")
+def pairs_study(symbols: str | None, split_date: str, min_observations: int, limit: int, min_volume_percentile: float, fdr_alpha: float, peer_correlation: float | None, dynamic_beta: bool):
     """Evaluate every training-qualified pair on the untouched test period."""
     import json
     from src.research.study import run_study
 
     universe = [item.strip().upper() for item in symbols.split(",")] if symbols else None
-    result = run_study(split_date, symbols=universe, min_observations=min_observations, limit=limit)
+    from src.research.backtest import BacktestConfig
+    result = run_study(
+        split_date, symbols=universe, min_observations=min_observations, limit=limit,
+        min_volume_percentile=min_volume_percentile, fdr_alpha=fdr_alpha,
+        peer_correlation=peer_correlation, config=BacktestConfig(dynamic_beta=dynamic_beta),
+    )
     click.echo(json.dumps({key: result[key] for key in ('study_id', 'candidates_found', 'evaluated', 'positive_oos_count', 'positive_oos_rate', 'average_oos_return')}, ensure_ascii=False, indent=2))
 
 

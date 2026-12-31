@@ -34,9 +34,14 @@ export interface ResearchStudy {
   average_sharpe?: number
   median_max_drawdown?: number
   median_trade_count?: number
+  portfolio_scenarios?: Record<string, { total_return: number; sharpe: number; max_drawdown: number; annual_return?: number; annual_volatility?: number }>
+  portfolio_periods?: Record<string, { net_return: number; gross_return: number; observations: number }>
+  portfolio_regimes?: Record<string, { net_return: number; gross_return: number; observations: number }>
+  filters?: { min_volume_percentile?: number; fdr_alpha?: number | null; peer_correlation?: number | null; peer_definition?: string }
   evaluated_pairs: Array<{
     candidate: { symbol_y: string; symbol_x: string; correlation?: number; recent_correlation?: number; coint_p_value?: number | null }
     metrics: { total_return: number; sharpe: number; max_drawdown: number; trade_count: number; win_rate?: number }
+    scenarios?: Record<string, { total_return: number; sharpe: number; max_drawdown: number; trade_count?: number }>
     verdict: Record<string, unknown>
   }>
   failures: Array<{ pair: string[]; error: string }>

@@ -18,6 +18,8 @@ class BacktestConfig:
     slippage_bps: float = 15.0
     annual_borrow_rate: float = 0.30
     initial_capital: float = 1_000_000_000.0
+    dynamic_beta: bool = False
+    beta_lookback: int = 126
 
 
 @dataclass
@@ -29,6 +31,9 @@ class Trade:
     exit_z: float = 0.0
     holding_days: int = 0
     net_return: float = 0.0
+    gross_return: float = 0.0
+    execution_return: float = 0.0
+    borrow_cost: float = 0.0
     reason: str = ""
 
 
@@ -47,17 +52,32 @@ def run(frame: pd.DataFrame, alpha: float, beta: float, config: BacktestConfig |
     if cfg.exit_z >= cfg.entry_z or cfg.entry_z >= cfg.stop_z:
         raise ValueError("thresholds must satisfy exit_z < entry_z < stop_z")
     work = frame.copy()
-    work["spread"] = work["log_y"] - alpha - beta * work["log_x"]
+    effective_beta = pd.Series(float(beta), index=work.index)
+    effective_alpha = pd.Series(float(alpha), index=work.index)
+    if cfg.dynamic_beta:
+        # The hedge ratio for date t only uses observations through t-1.
+        y_hist = work["log_y"].shift(1)
+        x_hist = work["log_x"].shift(1)
+        covariance = y_hist.rolling(cfg.beta_lookback, min_periods=cfg.beta_lookback).cov(x_hist)
+        variance = x_hist.rolling(cfg.beta_lookback, min_periods=cfg.beta_lookback).var()
+        effective_beta = (covariance / variance.replace(0, np.nan)).clip(lower=0.05, upper=20)
+        effective_alpha = y_hist.rolling(cfg.beta_lookback, min_periods=cfg.beta_lookback).mean() - effective_beta * x_hist.rolling(cfg.beta_lookback, min_periods=cfg.beta_lookback).mean()
+        effective_beta = effective_beta.fillna(float(beta))
+        effective_alpha = effective_alpha.fillna(float(alpha))
+    work["beta"] = effective_beta
+    work["spread"] = work["log_y"] - effective_alpha - effective_beta * work["log_x"]
     history = work["spread"].shift(1)
     work["mean"] = history.rolling(cfg.lookback, min_periods=cfg.lookback).mean()
     work["std"] = history.rolling(cfg.lookback, min_periods=cfg.lookback).std(ddof=1)
     work["zscore"] = (work["spread"] - work["mean"]) / work["std"].replace(0, np.nan)
     y_return = work["price_y"].pct_change().fillna(0)
     x_return = work["price_x"].pct_change().fillna(0)
-    spread_return = (y_return - beta * x_return) / (1 + abs(beta))
+    spread_return = (y_return - effective_beta * x_return) / (1 + effective_beta.abs())
     position = 0
     holding = 0
     equity = cfg.initial_capital
+    gross_equity = cfg.initial_capital
+    execution_equity = cfg.initial_capital
     active: Trade | None = None
     rows: list[dict] = []
     trades: list[Trade] = []
@@ -82,22 +102,35 @@ def run(frame: pd.DataFrame, alpha: float, beta: float, config: BacktestConfig |
             holding = 0
             active = Trade(entry_date=str(date.date()), side=position, entry_z=z)
             active_equity = equity
+            active_gross_equity = gross_equity
+            active_execution_equity = execution_equity
 
         gross = prior_position * float(spread_return.loc[date])
-        short_weight = (1 / (1 + abs(beta))) if prior_position < 0 else (abs(beta) / (1 + abs(beta)) if prior_position > 0 else 0)
+        current_beta = float(effective_beta.loc[date]) if np.isfinite(effective_beta.loc[date]) else float(beta)
+        short_weight = (1 / (1 + abs(current_beta))) if prior_position < 0 else (abs(current_beta) / (1 + abs(current_beta)) if prior_position > 0 else 0)
         borrow = short_weight * cfg.annual_borrow_rate / 252
         turnover = abs(position - prior_position)
-        net = gross - borrow - turnover * friction
+        execution_cost = turnover * friction
+        execution_net = gross - execution_cost
+        net = execution_net - borrow
+        gross_equity *= 1 + gross
+        execution_equity *= 1 + execution_net
         equity *= 1 + net
         if reason and active:
             active.exit_date = str(date.date())
             active.exit_z = z
             active.holding_days = holding
             active.net_return = equity / active_equity - 1
+            active.gross_return = gross_equity / active_gross_equity - 1
+            active.execution_return = execution_equity / active_execution_equity - 1
+            active.borrow_cost = active.execution_return - active.net_return
             active.reason = reason
             trades.append(active)
             active = None
         rows.append({"date": date, "spread": row["spread"], "zscore": z, "position": position,
-                     "gross_return": gross, "cost": borrow + turnover * friction,
-                     "net_return": net, "equity": equity})
+                     "beta": current_beta, "gross_return": gross, "execution_cost": execution_cost,
+                     "borrow_cost": borrow, "cost": borrow + execution_cost,
+                     "execution_return": execution_net, "net_return": net,
+                     "gross_equity": gross_equity, "execution_equity": execution_equity,
+                     "equity": equity})
     return BacktestResult(pd.DataFrame(rows).set_index("date"), trades, cfg)

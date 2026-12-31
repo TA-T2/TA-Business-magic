@@ -8,7 +8,7 @@ from pathlib import Path
 
 from src.research.backtest import BacktestConfig, run
 from src.research.data import align_pair
-from src.research.metrics import calculate, validation_verdict
+from src.research.metrics import calculate, scenario_metrics, validation_verdict
 from src.research.statistics import engle_granger
 from src.research.validation import sensitivity, walk_forward
 from src.utils.settings import settings
@@ -26,6 +26,7 @@ def run_experiment(symbol_y: str, symbol_x: str, split_date: str, config: Backte
         raise ValueError("pair is not cointegrated in the training period")
     backtest = run(test, coint.alpha, coint.beta, cfg)
     metrics = calculate(backtest)
+    scenarios = {name: value.to_dict() for name, value in scenario_metrics(backtest).items()}
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     run_id = f"{label or f'{symbol_y}-{symbol_x}'}-{stamp}"
     output = settings.research_dir / run_id
@@ -39,6 +40,7 @@ def run_experiment(symbol_y: str, symbol_x: str, split_date: str, config: Backte
         "test": [str(test.index[0].date()), str(test.index[-1].date())],
         "coverage": pair.coverage, "cointegration": asdict(coint), "config": asdict(cfg),
         "metrics": metrics.to_dict(),
+        "scenarios": scenarios,
         "walk_forward": [asdict(item) for item in folds],
         "sensitivity": sensitivity(test, coint.alpha, coint.beta, cfg),
         "verdict": validation_verdict(metrics, [item.total_return for item in folds]),
