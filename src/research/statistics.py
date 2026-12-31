@@ -62,28 +62,48 @@ def estimate_half_life(spread: np.ndarray) -> float:
     return float(-np.log(2) / speed) if speed < 0 else float("inf")
 
 
-def engle_granger(log_y: np.ndarray, log_x: np.ndarray) -> tuple[CointegrationResult, np.ndarray]:
+def engle_granger(log_y: np.ndarray, log_x: np.ndarray, beta_override: float | None = None) -> tuple[CointegrationResult, np.ndarray]:
     if len(log_y) != len(log_x) or len(log_y) < 30:
         raise ValueError("cointegration test requires equal series with at least 30 observations")
-    coefficients, residuals, _ = ols(np.asarray(log_y), np.asarray(log_x))
+    y_values = np.asarray(log_y, dtype=float)
+    x_values = np.asarray(log_x, dtype=float)
+    if beta_override is None:
+        coefficients, residuals, _ = ols(y_values, x_values)
+    else:
+        if not np.isfinite(beta_override) or beta_override <= 0 or beta_override > 20:
+            raise ValueError("manual beta must be between 0 and 20")
+        beta = float(beta_override)
+        alpha = float(np.mean(y_values - beta * x_values))
+        coefficients = np.array([alpha, beta], dtype=float)
+        residuals = y_values - alpha - beta * x_values
     statistic = adf_statistic(residuals)
     # Prefer statsmodels' MacKinnon implementation when it is available in the
     # research environment. The dependency-light fallback keeps the core image
     # and offline tests usable without scipy/statsmodels.
     p_value: float | None = None
-    method = "dependency-light Engle-Granger"
+    method = "dependency-light CADF"
     critical = (-3.90, -3.34, -3.04)
     try:
         from statsmodels.tsa.stattools import coint
 
-        statistic_sm, p_value_sm, critical_sm = coint(
-            np.asarray(log_y, dtype=float), np.asarray(log_x, dtype=float),
-            trend="c", autolag="aic",
-        )
-        statistic = float(statistic_sm)
-        p_value = float(p_value_sm)
-        critical = tuple(float(value) for value in critical_sm)
-        method = "statsmodels Engle-Granger/MacKinnon"
+        if beta_override is None:
+            statistic_sm, p_value_sm, critical_sm = coint(
+                y_values, x_values, trend="c", autolag="aic",
+            )
+            statistic = float(statistic_sm)
+            p_value = float(p_value_sm)
+            critical = tuple(float(value) for value in critical_sm)
+            method = "statsmodels Engle-Granger/MacKinnon"
+        else:
+            from statsmodels.tsa.stattools import adfuller
+
+            statistic_sm, p_value_sm, _, _, critical_sm, _ = adfuller(
+                residuals, regression="c", autolag="AIC",
+            )
+            statistic = float(statistic_sm)
+            p_value = float(p_value_sm)
+            critical = (float(critical_sm["1%"]), float(critical_sm["5%"]), float(critical_sm["10%"]))
+            method = "statsmodels CADF with manual hedge ratio"
     except (ImportError, ValueError, TypeError):
         pass
     result = CointegrationResult(

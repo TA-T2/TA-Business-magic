@@ -65,6 +65,47 @@ export interface ResearchPairDetail {
   points: Array<{ date: string; y: number | null; x: number | null; spread: number; zscore: number | null; position: number; gross_equity: number; net_equity: number; beta: number }>
 }
 
+export interface ResearchUniverseItem {
+  symbol: string
+  start_date: string
+  end_date: string
+  observations: number
+}
+
+export interface ResearchAnalysisRequest {
+  symbol_y: string
+  symbol_x: string
+  start_date?: string
+  end_date?: string
+  beta_mode: 'auto' | 'manual'
+  manual_beta?: number
+  algorithm: 'static_mean_reversion' | 'rolling_beta'
+  lookback: number
+  entry_z: number
+  exit_z: number
+  stop_z: number
+  max_holding_days: number
+  borrow_rate: number
+  commission_bps: number
+  slippage_bps: number
+}
+
+export interface ResearchAnalysisResponse extends ResearchPairDetail {
+  analysis_start: string
+  analysis_end: string
+  availability: { start_date: string; end_date: string; observations: number; overlap_observations: number; coverage: number }
+  beta_mode: 'auto' | 'manual'
+  algorithm: 'static_mean_reversion' | 'rolling_beta'
+  p_value_display?: string | null
+  p_value_underflow?: boolean
+  critical_1pct: number
+  critical_5pct: number
+  critical_10pct: number
+  stationary_5pct: boolean
+  config: Record<string, number | boolean>
+  metrics: { total_return: number; annual_return: number; annual_volatility: number; sharpe: number; max_drawdown: number; trade_count: number; win_rate: number; average_trade: number; average_holding_days: number }
+}
+
 export interface MarketQuote {
   ins_code: string
   symbol: string

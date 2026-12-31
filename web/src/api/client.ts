@@ -19,6 +19,9 @@ import type {
   ResearchRun,
   ResearchStudy,
   ResearchPairDetail,
+  ResearchUniverseItem,
+  ResearchAnalysisRequest,
+  ResearchAnalysisResponse,
 } from '../types'
 
 const TOKEN_KEY = 'ekhtiar_token'
@@ -110,6 +113,8 @@ export const api = {
   researchStudies: () => get<ResearchStudy[]>('/api/research/studies'),
   researchPair: (studyId: string, symbolY: string, symbolX: string) =>
     get<ResearchPairDetail>(`/api/research/studies/${encodeURIComponent(studyId)}/pair?symbol_y=${encodeURIComponent(symbolY)}&symbol_x=${encodeURIComponent(symbolX)}`),
+  researchUniverse: () => get<{ symbols: ResearchUniverseItem[]; count: number; min_observations: number }>('/api/research/universe'),
+  analyzePair: (body: ResearchAnalysisRequest) => post<ResearchAnalysisResponse>('/api/research/analyze', body),
 }
 
 export { ApiError }
