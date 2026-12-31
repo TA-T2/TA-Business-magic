@@ -20,6 +20,7 @@ class BacktestConfig:
     initial_capital: float = 1_000_000_000.0
     dynamic_beta: bool = False
     beta_lookback: int = 126
+    strategy: str = "mean_reversion"
 
 
 @dataclass
@@ -98,7 +99,13 @@ def run(frame: pd.DataFrame, alpha: float, beta: float, config: BacktestConfig |
             if reason:
                 position = 0
         elif np.isfinite(z) and abs(z) >= cfg.entry_z and abs(z) < cfg.stop_z:
-            position = -1 if z > 0 else 1
+            # Mean reversion and Bollinger use the same band logic.  Momentum
+            # deliberately takes the opposite side so users can compare the
+            # hypothesis instead of silently reusing one signal.
+            if cfg.strategy == "momentum":
+                position = 1 if z > 0 else -1
+            else:
+                position = -1 if z > 0 else 1
             holding = 0
             active = Trade(entry_date=str(date.date()), side=position, entry_z=z)
             active_equity = equity

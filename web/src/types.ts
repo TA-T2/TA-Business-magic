@@ -62,7 +62,7 @@ export interface ResearchPairDetail {
   test_method: string
   borrow_rate: number
   trades: Array<{ entry_date: string; exit_date: string; side: number; reason: string; net_return: number }>
-  points: Array<{ date: string; y: number | null; x: number | null; spread: number; zscore: number | null; position: number; gross_equity: number; net_equity: number; beta: number }>
+  points: Array<{ date: string; y: number | null; x: number | null; spread: number; zscore: number | null; position: number; gross_equity: number; net_equity: number; beta: number; rolling_beta?: number | null; rolling_corr?: number | null }>
 }
 
 export interface ResearchUniverseItem {
@@ -79,7 +79,8 @@ export interface ResearchAnalysisRequest {
   end_date?: string
   beta_mode: 'auto' | 'manual'
   manual_beta?: number
-  algorithm: 'static_mean_reversion' | 'rolling_beta'
+  algorithm: 'static_mean_reversion' | 'rolling_beta' | 'bollinger' | 'momentum'
+  horizons: number[]
   lookback: number
   entry_z: number
   exit_z: number
@@ -95,15 +96,18 @@ export interface ResearchAnalysisResponse extends ResearchPairDetail {
   analysis_end: string
   availability: { start_date: string; end_date: string; observations: number; overlap_observations: number; coverage: number }
   beta_mode: 'auto' | 'manual'
-  algorithm: 'static_mean_reversion' | 'rolling_beta'
+  algorithm: 'static_mean_reversion' | 'rolling_beta' | 'bollinger' | 'momentum'
   p_value_display?: string | null
   p_value_underflow?: boolean
-  critical_1pct: number
-  critical_5pct: number
-  critical_10pct: number
+  critical_1pct: number | null
+  critical_5pct: number | null
+  critical_10pct: number | null
   stationary_5pct: boolean
   config: Record<string, number | boolean>
   metrics: { total_return: number; annual_return: number; annual_volatility: number; sharpe: number; max_drawdown: number; trade_count: number; win_rate: number; average_trade: number; average_holding_days: number }
+  quality: { y_observations: number; x_observations: number; overlap_observations: number; coverage: number; sufficient_for_analysis: boolean; minimum_required: number; recent_60_observations: number; recent_180_observations: number }
+  relationship: { return_correlation: number | null; recent_return_correlation: number | null; full_beta: number; recent_beta: number | null; beta_change_pct: number | null; current_zscore: number | null; spread_trend_full: number | null; spread_trend_recent: number | null; recent_volatility: number; full_volatility: number; stability: string }
+  horizons: Array<{ days: number; sufficient: boolean; start_date: string; end_date: string; observations: number; beta?: number; adf_stat?: number; p_value?: number | null; p_value_display?: string | null; stationary_5pct?: boolean; half_life?: number; correlation?: number | null; metrics?: { total_return: number; annual_return: number; annual_volatility: number; sharpe: number; max_drawdown: number; trade_count: number; win_rate: number; average_trade: number; average_holding_days: number } }>
 }
 
 export interface MarketQuote {

@@ -19,7 +19,8 @@ class PairAnalysisRequest(BaseModel):
     end_date: str | None = None
     beta_mode: Literal["auto", "manual"] = "auto"
     manual_beta: float | None = Field(default=None, gt=0, le=20)
-    algorithm: Literal["static_mean_reversion", "rolling_beta"] = "static_mean_reversion"
+    algorithm: Literal["static_mean_reversion", "rolling_beta", "bollinger", "momentum"] = "static_mean_reversion"
+    horizons: list[int] = Field(default_factory=lambda: [90, 180, 365], min_length=1, max_length=8)
     lookback: int = Field(default=60, ge=20, le=756)
     entry_z: float = Field(default=2.0, ge=0.5, le=5.0)
     exit_z: float = Field(default=0.5, ge=0.05, le=2.0)
@@ -62,6 +63,54 @@ def _json_safe(value):
 
 def _read_json(path):
     return _json_safe(json.loads(path.read_text(encoding="utf-8")))
+
+
+def _safe_corr(frame, left: str, right: str) -> float | None:
+    value = frame[left].corr(frame[right])
+    return float(value) if value == value and math.isfinite(float(value)) else None
+
+
+def _window_summary(frame, request, *, include_points: bool = False):
+    """Run one isolated window for honest multi-horizon comparisons."""
+    from dataclasses import asdict
+    from src.research.backtest import BacktestConfig, run
+    from src.research.metrics import calculate
+    from src.research.statistics import engle_granger
+
+    coint, _ = engle_granger(
+        frame.log_y.to_numpy(), frame.log_x.to_numpy(),
+        beta_override=request.manual_beta if request.beta_mode == "manual" else None,
+    )
+    config = BacktestConfig(
+        lookback=request.lookback, entry_z=request.entry_z, exit_z=request.exit_z,
+        stop_z=request.stop_z, max_holding_days=request.max_holding_days,
+        commission_bps=request.commission_bps, slippage_bps=request.slippage_bps,
+        annual_borrow_rate=request.borrow_rate,
+        dynamic_beta=request.algorithm == "rolling_beta",
+        strategy="momentum" if request.algorithm == "momentum" else "mean_reversion",
+    )
+    result = run(frame, coint.alpha, coint.beta, config)
+    payload = {
+        "start_date": str(frame.index.min().date()), "end_date": str(frame.index.max().date()),
+        "observations": int(len(frame)), "alpha": coint.alpha, "beta": coint.beta,
+        "adf_stat": coint.adf_stat, "p_value": coint.p_value,
+        "p_value_display": _p_value_label(coint.p_value),
+        "stationary_5pct": coint.stationary_5pct, "half_life": coint.half_life,
+        "metrics": calculate(result).to_dict(),
+        "correlation": _safe_corr(frame.log_y.diff().to_frame("y").join(frame.log_x.diff().to_frame("x")).dropna(), "y", "x"),
+    }
+    if include_points:
+        first_y, first_x = float(frame.price_y.iloc[0]), float(frame.price_x.iloc[0])
+        payload["config"] = asdict(config)
+        payload["trades"] = [asdict(trade) for trade in result.trades]
+        payload["points"] = [{
+            "date": str(timestamp.date()), "y": float(frame.loc[timestamp].price_y / first_y * 100),
+            "x": float(frame.loc[timestamp].price_x / first_x * 100), "spread": float(row.spread),
+            "zscore": None if not math.isfinite(float(row.zscore)) else float(row.zscore),
+            "position": int(row.position), "gross_equity": float(row.gross_equity / config.initial_capital),
+            "net_equity": float(row.equity / config.initial_capital), "beta": float(row.beta),
+        } for timestamp, row in result.equity.iterrows()]
+    return payload
 
 
 @router.get("/runs")
@@ -131,13 +180,11 @@ async def analyze_pair(request: PairAnalysisRequest):
         raise HTTPException(422, "thresholds must satisfy exit_z < entry_z < stop_z")
     if request.beta_mode == "manual" and request.manual_beta is None:
         raise HTTPException(422, "manual_beta is required when beta_mode is manual")
+    if any(h < request.lookback + 5 for h in request.horizons):
+        raise HTTPException(422, "هر افق باید حداقل به اندازه‌ی lookback به‌علاوه‌ی ۵ روز باشد")
     try:
         import pandas as pd
-        from dataclasses import asdict
-        from src.research.backtest import BacktestConfig, run
-        from src.research.data import align_pair
-        from src.research.metrics import calculate
-        from src.research.statistics import engle_granger
+        from src.research.data import align_pair, load_adjusted
 
         pair = align_pair(request.symbol_y, request.symbol_x, min_observations=30)
         available_start = pair.frame.index.min().date()
@@ -151,39 +198,56 @@ async def analyze_pair(request: PairAnalysisRequest):
         if len(selected) < minimum:
             raise HTTPException(422, f"بازه‌ی انتخاب‌شده فقط {len(selected)} روز مشترک دارد؛ حداقل {minimum} روز لازم است")
 
-        coint, _ = engle_granger(
-            selected.log_y.to_numpy(), selected.log_x.to_numpy(),
-            beta_override=request.manual_beta if request.beta_mode == "manual" else None,
-        )
-        config = BacktestConfig(
-            lookback=request.lookback,
-            entry_z=request.entry_z,
-            exit_z=request.exit_z,
-            stop_z=request.stop_z,
-            max_holding_days=request.max_holding_days,
-            commission_bps=request.commission_bps,
-            slippage_bps=request.slippage_bps,
-            annual_borrow_rate=request.borrow_rate,
-            dynamic_beta=request.algorithm == "rolling_beta",
-        )
-        result = run(selected, coint.alpha, coint.beta, config)
-        metrics = calculate(result)
-        first_y = float(selected.price_y.iloc[0])
-        first_x = float(selected.price_x.iloc[0])
-        points = []
-        for timestamp, row in result.equity.iterrows():
-            source = selected.loc[timestamp]
-            points.append({
-                "date": str(timestamp.date()),
-                "y": float(source.price_y / first_y * 100),
-                "x": float(source.price_x / first_x * 100),
-                "spread": float(row.spread),
-                "zscore": None if not math.isfinite(float(row.zscore)) else float(row.zscore),
-                "position": int(row.position),
-                "gross_equity": float(row.gross_equity / config.initial_capital),
-                "net_equity": float(row.equity / config.initial_capital),
-                "beta": float(row.beta),
-            })
+        summary = _window_summary(selected, request, include_points=True)
+        full_y = load_adjusted(request.symbol_y)
+        full_x = load_adjusted(request.symbol_x)
+        returns = selected[["log_y", "log_x"]].diff().dropna()
+        rolling_beta = selected.log_y.rolling(request.lookback).cov(selected.log_x) / selected.log_x.rolling(request.lookback).var()
+        rolling_corr = returns.log_y.rolling(request.lookback).corr(returns.log_x)
+        beta_tail = rolling_beta.dropna().iloc[-1] if not rolling_beta.dropna().empty else None
+        corr_tail = rolling_corr.dropna().iloc[-1] if not rolling_corr.dropna().empty else None
+        spread_series = selected.log_y - summary["alpha"] - summary["beta"] * selected.log_x
+        def slope(values):
+            values = values.dropna()
+            return float(__import__("numpy").polyfit(range(len(values)), values.to_numpy(), 1)[0]) if len(values) > 1 else None
+        trend_full = slope(spread_series)
+        trend_recent = slope(spread_series.tail(60))
+        beta_by_date = rolling_beta.to_dict()
+        corr_by_date = rolling_corr.to_dict()
+        for point in summary["points"]:
+            stamp = pd.Timestamp(point["date"])
+            point["rolling_beta"] = beta_by_date.get(stamp)
+            point["rolling_corr"] = corr_by_date.get(stamp)
+        horizon_results = []
+        for horizon in sorted(set(request.horizons)):
+            window = selected.tail(horizon)
+            if len(window) < minimum:
+                horizon_results.append({
+                    "days": horizon, "start_date": str(window.index.min().date()),
+                    "end_date": str(window.index.max().date()), "observations": int(len(window)),
+                    "sufficient": False,
+                })
+            else:
+                horizon_results.append({"days": horizon, "sufficient": True, **_window_summary(window, request)})
+        quality = {
+            "y_observations": int(len(full_y)), "x_observations": int(len(full_x)),
+            "overlap_observations": int(len(selected)), "coverage": float(pair.coverage),
+            "sufficient_for_analysis": True, "minimum_required": minimum,
+            "recent_60_observations": int(len(selected.tail(60))),
+            "recent_180_observations": int(len(selected.tail(180))),
+        }
+        relationship = {
+            "return_correlation": float(returns.log_y.corr(returns.log_x)),
+            "recent_return_correlation": float(corr_tail) if corr_tail is not None and math.isfinite(float(corr_tail)) else None,
+            "full_beta": summary["beta"],
+            "recent_beta": float(beta_tail) if beta_tail is not None and math.isfinite(float(beta_tail)) else None,
+            "beta_change_pct": (float(beta_tail) / summary["beta"] - 1) if beta_tail is not None and summary["beta"] else None,
+            "current_zscore": summary["points"][-1]["zscore"],
+            "spread_trend_full": trend_full, "spread_trend_recent": trend_recent,
+            "recent_volatility": float(spread_series.tail(60).std()),
+            "full_volatility": float(spread_series.std()),
+            "stability": "پایدار" if corr_tail is not None and float(corr_tail) >= 0.5 and beta_tail is not None and abs(float(beta_tail) / summary["beta"] - 1) <= 0.25 else "نیازمند بررسی",
+        }
         payload = {
             "symbols": [request.symbol_y, request.symbol_x],
             "analysis_start": str(selected.index.min().date()),
@@ -195,15 +259,15 @@ async def analyze_pair(request: PairAnalysisRequest):
             },
             "beta_mode": request.beta_mode,
             "algorithm": request.algorithm,
-            "alpha": coint.alpha, "beta": coint.beta, "adf_stat": coint.adf_stat,
-            "p_value": coint.p_value, "p_value_display": _p_value_label(coint.p_value),
-            "p_value_underflow": coint.p_value == 0,
-            "critical_1pct": coint.critical_1pct, "critical_5pct": coint.critical_5pct,
-            "critical_10pct": coint.critical_10pct, "stationary_5pct": coint.stationary_5pct,
-            "half_life": coint.half_life, "observations": coint.observations,
-            "test_method": coint.test_method, "borrow_rate": config.annual_borrow_rate,
-            "config": asdict(config), "metrics": metrics.to_dict(),
-            "trades": [asdict(trade) for trade in result.trades], "points": points,
+            "alpha": summary["alpha"], "beta": summary["beta"], "adf_stat": summary["adf_stat"],
+            "p_value": summary["p_value"], "p_value_display": summary["p_value_display"],
+            "p_value_underflow": summary["p_value"] == 0,
+            "critical_1pct": None, "critical_5pct": None, "critical_10pct": None,
+            "stationary_5pct": summary["stationary_5pct"], "half_life": summary["half_life"],
+            "observations": int(len(selected)), "test_method": "Engle-Granger / CADF",
+            "borrow_rate": request.borrow_rate, "config": summary["config"],
+            "metrics": summary["metrics"], "trades": summary["trades"], "points": summary["points"],
+            "quality": quality, "relationship": relationship, "horizons": horizon_results,
         }
         return _json_safe(payload)
     except HTTPException:
