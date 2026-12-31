@@ -61,3 +61,56 @@ async def latest_study():
     if not studies:
         raise HTTPException(404, "research study not found")
     return _read_json(studies[0] / "study.json")
+
+
+@router.get("/studies/{study_id}/pair")
+async def study_pair(study_id: str, symbol_y: str, symbol_x: str):
+    """Return an explainable test-period chart for one studied pair."""
+    if "/" in study_id or ".." in study_id:
+        raise HTTPException(400, "invalid study id")
+    study_path = settings.research_dir / study_id / "study.json"
+    if not study_path.is_file():
+        raise HTTPException(404, "research study not found")
+    study = json.loads(study_path.read_text(encoding="utf-8"))
+    try:
+        from dataclasses import asdict
+        import pandas as pd
+        from src.research.backtest import BacktestConfig, run
+        from src.research.data import align_pair
+        from src.research.statistics import engle_granger
+
+        pair = align_pair(symbol_y, symbol_x, min_observations=252)
+        split = study["split_date"]
+        train = pair.frame.loc[:split]
+        test = pair.frame.loc[split:].iloc[1:]
+        coint, _ = engle_granger(train.log_y.to_numpy(), train.log_x.to_numpy())
+        config = BacktestConfig(dynamic_beta=True, annual_borrow_rate=0.10)
+        work = pd.concat([train.tail(config.lookback + 2), test])
+        work = work.loc[~work.index.duplicated(keep="last")]
+        result = run(work, coint.alpha, coint.beta, config)
+        equity = result.equity.loc[result.equity.index >= test.index[0]]
+        first_y = float(test.price_y.iloc[0])
+        first_x = float(test.price_x.iloc[0])
+        points = []
+        for date, row in equity.iterrows():
+            points.append({
+                "date": str(date.date()),
+                "y": float(test.loc[date, "price_y"] / first_y * 100) if date in test.index else None,
+                "x": float(test.loc[date, "price_x"] / first_x * 100) if date in test.index else None,
+                "spread": float(row["spread"]),
+                "zscore": None if not math.isfinite(float(row["zscore"])) else float(row["zscore"]),
+                "position": int(row["position"]),
+                "gross_equity": float(row["gross_equity"] / config.initial_capital),
+                "net_equity": float(row["equity"] / config.initial_capital),
+                "beta": float(row["beta"]),
+            })
+        return _json_safe({
+            "symbols": [symbol_y, symbol_x], "split_date": split,
+            "alpha": coint.alpha, "beta": coint.beta, "adf_stat": coint.adf_stat,
+            "p_value": coint.p_value, "half_life": coint.half_life,
+            "observations": coint.observations, "test_method": coint.test_method,
+            "borrow_rate": config.annual_borrow_rate,
+            "trades": [asdict(trade) for trade in result.trades], "points": points,
+        })
+    except (ValueError, OSError, KeyError, IndexError) as exc:
+        raise HTTPException(422, f"pair chart unavailable: {exc}") from exc

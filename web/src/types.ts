@@ -50,6 +50,21 @@ export interface ResearchStudy {
   note: string
 }
 
+export interface ResearchPairDetail {
+  symbols: string[]
+  split_date: string
+  alpha: number
+  beta: number
+  adf_stat: number
+  p_value: number | null
+  half_life: number
+  observations: number
+  test_method: string
+  borrow_rate: number
+  trades: Array<{ entry_date: string; exit_date: string; side: number; reason: string; net_return: number }>
+  points: Array<{ date: string; y: number | null; x: number | null; spread: number; zscore: number | null; position: number; gross_equity: number; net_equity: number; beta: number }>
+}
+
 export interface MarketQuote {
   ins_code: string
   symbol: string

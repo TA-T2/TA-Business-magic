@@ -18,6 +18,7 @@ import type {
   QualitySummary,
   ResearchRun,
   ResearchStudy,
+  ResearchPairDetail,
 } from '../types'
 
 const TOKEN_KEY = 'ekhtiar_token'
@@ -107,6 +108,8 @@ export const api = {
     patch<{ updated: boolean; target_weight: number }>(`/api/portfolio/${id}/weight`, { target_weight }),
   researchRuns: () => get<ResearchRun[]>('/api/research/runs'),
   researchStudies: () => get<ResearchStudy[]>('/api/research/studies'),
+  researchPair: (studyId: string, symbolY: string, symbolX: string) =>
+    get<ResearchPairDetail>(`/api/research/studies/${encodeURIComponent(studyId)}/pair?symbol_y=${encodeURIComponent(symbolY)}&symbol_x=${encodeURIComponent(symbolX)}`),
 }
 
 export { ApiError }
