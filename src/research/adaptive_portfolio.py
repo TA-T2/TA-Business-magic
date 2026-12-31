@@ -53,7 +53,7 @@ def _fit_and_score(history: pd.DataFrame, cfg: BacktestConfig, validation_days: 
     return float(score), max(metrics.annual_volatility, 0.03)
 
 
-def _select(candidates: list[PairCandidate], frames: dict[str, PairData], before: pd.Timestamp, cfg: BacktestConfig, validation_days: int, train_days: int, top_k: int) -> tuple[list[PairCandidate], dict[str, float], list[dict]]:
+def _select(candidates: list[PairCandidate], frames: dict[str, PairData], before: pd.Timestamp, cfg: BacktestConfig, validation_days: int, train_days: int, top_k: int, min_score: float) -> tuple[list[PairCandidate], dict[str, float], list[dict]]:
     scored: list[tuple[float, float, PairCandidate]] = []
     for candidate in candidates:
         pair = frames.get(f"{candidate.symbol_y}/{candidate.symbol_x}")
@@ -63,7 +63,8 @@ def _select(candidates: list[PairCandidate], frames: dict[str, PairData], before
         result = _fit_and_score(history, cfg, validation_days)
         if result is not None:
             score, volatility = result
-            scored.append((score, volatility, candidate))
+            if score > min_score:
+                scored.append((score, volatility, candidate))
     selected: list[PairCandidate] = []
     used_symbols: set[str] = set()
     for score, volatility, candidate in sorted(scored, key=lambda row: row[0], reverse=True):
@@ -88,6 +89,7 @@ def run_adaptive(
     rebalance_days: int = 63,
     train_days: int = 756,
     validation_days: int = 126,
+    min_historical_score: float = -999.0,
 ) -> tuple[pd.DataFrame, list[dict], dict[str, PerformanceMetrics]]:
     """Run a true walk-forward portfolio; each selection precedes its holding period."""
     frames: dict[str, PairData] = {}
@@ -115,7 +117,7 @@ def run_adaptive(
             pair = frames.get(f"{candidate.symbol_y}/{candidate.symbol_x}")
             if pair is not None and len(pair.frame.loc[pair.frame.index < start].tail(train_days)) >= train_days:
                 eligible.append(candidate)
-        selected, weights, log = _select(eligible, frames, start, cfg, validation_days, train_days, top_k)
+        selected, weights, log = _select(eligible, frames, start, cfg, validation_days, train_days, top_k, min_historical_score)
         selections.append({"start": str(start.date()), "end": str(end.date()), "selected": log})
         pair_returns: list[pd.DataFrame] = []
         for candidate in selected:
@@ -141,6 +143,9 @@ def run_adaptive(
             aggregate = joined.groupby(level=0)[[f"weighted_{column}" for column in ("gross_return", "execution_return", "net_return")]].sum()
             aggregate.columns = ["gross_return", "execution_only_return", "net_return"]
             rows.append(aggregate)
+        else:
+            # No positive historical score means the portfolio stays in cash.
+            rows.append(pd.DataFrame(0.0, index=pd.DatetimeIndex(period_dates), columns=["gross_return", "execution_only_return", "net_return"]))
     if not rows:
         return pd.DataFrame(), selections, {}
     frame = pd.concat(rows).sort_index()

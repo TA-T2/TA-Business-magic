@@ -61,7 +61,8 @@ def pairs_backtest(symbol_y: str, symbol_x: str, split_date: str, lookback: int,
 @click.option("--adaptive-top-k", default=8, show_default=True, help="Number of pairs selected at each walk-forward rebalance")
 @click.option("--adaptive-rebalance-days", default=63, show_default=True, help="Trading days between adaptive portfolio rebalances")
 @click.option("--adaptive-validation-days", default=126, show_default=True, help="Historical validation window used for ranking")
-def pairs_study(symbols: str | None, split_date: str, min_observations: int, limit: int, min_volume_percentile: float, fdr_alpha: float, peer_correlation: float | None, dynamic_beta: bool, adaptive_top_k: int, adaptive_rebalance_days: int, adaptive_validation_days: int):
+@click.option("--adaptive-min-score", default=-999.0, show_default=True, help="Minimum historical validation score required for entry")
+def pairs_study(symbols: str | None, split_date: str, min_observations: int, limit: int, min_volume_percentile: float, fdr_alpha: float, peer_correlation: float | None, dynamic_beta: bool, adaptive_top_k: int, adaptive_rebalance_days: int, adaptive_validation_days: int, adaptive_min_score: float):
     """Evaluate every training-qualified pair on the untouched test period."""
     import json
     from src.research.study import run_study
@@ -73,10 +74,11 @@ def pairs_study(symbols: str | None, split_date: str, min_observations: int, lim
         min_volume_percentile=min_volume_percentile, fdr_alpha=fdr_alpha,
         peer_correlation=peer_correlation, config=BacktestConfig(dynamic_beta=dynamic_beta),
         adaptive_top_k=adaptive_top_k, adaptive_rebalance_days=adaptive_rebalance_days,
-        adaptive_validation_days=adaptive_validation_days,
+        adaptive_validation_days=adaptive_validation_days, adaptive_min_historical_score=adaptive_min_score,
     )
     output = {key: result[key] for key in ('study_id', 'candidates_found', 'evaluated', 'positive_oos_count', 'positive_oos_rate', 'average_oos_return')}
-    output['adaptive_net_return'] = result.get('adaptive_scenarios', {}).get('net', {}).get('total_return')
+    adaptive = result.get('adaptive_scenarios', {})
+    output['adaptive_net_return'] = adaptive.get('moderate_borrow_net', adaptive.get('net', {})).get('total_return')
     click.echo(json.dumps(output, ensure_ascii=False, indent=2))
 
 

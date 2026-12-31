@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from statistics import median
 
@@ -30,6 +30,7 @@ def run_study(
     adaptive_top_k: int = 8,
     adaptive_rebalance_days: int = 63,
     adaptive_validation_days: int = 126,
+    adaptive_min_historical_score: float = -999.0,
 ) -> dict:
     candidates = screen(
         symbols, train_end=split_date, min_observations=min_observations,
@@ -59,11 +60,22 @@ def run_study(
     trades = [item["metrics"].get("trade_count", 0) for item in evaluated]
     portfolio_frame, portfolio_metrics = aggregate([item["result_dir"] for item in evaluated])
     portfolio_scenarios = {name: value.to_dict() for name, value in portfolio_metrics.items()}
+    adaptive_config = config or BacktestConfig()
     adaptive_frame, adaptive_selections, adaptive_metrics = run_adaptive(
-        candidates, split_date, config or BacktestConfig(), top_k=adaptive_top_k,
+        candidates, split_date, adaptive_config, top_k=adaptive_top_k,
         rebalance_days=adaptive_rebalance_days, validation_days=adaptive_validation_days,
+        min_historical_score=adaptive_min_historical_score,
     )
     adaptive_scenarios = {name: value.to_dict() for name, value in adaptive_metrics.items()}
+    moderate_borrow_rate = 0.10
+    if adaptive_config.annual_borrow_rate != moderate_borrow_rate:
+        _, _, moderate_metrics = run_adaptive(
+            candidates, split_date, replace(adaptive_config, annual_borrow_rate=moderate_borrow_rate),
+            top_k=adaptive_top_k, rebalance_days=adaptive_rebalance_days,
+            validation_days=adaptive_validation_days, min_historical_score=adaptive_min_historical_score,
+        )
+        if "net" in moderate_metrics:
+            adaptive_scenarios["moderate_borrow_net"] = moderate_metrics["net"].to_dict()
     portfolio_periods = {}
     portfolio_regimes = {}
     if not portfolio_frame.empty:
@@ -121,6 +133,9 @@ def run_study(
             "weighting": "inverse_volatility",
             "max_pair_weight": min(0.25, 1 / max(adaptive_top_k, 1)),
             "selection_uses_oos": False,
+            "min_historical_score": adaptive_min_historical_score,
+            "annual_borrow_rate": adaptive_config.annual_borrow_rate,
+            "moderate_borrow_rate": moderate_borrow_rate,
         },
         "portfolio_periods": portfolio_periods,
         "portfolio_regimes": portfolio_regimes,
