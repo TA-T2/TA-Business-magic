@@ -14,9 +14,8 @@ export function ResearchPage() {
   const [tab, setTab] = useState<Tab>('result')
   const [selectedPair, setSelectedPair] = useState<number | null>(null)
   useEffect(() => {
-    Promise.all([api.researchStudies(), api.researchRuns()]).then(([studyItems, runItems]) => {
-      setStudies(studyItems); setRuns(runItems)
-    }).catch(() => undefined)
+    api.researchStudies().then(setStudies).catch(() => undefined)
+    api.researchRuns().then(setRuns).catch(() => undefined)
   }, [])
   const study = studies[0]
   const topPairs = useMemo(() => [...(study?.evaluated_pairs ?? [])].sort((a, b) => b.metrics.total_return - a.metrics.total_return).slice(0, 8), [study])
