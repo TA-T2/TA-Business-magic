@@ -20,6 +20,29 @@ export interface ResearchRun {
   sensitivity: Array<{ lookback: number; entry_z: number; total_return: number; max_drawdown: number; sharpe: number }>
 }
 
+export interface ResearchStudy {
+  study_id: string
+  split_date: string
+  candidates_found: number
+  evaluated: number
+  positive_oos_count: number
+  positive_oos_rate: number
+  average_oos_return: number
+  median_oos_return?: number
+  best_oos_return?: number
+  worst_oos_return?: number
+  average_sharpe?: number
+  median_max_drawdown?: number
+  median_trade_count?: number
+  evaluated_pairs: Array<{
+    candidate: { symbol_y: string; symbol_x: string; correlation?: number; recent_correlation?: number; coint_p_value?: number | null }
+    metrics: { total_return: number; sharpe: number; max_drawdown: number; trade_count: number; win_rate?: number }
+    verdict: Record<string, unknown>
+  }>
+  failures: Array<{ pair: string[]; error: string }>
+  note: string
+}
+
 export interface MarketQuote {
   ins_code: string
   symbol: string
