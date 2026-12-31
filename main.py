@@ -58,7 +58,10 @@ def pairs_backtest(symbol_y: str, symbol_x: str, split_date: str, lookback: int,
 @click.option("--fdr-alpha", default=0.10, show_default=True, help="Benjamini-Hochberg false-discovery threshold")
 @click.option("--peer-correlation", default=None, type=float, help="Optional stronger behavioral-peer correlation floor")
 @click.option("--dynamic-beta", is_flag=True, help="Use a trailing, no-lookahead hedge ratio")
-def pairs_study(symbols: str | None, split_date: str, min_observations: int, limit: int, min_volume_percentile: float, fdr_alpha: float, peer_correlation: float | None, dynamic_beta: bool):
+@click.option("--adaptive-top-k", default=8, show_default=True, help="Number of pairs selected at each walk-forward rebalance")
+@click.option("--adaptive-rebalance-days", default=63, show_default=True, help="Trading days between adaptive portfolio rebalances")
+@click.option("--adaptive-validation-days", default=126, show_default=True, help="Historical validation window used for ranking")
+def pairs_study(symbols: str | None, split_date: str, min_observations: int, limit: int, min_volume_percentile: float, fdr_alpha: float, peer_correlation: float | None, dynamic_beta: bool, adaptive_top_k: int, adaptive_rebalance_days: int, adaptive_validation_days: int):
     """Evaluate every training-qualified pair on the untouched test period."""
     import json
     from src.research.study import run_study
@@ -69,8 +72,12 @@ def pairs_study(symbols: str | None, split_date: str, min_observations: int, lim
         split_date, symbols=universe, min_observations=min_observations, limit=limit,
         min_volume_percentile=min_volume_percentile, fdr_alpha=fdr_alpha,
         peer_correlation=peer_correlation, config=BacktestConfig(dynamic_beta=dynamic_beta),
+        adaptive_top_k=adaptive_top_k, adaptive_rebalance_days=adaptive_rebalance_days,
+        adaptive_validation_days=adaptive_validation_days,
     )
-    click.echo(json.dumps({key: result[key] for key in ('study_id', 'candidates_found', 'evaluated', 'positive_oos_count', 'positive_oos_rate', 'average_oos_return')}, ensure_ascii=False, indent=2))
+    output = {key: result[key] for key in ('study_id', 'candidates_found', 'evaluated', 'positive_oos_count', 'positive_oos_rate', 'average_oos_return')}
+    output['adaptive_net_return'] = result.get('adaptive_scenarios', {}).get('net', {}).get('total_return')
+    click.echo(json.dumps(output, ensure_ascii=False, indent=2))
 
 
 @cli.command()

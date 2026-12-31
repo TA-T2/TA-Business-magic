@@ -3,6 +3,7 @@ import pandas as pd
 
 from src.research.backtest import BacktestConfig, run
 from src.research.metrics import scenario_metrics
+from src.research.adaptive_portfolio import inverse_volatility_weights
 
 
 def _frame(spread: np.ndarray) -> pd.DataFrame:
@@ -44,3 +45,10 @@ def test_dynamic_beta_uses_a_valid_trailing_series():
     spread = np.sin(np.linspace(0, 12, 80)) * 0.02
     result = run(_frame(spread), 0, 1, BacktestConfig(lookback=10, beta_lookback=15, dynamic_beta=True, entry_z=1.5, exit_z=.5, stop_z=4))
     assert result.equity["beta"].notna().all()
+
+
+def test_inverse_volatility_weights_are_capped_and_normalized():
+    weights = inverse_volatility_weights({"quiet": .10, "medium": .20, "loud": .40}, max_weight=.5)
+    assert abs(sum(weights.values()) - 1) < 1e-9
+    assert weights["quiet"] > weights["medium"] > weights["loud"]
+    assert max(weights.values()) <= .5

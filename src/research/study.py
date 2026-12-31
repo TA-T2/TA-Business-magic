@@ -13,6 +13,7 @@ from src.research.experiment import run_experiment
 from src.research.report import build
 from src.research.screener import PairCandidate, screen
 from src.research.portfolio import aggregate
+from src.research.adaptive_portfolio import run_adaptive
 from src.utils.settings import settings
 
 
@@ -26,6 +27,9 @@ def run_study(
     min_volume_percentile: float = 0.25,
     fdr_alpha: float | None = 0.10,
     peer_correlation: float | None = None,
+    adaptive_top_k: int = 8,
+    adaptive_rebalance_days: int = 63,
+    adaptive_validation_days: int = 126,
 ) -> dict:
     candidates = screen(
         symbols, train_end=split_date, min_observations=min_observations,
@@ -55,6 +59,11 @@ def run_study(
     trades = [item["metrics"].get("trade_count", 0) for item in evaluated]
     portfolio_frame, portfolio_metrics = aggregate([item["result_dir"] for item in evaluated])
     portfolio_scenarios = {name: value.to_dict() for name, value in portfolio_metrics.items()}
+    adaptive_frame, adaptive_selections, adaptive_metrics = run_adaptive(
+        candidates, split_date, config or BacktestConfig(), top_k=adaptive_top_k,
+        rebalance_days=adaptive_rebalance_days, validation_days=adaptive_validation_days,
+    )
+    adaptive_scenarios = {name: value.to_dict() for name, value in adaptive_metrics.items()}
     portfolio_periods = {}
     portfolio_regimes = {}
     if not portfolio_frame.empty:
@@ -104,6 +113,15 @@ def run_study(
         "median_max_drawdown": median(drawdowns) if drawdowns else 0.0,
         "median_trade_count": median(trades) if trades else 0.0,
         "portfolio_scenarios": portfolio_scenarios,
+        "adaptive_scenarios": adaptive_scenarios,
+        "adaptive_config": {
+            "top_k": adaptive_top_k,
+            "rebalance_days": adaptive_rebalance_days,
+            "validation_days": adaptive_validation_days,
+            "weighting": "inverse_volatility",
+            "max_pair_weight": min(0.25, 1 / max(adaptive_top_k, 1)),
+            "selection_uses_oos": False,
+        },
         "portfolio_periods": portfolio_periods,
         "portfolio_regimes": portfolio_regimes,
         "portfolio_pairs": len(evaluated) if not portfolio_frame.empty else 0,
@@ -120,5 +138,8 @@ def run_study(
     }
     output = settings.research_dir / summary["study_id"]
     output.mkdir(parents=True, exist_ok=False)
+    if not adaptive_frame.empty:
+        adaptive_frame.reset_index(names="date").to_csv(output / "adaptive_equity.csv", index=False)
+    (output / "adaptive_selections.json").write_text(json.dumps(adaptive_selections, ensure_ascii=False, indent=2), encoding="utf-8")
     (output / "study.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
