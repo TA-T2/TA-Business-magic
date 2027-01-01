@@ -28,6 +28,51 @@ def ols(y: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
     return coefficients, residuals, float(np.sum(residuals**2))
 
 
+def estimate_beta(y: np.ndarray, x: np.ndarray, method: str = "ols") -> tuple[np.ndarray, np.ndarray, float]:
+    """Estimate a hedge ratio with several transparent alternatives.
+
+    All methods work on log prices and return (alpha, beta), residuals and SSE.
+    TLS is symmetric, returns_beta focuses on daily co-movement, and the median
+    estimator is less sensitive to a few extreme observations than OLS.
+    """
+    y = np.asarray(y, dtype=float)
+    x = np.asarray(x, dtype=float)
+    if method == "ols":
+        return ols(y, x)
+    if method == "tls":
+        xc, yc = x - x.mean(), y - y.mean()
+        _, _, vt = np.linalg.svd(np.column_stack([xc, yc]), full_matrices=False)
+        direction = vt[0]
+        if abs(direction[0]) < 1e-12:
+            raise ValueError("TLS could not identify a finite hedge ratio")
+        beta = float(direction[1] / direction[0])
+        alpha = float(y.mean() - beta * x.mean())
+    elif method == "returns_beta":
+        dx, dy = np.diff(x), np.diff(y)
+        variance = float(np.var(dx, ddof=1))
+        if variance <= 0:
+            raise ValueError("returns beta needs non-constant X returns")
+        beta = float(np.cov(dy, dx, ddof=1)[0, 1] / variance)
+        alpha = float(y.mean() - beta * x.mean())
+    elif method == "median":
+        dx = x[:, None] - x[None, :]
+        dy = y[:, None] - y[None, :]
+        upper = np.triu_indices(len(x), k=1)
+        slopes = dy[upper] / dx[upper]
+        slopes = slopes[np.isfinite(slopes) & (np.abs(dx[upper]) > 1e-10)]
+        if not len(slopes):
+            raise ValueError("median hedge ratio could not be estimated")
+        beta = float(np.median(slopes))
+        alpha = float(np.median(y - beta * x))
+    else:
+        raise ValueError(f"unknown beta method: {method}")
+    if not np.isfinite(beta) or beta <= 0 or beta > 20:
+        raise ValueError(f"{method} estimated a non-positive or extreme hedge ratio")
+    coefficients = np.array([alpha, beta], dtype=float)
+    residuals = y - alpha - beta * x
+    return coefficients, residuals, float(np.sum(residuals**2))
+
+
 def adf_statistic(series: np.ndarray, max_lags: int = 5) -> float:
     """ADF t-stat with intercept; lag order selected by BIC."""
     values = np.asarray(series, dtype=float)
@@ -62,13 +107,13 @@ def estimate_half_life(spread: np.ndarray) -> float:
     return float(-np.log(2) / speed) if speed < 0 else float("inf")
 
 
-def engle_granger(log_y: np.ndarray, log_x: np.ndarray, beta_override: float | None = None) -> tuple[CointegrationResult, np.ndarray]:
+def engle_granger(log_y: np.ndarray, log_x: np.ndarray, beta_override: float | None = None, beta_method: str = "ols") -> tuple[CointegrationResult, np.ndarray]:
     if len(log_y) != len(log_x) or len(log_y) < 30:
         raise ValueError("cointegration test requires equal series with at least 30 observations")
     y_values = np.asarray(log_y, dtype=float)
     x_values = np.asarray(log_x, dtype=float)
     if beta_override is None:
-        coefficients, residuals, _ = ols(y_values, x_values)
+        coefficients, residuals, _ = estimate_beta(y_values, x_values, beta_method)
     else:
         if not np.isfinite(beta_override) or beta_override <= 0 or beta_override > 20:
             raise ValueError("manual beta must be between 0 and 20")
@@ -86,14 +131,14 @@ def engle_granger(log_y: np.ndarray, log_x: np.ndarray, beta_override: float | N
     try:
         from statsmodels.tsa.stattools import coint
 
-        if beta_override is None:
+        if beta_override is None and beta_method == "ols":
             statistic_sm, p_value_sm, critical_sm = coint(
                 y_values, x_values, trend="c", autolag="aic",
             )
             statistic = float(statistic_sm)
             p_value = float(p_value_sm)
             critical = tuple(float(value) for value in critical_sm)
-            method = "statsmodels Engle-Granger/MacKinnon"
+            method = "statsmodels Engle-Granger/MacKinnon (OLS beta)"
         else:
             from statsmodels.tsa.stattools import adfuller
 
@@ -103,7 +148,7 @@ def engle_granger(log_y: np.ndarray, log_x: np.ndarray, beta_override: float | N
             statistic = float(statistic_sm)
             p_value = float(p_value_sm)
             critical = (float(critical_sm["1%"]), float(critical_sm["5%"]), float(critical_sm["10%"]))
-            method = "statsmodels CADF with manual hedge ratio"
+            method = "statsmodels CADF with manual/custom hedge ratio"
     except (ImportError, ValueError, TypeError):
         pass
     result = CointegrationResult(

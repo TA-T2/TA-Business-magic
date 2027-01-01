@@ -6,6 +6,7 @@ import type { ResearchAnalysisResponse, ResearchUniverseItem } from '../../types
 const fa = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 })
 const pct = (value?: number | null) => value == null ? '—' : `${fa.format(value * 100)}٪`
 const num = (value?: number | null, digits = 2) => value == null ? '—' : new Intl.NumberFormat('fa-IR', { maximumFractionDigits: digits }).format(value)
+const toLatinDigits = (value: string) => value.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
 
 export function InteractivePairLab() {
   const [universe, setUniverse] = useState<ResearchUniverseItem[]>([])
@@ -17,6 +18,7 @@ export function InteractivePairLab() {
   const [endDate, setEndDate] = useState('')
   const [betaMode, setBetaMode] = useState<'auto' | 'manual'>('auto')
   const [manualBeta, setManualBeta] = useState('1')
+  const [betaMethod, setBetaMethod] = useState<'ols' | 'tls' | 'returns_beta' | 'median'>('ols')
   const [algorithm, setAlgorithm] = useState<'static_mean_reversion' | 'rolling_beta' | 'bollinger' | 'momentum'>('static_mean_reversion')
   const [lookback, setLookback] = useState('60')
   const [entryZ, setEntryZ] = useState('2')
@@ -24,6 +26,8 @@ export function InteractivePairLab() {
   const [stopZ, setStopZ] = useState('4')
   const [maxHoldingDays, setMaxHoldingDays] = useState('60')
   const [horizons, setHorizons] = useState<number[]>([60, 90, 180, 365])
+  const [horizonMode, setHorizonMode] = useState<'preset' | 'custom' | 'max_available'>('preset')
+  const [customHorizonText, setCustomHorizonText] = useState('60, 120, 250')
   const [result, setResult] = useState<ResearchAnalysisResponse | null>(null)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState('')
@@ -52,13 +56,16 @@ export function InteractivePairLab() {
   const run = async () => {
     setError('')
     if (!symbolY || !symbolX || symbolY === symbolX) { setError('دو نماد متفاوت انتخاب کن.'); return }
-    const usableHorizons = horizons.filter(day => day >= Number(lookback) + 5)
+    const customHorizons = toLatinDigits(customHorizonText).split(/[,،\s]+/).map(Number).filter(day => Number.isFinite(day) && day > 0)
+    const usableHorizons = (horizonMode === 'custom' ? customHorizons : horizons).filter(day => day >= Number(lookback) + 5)
+    if (horizonMode === 'max_available') usableHorizons.push(Number(lookback) + 5)
     if (!usableHorizons.length) { setError('حداقل یک افق زمانی بزرگ‌تر از دوره‌ی محاسبه انتخاب کن.'); return }
     setRunning(true)
     try {
       const response = await api.analyzePair({
         symbol_y: symbolY, symbol_x: symbolX, start_date: startDate, end_date: endDate,
         beta_mode: betaMode, manual_beta: betaMode === 'manual' ? Number(manualBeta) : undefined,
+        beta_method: betaMethod, horizon_mode: horizonMode, custom_horizons: customHorizons,
         algorithm, horizons: usableHorizons, lookback: Number(lookback), entry_z: Number(entryZ), exit_z: Number(exitZ),
         stop_z: Number(stopZ), max_holding_days: Number(maxHoldingDays), borrow_rate: 0.10, commission_bps: 10, slippage_bps: 15,
       })
@@ -78,9 +85,9 @@ export function InteractivePairLab() {
       <SymbolPicker label="نماد دوم X" value={symbolX} onChange={setSymbolX} options={filtered}/>
     </div>
     <div className="mt-3 flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-[11px] text-[var(--text-3)] sm:flex-row sm:items-center sm:justify-between"><span>بازه‌ی مشترک قابل دریافت: <b className="text-[var(--text-1)]">{overlapStart || '—'} تا {overlapEnd || '—'}</b></span><button onClick={() => { setQuery(''); if (overlapStart) setStartDate(overlapStart); if (overlapEnd) setEndDate(overlapEnd) }} className="flex items-center gap-1 text-[var(--accent)]"><RefreshCw size={13}/> استفاده از کل بازه</button></div>
-    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Field label="از تاریخ"><input type="date" value={startDate} min={overlapStart} max={overlapEnd} onChange={event => setStartDate(event.target.value)} /></Field><Field label="تا تاریخ"><input type="date" value={endDate} min={overlapStart} max={overlapEnd} onChange={event => setEndDate(event.target.value)} /></Field><Field label="روش ضریب"><select value={betaMode} onChange={event => setBetaMode(event.target.value as 'auto' | 'manual')}><option value="auto">خودکار، CADF</option><option value="manual">دستی</option></select></Field><Field label="الگوریتم اجرا"><select value={algorithm} onChange={event => setAlgorithm(event.target.value as typeof algorithm)}><option value="static_mean_reversion">بازگشت به میانگین</option><option value="rolling_beta">بتای متحرک</option><option value="bollinger">بولینگر باند</option><option value="momentum">مومنتوم اسپرد</option></select></Field></div>
+    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"><Field label="از تاریخ"><input type="date" value={startDate} min={overlapStart} max={overlapEnd} onChange={event => setStartDate(event.target.value)} /></Field><Field label="تا تاریخ"><input type="date" value={endDate} min={overlapStart} max={overlapEnd} onChange={event => setEndDate(event.target.value)} /></Field><Field label="روش ضریب"><select value={betaMode} onChange={event => setBetaMode(event.target.value as 'auto' | 'manual')}><option value="auto">خودکار</option><option value="manual">دستی</option></select></Field><Field label="مدل ضریب"><select value={betaMethod} disabled={betaMode === 'manual'} onChange={event => setBetaMethod(event.target.value as typeof betaMethod)}><option value="ols">OLS کلاسیک</option><option value="tls">TLS متقارن</option><option value="returns_beta">بتای بازدهی</option><option value="median">میانه‌ی مقاوم</option></select></Field><Field label="الگوریتم اجرا"><select value={algorithm} onChange={event => setAlgorithm(event.target.value as typeof algorithm)}><option value="static_mean_reversion">بازگشت به میانگین</option><option value="rolling_beta">بتای متحرک</option><option value="bollinger">بولینگر باند</option><option value="momentum">مومنتوم اسپرد</option></select></Field></div>
     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{betaMode === 'manual' && <Field label="ضریب دستی β"><input inputMode="decimal" value={manualBeta} onChange={event => setManualBeta(event.target.value)} /></Field>}<Field label="دوره‌ی محاسبه"><input inputMode="numeric" value={lookback} onChange={event => setLookback(event.target.value)} /></Field><Field label="ورود Z"><input inputMode="decimal" value={entryZ} onChange={event => setEntryZ(event.target.value)} /></Field><Field label="خروج Z"><input inputMode="decimal" value={exitZ} onChange={event => setExitZ(event.target.value)} /></Field><Field label="حدضرر Z"><input inputMode="decimal" value={stopZ} onChange={event => setStopZ(event.target.value)} /></Field><Field label="حد نگهداری، روز"><input inputMode="numeric" value={maxHoldingDays} onChange={event => setMaxHoldingDays(event.target.value)} /></Field></div>
-    <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3"><div className="mb-2 text-xs font-bold">مقایسه‌ی افق‌ها</div><p className="mb-2 text-[11px] text-[var(--text-3)]">رابطه را جداگانه در چند بازه اجرا می‌کنیم تا نتیجه فقط به یک نقطه‌ی زمانی وابسته نباشد.</p><div className="flex flex-wrap gap-2">{[30, 60, 90, 180, 365, 720].map(day => <button key={day} onClick={() => setHorizons(current => current.includes(day) ? current.filter(item => item !== day) : [...current, day].sort((a,b) => a-b))} className={`rounded-lg border px-3 py-1.5 text-[11px] ${horizons.includes(day) ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]' : 'border-[var(--border)] text-[var(--text-3)]'}`}>{num(day, 0)} روز</button>)}</div></div>
+    <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3"><div className="mb-2 text-xs font-bold">مقایسه‌ی افق‌ها</div><p className="mb-2 text-[11px] text-[var(--text-3)]">می‌توانی افق‌های آماده را بزنی، چند عدد دلخواه وارد کنی یا کل بیشترین بازه‌ی مشترک را بررسی کنی.</p><div className="mb-3 flex flex-wrap gap-2"><button onClick={() => setHorizonMode('preset')} className={`rounded-lg border px-3 py-1.5 text-[11px] ${horizonMode === 'preset' ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-[var(--border)] text-[var(--text-3)]'}`}>افق‌های آماده</button><button onClick={() => setHorizonMode('custom')} className={`rounded-lg border px-3 py-1.5 text-[11px] ${horizonMode === 'custom' ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-[var(--border)] text-[var(--text-3)]'}`}>ورود دستی</button><button onClick={() => setHorizonMode('max_available')} className={`rounded-lg border px-3 py-1.5 text-[11px] ${horizonMode === 'max_available' ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-[var(--border)] text-[var(--text-3)]'}`}>بیشترین افق مشترک</button></div>{horizonMode === 'preset' && <div className="flex flex-wrap gap-2">{[30, 60, 90, 180, 365, 720].map(day => <button key={day} onClick={() => setHorizons(current => current.includes(day) ? current.filter(item => item !== day) : [...current, day].sort((a,b) => a-b))} className={`rounded-lg border px-3 py-1.5 text-[11px] ${horizons.includes(day) ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]' : 'border-[var(--border)] text-[var(--text-3)]'}`}>{num(day, 0)} روز</button>)}</div>}{horizonMode === 'custom' && <Field label="افق‌ها به روز، با فاصله یا کاما"><input value={customHorizonText} onChange={event => setCustomHorizonText(event.target.value)} placeholder="مثلاً ۶۰، ۷۰، ۱۲۰" /></Field>}{horizonMode === 'max_available' && <p className="text-[11px] text-[var(--accent)]">کل داده‌ی مشترک دو نماد از اولین تا آخرین روز قابل استفاده می‌شود.</p>}</div>
     <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center"><button onClick={run} disabled={running || loadingUniverse} className="flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-xs font-bold text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-50"><Play size={15}/>{running ? 'در حال محاسبه…' : 'اجرای تحلیل'}</button><span className="flex items-center gap-1 text-[11px] text-[var(--text-4)]"><SlidersHorizontal size={13}/> هزینه‌ی اجرا و استقراض هم در نتیجه لحاظ می‌شود.</span></div>
     {error && <div className="mt-3 rounded-xl border border-[var(--neg)]/30 bg-[var(--neg-soft)] px-3 py-2 text-xs text-[var(--neg)]">{error}</div>}
     {result && <AnalysisResult result={result}/>} 

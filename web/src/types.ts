@@ -78,6 +78,9 @@ export interface ResearchAnalysisRequest {
   start_date?: string
   end_date?: string
   beta_mode: 'auto' | 'manual'
+  beta_method: 'ols' | 'tls' | 'returns_beta' | 'median'
+  horizon_mode: 'preset' | 'custom' | 'max_available'
+  custom_horizons: number[]
   manual_beta?: number
   algorithm: 'static_mean_reversion' | 'rolling_beta' | 'bollinger' | 'momentum'
   horizons: number[]
@@ -96,6 +99,8 @@ export interface ResearchAnalysisResponse extends ResearchPairDetail {
   analysis_end: string
   availability: { start_date: string; end_date: string; observations: number; overlap_observations: number; coverage: number }
   beta_mode: 'auto' | 'manual'
+  beta_method: 'ols' | 'tls' | 'returns_beta' | 'median'
+  horizon_mode: 'preset' | 'custom' | 'max_available'
   algorithm: 'static_mean_reversion' | 'rolling_beta' | 'bollinger' | 'momentum'
   p_value_display?: string | null
   p_value_underflow?: boolean

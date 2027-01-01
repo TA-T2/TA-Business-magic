@@ -19,6 +19,9 @@ class PairAnalysisRequest(BaseModel):
     end_date: str | None = None
     beta_mode: Literal["auto", "manual"] = "auto"
     manual_beta: float | None = Field(default=None, gt=0, le=20)
+    beta_method: Literal["ols", "tls", "returns_beta", "median"] = "ols"
+    horizon_mode: Literal["preset", "custom", "max_available"] = "preset"
+    custom_horizons: list[int] = Field(default_factory=list, max_length=8)
     algorithm: Literal["static_mean_reversion", "rolling_beta", "bollinger", "momentum"] = "static_mean_reversion"
     horizons: list[int] = Field(default_factory=lambda: [90, 180, 365], min_length=1, max_length=8)
     lookback: int = Field(default=60, ge=20, le=756)
@@ -80,6 +83,7 @@ def _window_summary(frame, request, *, include_points: bool = False):
     coint, _ = engle_granger(
         frame.log_y.to_numpy(), frame.log_x.to_numpy(),
         beta_override=request.manual_beta if request.beta_mode == "manual" else None,
+        beta_method=request.beta_method,
     )
     config = BacktestConfig(
         lookback=request.lookback, entry_z=request.entry_z, exit_z=request.exit_z,
@@ -180,7 +184,10 @@ async def analyze_pair(request: PairAnalysisRequest):
         raise HTTPException(422, "thresholds must satisfy exit_z < entry_z < stop_z")
     if request.beta_mode == "manual" and request.manual_beta is None:
         raise HTTPException(422, "manual_beta is required when beta_mode is manual")
-    if any(h < request.lookback + 5 for h in request.horizons):
+    requested_for_validation = request.custom_horizons if request.horizon_mode == "custom" else request.horizons
+    if request.horizon_mode == "custom" and not request.custom_horizons:
+        raise HTTPException(422, "در حالت دستی حداقل یک افق وارد کن")
+    if any(h < request.lookback + 5 for h in requested_for_validation):
         raise HTTPException(422, "هر افق باید حداقل به اندازه‌ی lookback به‌علاوه‌ی ۵ روز باشد")
     try:
         import pandas as pd
@@ -218,8 +225,14 @@ async def analyze_pair(request: PairAnalysisRequest):
             stamp = pd.Timestamp(point["date"])
             point["rolling_beta"] = beta_by_date.get(stamp)
             point["rolling_corr"] = corr_by_date.get(stamp)
+        if request.horizon_mode == "custom":
+            requested_horizons = request.custom_horizons
+        elif request.horizon_mode == "max_available":
+            requested_horizons = [len(selected)]
+        else:
+            requested_horizons = request.horizons
         horizon_results = []
-        for horizon in sorted(set(request.horizons)):
+        for horizon in sorted(set(requested_horizons)):
             window = selected.tail(horizon)
             if len(window) < minimum:
                 horizon_results.append({
@@ -257,8 +270,8 @@ async def analyze_pair(request: PairAnalysisRequest):
                 "observations": int(len(pair.frame)), "overlap_observations": int(len(selected)),
                 "coverage": float(pair.coverage),
             },
-            "beta_mode": request.beta_mode,
-            "algorithm": request.algorithm,
+            "beta_mode": request.beta_mode, "beta_method": request.beta_method,
+            "horizon_mode": request.horizon_mode, "algorithm": request.algorithm,
             "alpha": summary["alpha"], "beta": summary["beta"], "adf_stat": summary["adf_stat"],
             "p_value": summary["p_value"], "p_value_display": summary["p_value_display"],
             "p_value_underflow": summary["p_value"] == 0,
