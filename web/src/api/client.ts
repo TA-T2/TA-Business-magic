@@ -22,6 +22,8 @@ import type {
   ResearchUniverseItem,
   ResearchAnalysisRequest,
   ResearchAnalysisResponse,
+  OptionsPairGroup,
+  OptionsPairAnalysis,
 } from '../types'
 
 const TOKEN_KEY = 'ekhtiar_token'
@@ -115,6 +117,8 @@ export const api = {
     get<ResearchPairDetail>(`/api/research/studies/${encodeURIComponent(studyId)}/pair?symbol_y=${encodeURIComponent(symbolY)}&symbol_x=${encodeURIComponent(symbolX)}`),
   researchUniverse: () => get<{ symbols: ResearchUniverseItem[]; count: number; min_observations: number }>('/api/research/universe'),
   analyzePair: (body: ResearchAnalysisRequest) => post<ResearchAnalysisResponse>('/api/research/analyze', body),
+  optionsPairUniverse: () => get<{ groups: OptionsPairGroup[]; count: number }>('/api/research/options/universe'),
+  analyzeOptionsPairs: (body: { underlying: string; expiry_date: number; call_codes: string[]; put_codes: string[]; estimation_days: 120 | 60 | 20; signal_days: 30 | 20; strategy: 'single' | 'staged' }) => post<OptionsPairAnalysis>('/api/research/options/analyze', body),
 }
 
 export { ApiError }

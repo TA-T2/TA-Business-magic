@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import asyncio
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -32,6 +33,16 @@ class PairAnalysisRequest(BaseModel):
     borrow_rate: float = Field(default=0.10, ge=0, le=2)
     commission_bps: float = Field(default=10.0, ge=0, le=500)
     slippage_bps: float = Field(default=15.0, ge=0, le=500)
+
+
+class OptionsPairsRequest(BaseModel):
+    underlying: str = Field(min_length=1, max_length=80)
+    expiry_date: int = Field(gt=0)
+    call_codes: list[str] = Field(min_length=1, max_length=20)
+    put_codes: list[str] = Field(min_length=1, max_length=20)
+    estimation_days: Literal[120, 60, 20] = 120
+    signal_days: Literal[30, 20] = 30
+    strategy: Literal["single", "staged"] = "single"
 
 
 def _p_value_label(value: float | None) -> str | None:
@@ -173,6 +184,60 @@ async def research_universe(min_observations: int = 30):
         return {"symbols": symbols, "count": len(symbols), "min_observations": min_observations}
     except OSError as exc:
         raise HTTPException(503, f"research universe unavailable: {exc}") from exc
+
+
+@router.get("/options/universe")
+async def options_pairs_universe():
+    """Return same-underlying/same-expiry Call-Put groups for the bonus lab."""
+    from src.discovery.registry import InstrumentRegistry
+    from src.storage import option_daily_store
+
+    registry = InstrumentRegistry()
+    await registry.initialize()
+    groups: dict[tuple[str, int], dict] = {}
+    for instrument in await registry.list_all():
+        if instrument.contract_type not in {"call", "put"} or not instrument.underlying or not instrument.expiry_date:
+            continue
+        key = (instrument.underlying, instrument.expiry_date)
+        group = groups.setdefault(key, {"underlying": instrument.underlying, "expiry_date": instrument.expiry_date, "calls": [], "puts": []})
+        row = {
+            "ins_code": instrument.ins_code, "symbol": instrument.name, "strike": instrument.strike,
+            "has_daily_file": option_daily_store.inspect(instrument.ins_code).audited,
+        }
+        group["calls" if instrument.contract_type == "call" else "puts"].append(row)
+    result = [group for group in groups.values() if group["calls"] and group["puts"]]
+    result.sort(key=lambda item: (item["underlying"], item["expiry_date"]))
+    return {"groups": result, "count": len(result)}
+
+
+@router.post("/options/analyze")
+async def analyze_options_pairs(request: OptionsPairsRequest):
+    """Analyze every selected Call x Put combination under the PDF rules."""
+    from src.discovery.registry import InstrumentRegistry
+
+    if len(request.call_codes) * len(request.put_codes) > 400:
+        raise HTTPException(422, "تعداد زوج‌ها بیش از ۴۰۰ است؛ قراردادها را محدودتر انتخاب کن")
+    registry = InstrumentRegistry()
+    await registry.initialize()
+    instruments = {item.ins_code: item for item in await registry.list_all()}
+    calls = [instruments.get(code) for code in request.call_codes]
+    puts = [instruments.get(code) for code in request.put_codes]
+    if any(item is None for item in calls + puts):
+        raise HTTPException(422, "یکی از قراردادهای انتخاب‌شده در رجیستری پیدا نشد")
+    if any(item.contract_type != "call" for item in calls) or any(item.contract_type != "put" for item in puts):
+        raise HTTPException(422, "فقط ترکیب Call با Put مجاز است")
+    if any(item.underlying != request.underlying or item.expiry_date != request.expiry_date for item in calls + puts):
+        raise HTTPException(422, "دارایی پایه و سررسید همه‌ی قراردادها باید یکسان باشد")
+    try:
+        from src.research.options_pairs import analyze_selection
+        result = await asyncio.to_thread(
+            analyze_selection, request.call_codes, request.put_codes, request.expiry_date,
+            request.estimation_days, request.signal_days, request.strategy,
+        )
+        result["underlying"] = request.underlying
+        return _json_safe(result)
+    except (ValueError, OSError, KeyError, IndexError) as exc:
+        raise HTTPException(422, f"تحلیل زوج‌های اختیار در دسترس نیست: {exc}") from exc
 
 
 @router.post("/analyze")

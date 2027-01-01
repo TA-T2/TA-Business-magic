@@ -3,8 +3,9 @@ import { Activity, BarChart3, BookOpen, CheckCircle2, FlaskConical, GitBranch, I
 import { api } from '../../api/client'
 import type { ResearchPairDetail, ResearchRun, ResearchStudy } from '../../types'
 import { InteractivePairLab } from './InteractivePairLab'
+import { OptionsPairsLab } from './OptionsPairsLab'
 
-type Tab = 'result' | 'lab' | 'method' | 'concepts'
+type Tab = 'result' | 'lab' | 'options' | 'method' | 'concepts'
 const fa = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 })
 const pct = (value: number | undefined) => value == null ? '—' : `${fa.format(value * 100)}٪`
 const num = (value: number | undefined, digits = 1) => value == null ? '—' : new Intl.NumberFormat('fa-IR', { maximumFractionDigits: digits }).format(value)
@@ -21,8 +22,8 @@ export function ResearchPage() {
   const bestPair = topPairs[0]
   return <div className="h-full overflow-y-auto p-4 sm:p-6" dir="rtl"><div className="mx-auto max-w-7xl pb-8">
     <header className="research-hero mb-5 overflow-hidden rounded-3xl border p-5 sm:p-7"><div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-end"><div><div className="mb-3 flex items-center gap-2 text-[var(--accent)]"><FlaskConical size={18}/><span className="kicker">PHASE 02 / RESEARCH NOTEBOOK</span></div><h1 className="text-2xl font-black tracking-tight sm:text-3xl">آزمایشگاه معاملات جفتی</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-2)]">رابطه‌ی دو سهم را از آموزش تا آزمون نهایی دنبال می‌کنیم؛ با نمودار، ضریب پوشش و نتیجه‌ی واقعی، نه فقط یک عدد نهایی.</p></div><div className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-xs text-[var(--text-2)]"><span className="h-2 w-2 rounded-full bg-[var(--pos)]"/> مطالعه‌ی قابل تکرار <span className="text-[var(--text-4)]">•</span> بدون انتخاب‌گری</div></div><div className="research-orbit"/></header>
-    <div className="mb-5 flex gap-2 overflow-x-auto border-b border-[var(--border)] pb-2">{([['result', 'نتیجه‌ی واقعی', Activity], ['lab', 'آزمایش شخصی', FlaskConical], ['method', 'روند کار', Target], ['concepts', 'مفاهیم به زبان ساده', BookOpen]] as const).map(([key, label, Icon]) => <button key={key} onClick={() => setTab(key)} className="flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition" style={{ background: tab === key ? 'var(--accent-soft)' : 'transparent', color: tab === key ? 'var(--accent)' : 'var(--text-3)' }}><Icon size={15}/>{label}</button>)}</div>
-    {tab === 'lab' ? <InteractivePairLab/> : !study ? <EmptyResearch runs={runs}/> : tab === 'result' ? <ResultView study={study} topPairs={topPairs} bestPair={bestPair} selectedPair={selectedPair} setSelectedPair={setSelectedPair}/> : tab === 'method' ? <MethodView/> : <ConceptsView/>}
+    <div className="mb-5 flex gap-2 overflow-x-auto border-b border-[var(--border)] pb-2">{([['result', 'نتیجه‌ی واقعی', Activity], ['lab', 'آزمایش شخصی', FlaskConical], ['options', 'آزمایش زوج‌های اختیار', BarChart3], ['method', 'روند کار', Target], ['concepts', 'مفاهیم به زبان ساده', BookOpen]] as const).map(([key, label, Icon]) => <button key={key} onClick={() => setTab(key)} className="flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition" style={{ background: tab === key ? 'var(--accent-soft)' : 'transparent', color: tab === key ? 'var(--accent)' : 'var(--text-3)' }}><Icon size={15}/>{label}</button>)}</div>
+    {tab === 'lab' ? <InteractivePairLab/> : tab === 'options' ? <OptionsPairsLab/> : !study ? <EmptyResearch runs={runs}/> : tab === 'result' ? <ResultView study={study} topPairs={topPairs} bestPair={bestPair} selectedPair={selectedPair} setSelectedPair={setSelectedPair}/> : tab === 'method' ? <MethodView/> : <ConceptsView/>}
   </div></div>
 }
 

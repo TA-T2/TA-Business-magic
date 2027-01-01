@@ -115,6 +115,14 @@ export interface ResearchAnalysisResponse extends ResearchPairDetail {
   horizons: Array<{ days: number; sufficient: boolean; start_date: string; end_date: string; observations: number; beta?: number; adf_stat?: number; p_value?: number | null; p_value_display?: string | null; stationary_5pct?: boolean; half_life?: number; correlation?: number | null; metrics?: { total_return: number; annual_return: number; annual_volatility: number; sharpe: number; max_drawdown: number; trade_count: number; win_rate: number; average_trade: number; average_holding_days: number } }>
 }
 
+export interface OptionsPairContract { ins_code: string; symbol: string; strike: number; has_daily_file: boolean }
+export interface OptionsPairGroup { underlying: string; expiry_date: number; calls: OptionsPairContract[]; puts: OptionsPairContract[] }
+export interface OptionsPairPoint { date: string; zscore: number | null; spread: number; mean: number; std: number; upper_1: number; lower_1: number; upper_2: number; lower_2: number; upper_3: number; lower_3: number; call_price: number; put_price: number; position: number; stage: number; budget_used: number; equity: number; signal: string }
+export interface OptionsPairTrade { entry_date: string; exit_date: string; side: number; stages: number; holding_days: number; net_return: number; max_budget_used: number; reason: string }
+export interface OptionsPairStrategy { strategy: 'single' | 'staged'; trades: OptionsPairTrade[]; metrics: { cycles: number; open_cycles: number; average_holding_days: number; average_budget_used: number; total_return: number; win_rate: number }; points: OptionsPairPoint[] }
+export interface OptionsPairResult { call_code: string; put_code: string; observations: number; minimum_required: number; sufficient: boolean; status: string; reason: string; alpha?: number; beta?: number; level_call_p?: number | null; level_put_p?: number | null; diff_call_p?: number | null; diff_put_p?: number | null; cadf?: { adf_stat: number | null; p_value: number | null; p_value_display?: string | null; critical_1pct: number | null; critical_5pct: number | null; critical_10pct: number | null; test_method: string }; valid_for_signal?: boolean; start_date?: string; end_date?: string; selected_strategy?: 'single' | 'staged'; strategies: { single: OptionsPairStrategy; staged: OptionsPairStrategy }; selected?: OptionsPairStrategy }
+export interface OptionsPairAnalysis { underlying: string; expiry_date: number; estimation_days: number; signal_days: number; strategy: 'single' | 'staged'; call_count: number; put_count: number; pair_count: number; valid_count: number; pairs: OptionsPairResult[] }
+
 export interface MarketQuote {
   ins_code: string
   symbol: string
